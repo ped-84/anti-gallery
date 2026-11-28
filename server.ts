@@ -408,6 +408,7 @@ function getTehranSyncIntervalMs(): number {
 const SYNC_REPORT_FILE = path.join(DATA_DIR, 'sync-report.json');
 const SOURCE_LABELS: Record<string, string> = {
   galleryinfo: 'گالری‌اینفو',
+  'galleryinfo-relay': 'گالری‌اینفو (مستقیم از رله ایران)',
   telegram: 'کانال تلگرام گالری‌اینفو (سایت گالری‌اینفو از خارج ایران در دسترس نیست)',
   darz: 'درز آرت (دارای نمایشگاه‌های جاری و افتتاحیه‌های هفته)',
   'telegram+darz': 'تلگرام گالری‌اینفو + درز آرت (جایگزین خودکار)',
@@ -817,6 +818,33 @@ app.post('/api/admin/galleryinfo-import', express.urlencoded({ extended: false, 
   }
 });
 
+const GALLERYINFO_RELAY_URL = (process.env.GALLERYINFO_RELAY_URL || '').trim().replace(/\/+$/, '');
+const GALLERYINFO_RELAY_TOKEN = (process.env.GALLERYINFO_RELAY_TOKEN || '').trim();
+
+function fetchUpstreamImage(targetUrl: string): Promise<Response> {
+  const isGalleryInfo = targetUrl.startsWith('https://galleryinfo.ir/') || targetUrl.startsWith('http://galleryinfo.ir/');
+  const headers: Record<string, string> = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+  };
+  if (isGalleryInfo && GALLERYINFO_RELAY_URL) {
+    const u = new URL(targetUrl);
+    if (GALLERYINFO_RELAY_TOKEN) {
+      headers['X-Relay-Token'] = GALLERYINFO_RELAY_TOKEN;
+    }
+    return fetch(`${GALLERYINFO_RELAY_URL}/?path=${encodeURIComponent(u.pathname)}`, {
+      headers,
+      signal: AbortSignal.timeout(10000)
+    });
+  }
+  if (isGalleryInfo) {
+    headers['Referer'] = 'https://galleryinfo.ir/';
+  }
+  return fetch(targetUrl, {
+    headers,
+    signal: AbortSignal.timeout(6000)
+  });
+}
+
 function isAllowedProxyImageUrl(targetUrl: string): boolean {
   if (!targetUrl || typeof targetUrl !== 'string') return false;
   return (
@@ -848,16 +876,7 @@ app.get('/api/image-proxy', async (req, res) => {
   }
 
   try {
-    const headers: Record<string, string> = {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-    };
-    if (targetUrl.includes('galleryinfo.ir/')) {
-      headers['Referer'] = 'https://galleryinfo.ir/';
-    }
-    const upstreamRes = await fetch(targetUrl, {
-      headers,
-      signal: AbortSignal.timeout(6000)
-    });
+    const upstreamRes = await fetchUpstreamImage(targetUrl);
     if (!upstreamRes.ok) {
       return res.status(upstreamRes.status).send('Upstream image error');
     }
@@ -898,16 +917,7 @@ async function prewarmTopImages() {
       const cachedFilePath = path.join(IMAGE_CACHE_DIR, `${hash}${ext}`);
       if (!fs.existsSync(cachedFilePath)) {
         try {
-          const headers: Record<string, string> = {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-          };
-          if (url.includes('galleryinfo.ir/')) {
-            headers['Referer'] = 'https://galleryinfo.ir/';
-          }
-          const resp = await fetch(url, {
-            headers,
-            signal: AbortSignal.timeout(6000)
-          });
+          const resp = await fetchUpstreamImage(url);
           if (resp.ok) {
             const buf = Buffer.from(await resp.arrayBuffer());
             fs.writeFileSync(cachedFilePath, buf);

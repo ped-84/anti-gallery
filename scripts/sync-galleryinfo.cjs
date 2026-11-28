@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const https = require('https');
 const crypto = require('crypto');
 const telegram = require('./telegram-source.cjs');
 const darz = require('./darz-source.cjs');
@@ -48,17 +47,59 @@ function imageCachePath(url) {
   return path.join(IMAGE_CACHE_DIR, `${hash}${ext}`);
 }
 
+// Optional Iran PHP relay (scripts/iran-relay/index.php) for reaching galleryinfo.ir from outside Iran
+const RELAY_URL = (process.env.GALLERYINFO_RELAY_URL || '').trim().replace(/\/+$/, '');
+const RELAY_TOKEN = (process.env.GALLERYINFO_RELAY_TOKEN || '').trim();
+
+function buildGalleryInfoTarget(directUrl, extraHeaders = {}) {
+  const u = new URL(directUrl);
+  u.hash = '';
+  if (RELAY_URL && (u.hostname === 'galleryinfo.ir' || u.hostname === 'www.galleryinfo.ir')) {
+    const headers = { ...extraHeaders };
+    if (RELAY_TOKEN) headers['X-Relay-Token'] = RELAY_TOKEN;
+    return {
+      url: `${RELAY_URL}/?path=${encodeURIComponent(u.pathname)}`,
+      headers,
+      viaRelay: true
+    };
+  }
+  return {
+    url: u.toString(),
+    headers: { Referer: 'https://galleryinfo.ir/', ...extraHeaders },
+    viaRelay: false
+  };
+}
+
+async function downloadGalleryInfoImageViaRelay(imageUrl) {
+  if (!RELAY_URL) return null;
+  const reqTarget = buildGalleryInfoTarget(imageUrl, {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36'
+  });
+  const res = await fetch(reqTarget.url, {
+    headers: reqTarget.headers,
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!res.ok) return null;
+  const ct = (res.headers.get('content-type') || '').toLowerCase();
+  if (!ct.startsWith('image/')) return null;
+  return Buffer.from(await res.arrayBuffer());
+}
+
 // Cache exhibition posters onto local SSD under imageCachePath(url) so /api/image-proxy
-// serves both galleryinfo.ir (mirrored via Telegram) and Darz (ArvanCloud) posters offline to users.
+// serves galleryinfo.ir (via Iran relay or Telegram mirror) and Darz (ArvanCloud) posters offline.
 async function cachePosters(exhibitions, photoById) {
   let saved = 0;
   for (const x of exhibitions) {
     if (!x) continue;
     const tgPhoto = photoById ? photoById.get(x.eventId) : null;
     const darzUrl = [x.poster, x.posterSmall].find((u) => darz.isAllowedDarzImageUrl(u));
-    if (!tgPhoto && !darzUrl) continue;
+    const giUrl = [x.poster, x.posterSmall].find((u) => typeof u === 'string' && u.includes('galleryinfo.ir/'));
 
-    const urlFilter = tgPhoto
+    const canRelayGi = Boolean(RELAY_URL && giUrl);
+    if (!tgPhoto && !darzUrl && !canRelayGi) continue;
+
+    const useGiFilter = Boolean(tgPhoto || canRelayGi);
+    const urlFilter = useGiFilter
       ? (u) => typeof u === 'string' && u.includes('galleryinfo.ir/')
       : (u) => darz.isAllowedDarzImageUrl(u);
 
@@ -67,12 +108,21 @@ async function cachePosters(exhibitions, photoById) {
     if (!targets.length) continue;
 
     try {
-      const buf = tgPhoto ? await telegram.downloadImage(tgPhoto) : await darz.downloadDarzImage(darzUrl);
+      let buf = null;
+      if (canRelayGi) {
+        buf = await downloadGalleryInfoImageViaRelay(giUrl);
+      }
+      if (!buf && tgPhoto) {
+        buf = await telegram.downloadImage(tgPhoto);
+      }
+      if (!buf && darzUrl) {
+        buf = await darz.downloadDarzImage(darzUrl);
+      }
       if (!buf) continue;
       fs.mkdirSync(IMAGE_CACHE_DIR, { recursive: true });
       for (const t of targets) fs.writeFileSync(t, buf);
       saved++;
-      if (!tgPhoto) await new Promise((r) => setTimeout(r, 120));
+      if (!tgPhoto) await new Promise((r) => setTimeout(r, 80));
     } catch (err) {
       console.warn(`[Sync] Poster for event ${x.eventId} not cached: ${err.message}`);
     }
@@ -158,50 +208,40 @@ function writeJsonAtomic(filePath, data) {
   fs.renameSync(tmpPath, filePath);
 }
 
-// Helper to make POST requests to GalleryInfo ASP.NET endpoint (count <= 18 to avoid IIS TLS RST / truncated JSON)
-function fetchEventsPage(skip, count = 18) {
-  return new Promise((resolve, reject) => {
-    const postData = JSON.stringify({
-      count,
-      skip,
-      city: 0,
-      media: 0,
-      year: 0,
-      stat: 'current'
-    });
-
-    const req = https.request('https://galleryinfo.ir/AjaxCalls.asmx/GetMoreEvents', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Content-Length': Buffer.byteLength(postData),
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
-        'Accept': 'application/json, text/javascript, */*; q=0.01',
-        'Referer': 'https://galleryinfo.ir/'
-      },
-      timeout: 25000
-    }, (res) => {
-      let data = '';
-      res.on('data', chunk => data += chunk);
-      res.on('end', () => {
-        try {
-          const parsed = JSON.parse(data);
-          resolve(parsed.d || []);
-        } catch (e) {
-          reject(new Error(`Invalid JSON response (HTTP ${res.statusCode}): ${data.slice(0, 120)}`));
-        }
-      });
-    });
-
-    req.on('error', reject);
-    req.on('timeout', () => {
-      req.destroy();
-      reject(new Error('Request timeout after 25s'));
-    });
-
-    req.write(postData);
-    req.end();
+// Helper to make POST requests to GalleryInfo ASP.NET endpoint (direct or via Iran PHP relay)
+async function fetchEventsPage(skip, count = 18) {
+  const postData = JSON.stringify({
+    count,
+    skip,
+    city: 0,
+    media: 0,
+    year: 0,
+    stat: 'current'
   });
+
+  const target = buildGalleryInfoTarget('https://galleryinfo.ir/AjaxCalls.asmx/GetMoreEvents', {
+    'Content-Type': 'application/json; charset=utf-8',
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
+    'Accept': 'application/json, text/javascript, */*; q=0.01'
+  });
+
+  const res = await fetch(target.url, {
+    method: 'POST',
+    headers: target.headers,
+    body: postData,
+    signal: AbortSignal.timeout(25000)
+  });
+
+  const text = await res.text();
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}${target.viaRelay ? ' (relay)' : ''}: ${text.slice(0, 120)}`);
+  }
+  try {
+    const parsed = JSON.parse(text);
+    return parsed.d || [];
+  } catch {
+    throw new Error(`Invalid JSON response (HTTP ${res.status}): ${text.slice(0, 120)}`);
+  }
 }
 
 async function fetchEventsWithRetry(skip, count = 18, maxRetries = 3) {
@@ -216,18 +256,21 @@ async function fetchEventsWithRetry(skip, count = 18, maxRetries = 3) {
   }
 }
 
-// Helper to fetch HTML of a gallery detail page
-function fetchHtml(url) {
-  return new Promise((resolve) => {
-    https.get(url, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
-      timeout: 15000
-    }, res => {
-      let data = '';
-      res.on('data', c => data += c);
-      res.on('end', () => resolve(data));
-    }).on('error', () => resolve(''));
-  });
+// Helper to fetch HTML of a gallery detail page (routes via Iran relay if configured)
+async function fetchHtml(url) {
+  try {
+    const target = buildGalleryInfoTarget(url, {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    });
+    const res = await fetch(target.url, {
+      headers: target.headers,
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!res.ok) return '';
+    return await res.text();
+  } catch {
+    return '';
+  }
 }
 
 // City & Neighborhood detector
@@ -508,6 +551,9 @@ async function main() {
     }
   } else {
     try {
+      if (RELAY_URL) {
+        console.log(`[Sync] Using Iran relay (${RELAY_URL}) for galleryinfo.ir...`);
+      }
       let skip = 0;
       const count = 18;
       while (true) {
@@ -518,6 +564,7 @@ async function main() {
         if (batch.length < count) break;
         skip += count;
       }
+      source = RELAY_URL ? 'galleryinfo-relay' : 'galleryinfo';
     } catch (err) {
       upstreamError = err;
       allEvents = [];
@@ -843,9 +890,10 @@ async function main() {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
 
-  // Fallback sources (Telegram / Darz) only cover their respective feeds: keep manual or other current exhibitions.
-  if (source === 'telegram' || source === 'darz' || source === 'telegram+darz') {
+  // Preserve active manual entries (<= -900000) across all modes, and previous non-expired items in fallback modes.
+  {
     const today = getTodayPersianScore();
+    const isFallbackSource = source === 'telegram' || source === 'darz' || source === 'telegram+darz';
     const seen = new Set(allExhibitionsFa.map((x) => x.eventId));
     const seenUrls = new Set(allExhibitionsFa.map((x) => x.url).filter(Boolean));
     const seenKeys = new Set(allExhibitionsFa.map((x) => `${x.galleryId}::${normalizeEventTitle(x.title)}::${parsePersianSingleDateScore(x.openingDate, 0)}`));
@@ -856,6 +904,7 @@ async function main() {
     let kept = 0;
     for (const x of previous) {
       if (!x || seen.has(x.eventId)) continue;
+      if (!isFallbackSource && !(x.eventId <= -900000)) continue;
       if (parsePersianEndDateToScore(x.fullDateRange, x.closingDate) < today) continue;
       const key = `${x.galleryId}::${normalizeEventTitle(x.title)}::${parsePersianSingleDateScore(x.openingDate, 0)}`;
       if (x.eventId < 0 && ((x.url && seenUrls.has(x.url)) || seenKeys.has(key))) continue;
@@ -865,7 +914,7 @@ async function main() {
       seenKeys.add(key);
       kept++;
     }
-    console.log(`[Sync] Kept ${kept} current exhibitions from existing dataset (e.g. manual entries)`);
+    if (kept) console.log(`[Sync] Kept ${kept} current exhibitions from existing dataset (e.g. manual entries)`);
   }
 
   const photoById = new Map((tgEvents || []).filter((t) => t && t._photo).map((t) => [t.Id, t._photo]));
