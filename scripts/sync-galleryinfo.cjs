@@ -782,8 +782,10 @@ async function main() {
       const hoursMatch = html.match(/(?:ساعت|بازدید)[\s\S]*?([0-9۰-۹:\s\-الیتا]+)/i);
       const cleanHours = hoursMatch ? hoursMatch[1].trim() : '۱۶:۰۰ تا ۲۰:۰۰';
 
-      const latMatch = html.match(/var\s+lat\s*=\s*([0-9.]+)/i) || html.match(/([3][5-6]\.[0-9]+)/);
-      const lngMatch = html.match(/var\s+lng\s*=\s*([0-9.]+)/i) || html.match(/([5][1-2]\.[0-9]+)/);
+      const markerLatMatch = html.match(/"lat"\s*:\s*([0-9.]+)/i);
+      const markerLngMatch = html.match(/"lng"\s*:\s*([0-9.]+)/i);
+      const latMatch = markerLatMatch || html.match(/var\s+lat\s*=\s*([0-9.]+)/i) || html.match(/\b(2[5-9]\.[0-9]{3,}|3[0-9]\.[0-9]{3,})\b/);
+      const lngMatch = markerLngMatch || html.match(/var\s+lng\s*=\s*([0-9.]+)/i) || html.match(/\b(4[4-9]\.[0-9]{3,}|5[0-9]\.[0-9]{3,}|6[0-4]\.[0-9]{3,})\b/);
 
       const lat = latMatch ? parseFloat(latMatch[1]) : 35.715;
       const lng = lngMatch ? parseFloat(lngMatch[1]) : 51.415;

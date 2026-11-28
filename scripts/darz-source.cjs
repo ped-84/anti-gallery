@@ -66,8 +66,9 @@ const SLUG_TO_GALLERY_ID = {
   'sarban-gallery': 64,
   'mirdamad-gallery': 1024,
   'west-gallery': 997,
+  // Existing ID 134 is گالری امکان in GalleryInfo; 871 is گالری دیدار-بازار
+  'emkan-gallery': 134,
   // New Darz-discovered Tehran galleries with deterministic positive IDs > 1030
-  'emkan-gallery': 1031,
   'dot-art-gallery': 1032,
   'artchive': 1033,
   'iris-contemporary-space': 1034,
@@ -193,6 +194,10 @@ function getPersianWeekday(isoDate) {
 
 function resolveGalleryIdForShow(show, existingGalleries) {
   const slug = show?.organization?.slug || '';
+  const venueFa = String(show?.venue?.name?.fa || '').trim();
+  if (slug === 'didar-art-gallery' && venueFa.includes('بازار')) {
+    return 871;
+  }
   if (slug && SLUG_TO_GALLERY_ID[slug]) {
     return SLUG_TO_GALLERY_ID[slug];
   }
