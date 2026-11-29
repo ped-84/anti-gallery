@@ -570,36 +570,6 @@
     "isExpired": false
   },
   {
-    "eventId": 21635,
-    "galleryId": 997,
-    "title": "دانه‌هایی از دیار دیگر: هنرِ تبادل",
-    "artist": "کامبیز درم‌بخش، فرح ابوالقاسم، جعفر روح‌بخش، منوچهر نیازی، رضوان صادق‌زاده، ناصر بخشی، بهجت صدر، شیرین میرجمالی، ایرج اسکندری، هادی فدوی، مریم عابدی، میرزا آقاامامی",
-    "type": "نمایشگاه انفرادی",
-    "openingDate": "جمعه 29 آبان 1405",
-    "fullDateRange": "29 آبان 1405 تا 8 آذر 1405",
-    "closingDate": "8 آذر 1405",
-    "openingHours": "16:۰۰ الی 20:۰۰",
-    "poster": "https://galleryinfo.ir/Images/Events/Event_21635.jpg",
-    "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21635.jpg",
-    "url": "https://galleryinfo.ir/Event/fa/21635",
-    "isExpired": false
-  },
-  {
-    "eventId": 21638,
-    "galleryId": 287,
-    "title": "خرده جهان",
-    "artist": "هانیبال الخاص",
-    "type": "نمایشگاه انفرادی",
-    "openingDate": "جمعه 29 آبان 1405",
-    "fullDateRange": "29 آبان 1405 تا 8 آذر 1405",
-    "closingDate": "8 آذر 1405",
-    "openingHours": " 14:۰۰ الی 20:۰۰",
-    "poster": "https://galleryinfo.ir/Images/Events/Event_21638.jpg",
-    "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21638.jpg",
-    "url": "https://galleryinfo.ir/Event/fa/21638",
-    "isExpired": false
-  },
-  {
     "eventId": 21619,
     "galleryId": 937,
     "title": "بینابینی",
@@ -642,21 +612,6 @@
     "poster": "https://galleryinfo.ir/Images/Events/Event_21617.jpg",
     "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21617.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21617",
-    "isExpired": false
-  },
-  {
-    "eventId": 21630,
-    "galleryId": 1026,
-    "title": "میان",
-    "artist": "سارا بافتی‌زاده",
-    "type": "نمایشگاه انفرادی",
-    "openingDate": "جمعه 29 آبان 1405",
-    "fullDateRange": "29 آبان 1405 تا 8 آذر 1405",
-    "closingDate": "8 آذر 1405",
-    "openingHours": "16:۰۰ الی 20:۰۰",
-    "poster": "https://galleryinfo.ir/Images/Events/Event_21630.jpg",
-    "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21630.jpg",
-    "url": "https://galleryinfo.ir/Event/fa/21630",
     "isExpired": false
   },
   {
