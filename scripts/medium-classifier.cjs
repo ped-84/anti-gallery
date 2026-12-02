@@ -6,7 +6,7 @@
  *   1. admin    – set by hand in the admin panel; never overwritten.
  *   2. text     – keywords in the title / type / artist line (src/data/mediumRules.json).
  *   3. statement – keywords in the exhibition's own page (darz show page, galleryinfo event page).
- *   4. vision   – the poster read by a vision model (needs ANTHROPIC_API_KEY or GEMINI_API_KEY).
+ *   4. vision   – the poster read by a vision model: Gemini (GEMINI_API_KEY), Claude as fallback (ANTHROPIC_API_KEY).
  *   5. unknown  – «نامشخص». Never a made-up default.
  *
  * Results are carried over between syncs by eventId (or gallery + title), statements and vision
@@ -162,7 +162,7 @@ function cleanVisionAnswer(text) {
 }
 
 async function askAnthropic(image, ex, apiKey) {
-  const model = process.env.MEDIUM_VISION_MODEL || 'claude-haiku-5-5';
+  const model = process.env.ANTHROPIC_VISION_MODEL || 'claude-haiku-5-5';
   const body = JSON.stringify({
     model,
     max_tokens: 30,
@@ -191,7 +191,7 @@ async function askAnthropic(image, ex, apiKey) {
 }
 
 async function askGemini(image, ex, apiKey) {
-  const model = process.env.MEDIUM_VISION_MODEL || 'gemini-2.5-flash';
+  const model = process.env.GEMINI_VISION_MODEL || 'gemini-2.5-flash';
   const body = JSON.stringify({
     contents: [{ parts: [{ text: visionPrompt(ex) }, { inline_data: { mime_type: image.mimeType, data: image.base64 } }] }],
     generationConfig: { temperature: 0, maxOutputTokens: 30 }
@@ -205,10 +205,37 @@ async function askGemini(image, ex, apiKey) {
   return { ok: true, medium: cleanVisionAnswer(text) };
 }
 
+/**
+ * Gemini first (Pedram's choice); Claude only as a fallback when Gemini errors or has no key.
+ * A provider that errors is skipped for the rest of the run.
+ */
 function visionProvider() {
-  if (process.env.ANTHROPIC_API_KEY) return { name: 'anthropic', ask: (img, ex) => askAnthropic(img, ex, process.env.ANTHROPIC_API_KEY) };
-  if (process.env.GEMINI_API_KEY) return { name: 'gemini', ask: (img, ex) => askGemini(img, ex, process.env.GEMINI_API_KEY) };
-  return null;
+  const providers = [];
+  if (process.env.GEMINI_API_KEY) providers.push({ name: 'gemini', ask: (img, ex) => askGemini(img, ex, process.env.GEMINI_API_KEY) });
+  if (process.env.ANTHROPIC_API_KEY) providers.push({ name: 'anthropic', ask: (img, ex) => askAnthropic(img, ex, process.env.ANTHROPIC_API_KEY) });
+  if (!providers.length) return null;
+  const failing = new Set();
+  const used = new Set();
+  return {
+    get name() {
+      return [...used].join('+') || providers.map((p) => p.name).join('>');
+    },
+    async ask(img, ex) {
+      let lastError = 'no provider';
+      for (const p of providers) {
+        if (failing.has(p.name)) continue;
+        const ans = await p.ask(img, ex);
+        if (ans.ok) {
+          used.add(p.name);
+          return ans;
+        }
+        lastError = ans.error;
+        // 4xx other than rate limits = bad key/model: stop using this provider this run
+        if (!/ 429$/.test(ans.error)) failing.add(p.name);
+      }
+      return { ok: false, error: lastError };
+    }
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
