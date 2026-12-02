@@ -46,6 +46,7 @@
 }
 
 .ag-overlay-root[dir="ltr"] .ag-card__show {
+  zoom: 0.85;
   font-size: 14.5px;
   line-height: 1.35;
   padding: 4px 10px;

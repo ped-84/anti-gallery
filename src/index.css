@@ -455,6 +455,11 @@ html[dir="ltr"] .font-exhibit * {
   letter-spacing: 0;
 }
 
+/* Kalam has a tall x-height; 0.85 brings it close to the old Philosopher size (zoom on the title element only, not its children) */
+html[dir="ltr"] .font-exhibit {
+  zoom: 0.85;
+}
+
 .clay-card {
   border-radius: 1.5rem;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
