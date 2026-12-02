@@ -17,6 +17,37 @@ interface InteractiveMapProps {
   onShowToast?: (title: string, subtitle?: string, type?: 'success' | 'info' | 'warning' | 'error', duration?: number) => void;
 }
 
+// /en base map: OpenFreeMap (OpenStreetMap vector tiles, free, no key, English labels where OSM has them).
+// If it cannot be reached (blocked, offline) the English page falls back to Neshan.
+const EN_STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/liberty';
+const EN_STYLE_DARK = 'https://tiles.openfreemap.org/styles/dark';
+const EN_MAP_GIVE_UP_MS = 6000;
+
+// Make symbol layers prefer English / Latin names; works on both Neshan and OpenFreeMap styles.
+function applyLatinLabelsTo(map: any) {
+  try {
+    const layers = (map.getStyle && map.getStyle()?.layers) || [];
+    for (const layer of layers) {
+      if (layer.type !== 'symbol') continue;
+      const field = map.getLayoutProperty(layer.id, 'text-field');
+      if (!field || !JSON.stringify(field).includes('name')) continue;
+      if (JSON.stringify(field).includes('name:en')) continue;
+      // legacy token strings like "{name}" are not expressions; turn them into one
+      const tokenMatch = typeof field === 'string' ? field.match(/^\{([^}]+)\}$/) : null;
+      if (typeof field === 'string' && !tokenMatch) continue;
+      const original = tokenMatch ? ['get', tokenMatch[1]] : field;
+      map.setLayoutProperty(layer.id, 'text-field', [
+        'coalesce',
+        ['get', 'name:en'],
+        ['get', 'name_en'],
+        ['get', 'name:latin'],
+        ['get', 'name_int'],
+        original
+      ]);
+    }
+  } catch {}
+}
+
 const DEFAULT_NESHAN_WEB_KEY = 'web.cd0b84e26a35496f87485087bce939da';
 
 export function getNeshanWebKey(): string {
@@ -113,6 +144,12 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const isEnRef = useRef<boolean>(isEn);
   isEnRef.current = isEn;
   const currentMapTypeRef = useRef<string>(isDarkMode ? 'neshanVectorNight' : 'neshanVector');
+  // English page uses OpenFreeMap (MapLibre) unless it failed to load; then Neshan like the Persian page
+  const [enProviderFailed, setEnProviderFailed] = useState(false);
+  const useMaplibre = isEn && !enProviderFailed;
+  const useMaplibreRef = useRef<boolean>(useMaplibre);
+  useMaplibreRef.current = useMaplibre;
+  const mapLibRef = useRef<any>(null);
   const [isMapReady, setIsMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const [isTimedOut, setIsTimedOut] = useState(false);
@@ -181,7 +218,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     let purgeObserver: MutationObserver | null = null;
     const purgeNeshanWatermarks = () => {
       const container = mapContainerRef.current;
-      if (!container) return;
+      if (!container || useMaplibre) return; // never hide the OpenStreetMap credit
       const selectors = [
         '.mapboxgl-ctrl-bottom-left',
         '.mapboxgl-ctrl-bottom-right',
@@ -278,31 +315,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           }
         } catch {}
 
-        // /en: show street and place names in their English/Latin form where the tiles carry one
-        // (OSM-based tiles usually have name:en for main streets and squares); otherwise keep the name.
         const applyLatinLabels = () => {
-          if (!isEnRef.current) return;
-          try {
-            const layers = (map.getStyle && map.getStyle()?.layers) || [];
-            for (const layer of layers) {
-              if (layer.type !== 'symbol') continue;
-              const field = map.getLayoutProperty(layer.id, 'text-field');
-              if (!field || !JSON.stringify(field).includes('name')) continue;
-              if (JSON.stringify(field).includes('name:en')) continue;
-              // legacy token strings like "{name}" are not expressions; turn them into one
-              const tokenMatch = typeof field === 'string' ? field.match(/^\{([^}]+)\}$/) : null;
-              if (typeof field === 'string' && !tokenMatch) continue;
-              const original = tokenMatch ? ['get', tokenMatch[1]] : field;
-              map.setLayoutProperty(layer.id, 'text-field', [
-                'coalesce',
-                ['get', 'name:en'],
-                ['get', 'name_en'],
-                ['get', 'name:latin'],
-                ['get', 'name_int'],
-                original
-              ]);
-            }
-          } catch {}
+          if (isEnRef.current) applyLatinLabelsTo(map);
         };
         map.on('styledata', applyLatinLabels);
 
@@ -366,6 +380,91 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       }
     };
 
+    let isCancelled = false;
+
+    const initMaplibreMap = async () => {
+      try {
+        const [mod, workerMod] = await Promise.all([
+          import('maplibre-gl'),
+          // MapLibre 6 loads its worker from a sibling file that Vite does not
+          // emit on its own; bundle it as a same-origin asset and point to it.
+          import('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'),
+          import('maplibre-gl/dist/maplibre-gl.css')
+        ]);
+        if (isCancelled || !mapContainerRef.current) return;
+        const lib: any = (mod as any).Map ? mod : (mod as any).default;
+        if (typeof lib.setWorkerUrl === 'function' && (workerMod as any).default) {
+          lib.setWorkerUrl((workerMod as any).default);
+        }
+        mapLibRef.current = lib;
+
+        const map = new lib.Map({
+          container: mapContainerRef.current,
+          style: isDarkMode ? EN_STYLE_DARK : EN_STYLE_LIGHT,
+          center: [51.415, 35.725],
+          zoom: 12.8,
+          pitch: 0,
+          minZoom: 10,
+          maxZoom: 19,
+          attributionControl: { compact: true }
+        });
+        mapInstanceRef.current = map;
+        triggerProgressiveResize(map);
+
+        let tilesSeen = false;
+        let errors = 0;
+        let gaveUp = false;
+        const giveUp = (why: string) => {
+          if (gaveUp || isCancelled) return;
+          gaveUp = true;
+          console.warn('[Map] OpenFreeMap unavailable, switching to Neshan:', why);
+          setEnProviderFailed(true);
+        };
+        const giveUpTimer = setTimeout(() => {
+          if (!tilesSeen) giveUp('timeout');
+        }, EN_MAP_GIVE_UP_MS);
+        resizeTimers.push(giveUpTimer);
+
+        map.on('data', (e: any) => {
+          if (e?.dataType === 'source' && e?.tile) tilesSeen = true;
+        });
+        map.on('error', (e: any) => {
+          if (tilesSeen) return;
+          errors++;
+          if (errors >= 4) giveUp(e?.error?.message || 'errors');
+        });
+
+        map.on('styledata', () => applyLatinLabelsTo(map));
+        map.on('load', () => {
+          applyLatinLabelsTo(map);
+          setIsMapReady(true);
+          triggerProgressiveResize(map);
+          try {
+            if (!map.getSource('tehran-traffic-zone')) {
+              map.addSource('tehran-traffic-zone', { type: 'geojson', data: TEHRAN_TRAFFIC_ZONE_GEOJSON });
+              map.addLayer({
+                id: 'tehran-traffic-zone-fill',
+                type: 'fill',
+                source: 'tehran-traffic-zone',
+                paint: { 'fill-color': '#EF4444', 'fill-opacity': 0.08 }
+              });
+              map.addLayer({
+                id: 'tehran-traffic-zone-border',
+                type: 'line',
+                source: 'tehran-traffic-zone',
+                paint: { 'line-color': '#DC2626', 'line-width': 2, 'line-dasharray': [3, 2], 'line-opacity': 0.85 }
+              });
+            }
+          } catch (e) {
+            console.warn('[Map] Traffic zone layer init note:', e);
+          }
+        });
+      } catch (err: any) {
+        console.warn('[Map] MapLibre init failed, switching to Neshan:', err);
+        if (!isCancelled) setEnProviderFailed(true);
+      }
+    };
+
     let resizeObserver: ResizeObserver | null = null;
     if (mapContainerRef.current && window.ResizeObserver) {
       resizeObserver = new ResizeObserver(() => {
@@ -378,9 +477,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       resizeObserver.observe(mapContainerRef.current);
     }
 
-    let isCancelled = false;
-
-    if ((window as any).nmp_mapboxgl) {
+    if (useMaplibre) {
+      initMaplibreMap();
+    } else if ((window as any).nmp_mapboxgl) {
       initNeshanMap();
     } else {
       loadNeshanSdk()
@@ -425,13 +524,13 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       }
       setIsMapReady(false);
     };
-  }, [initAttempt]);
+  }, [initAttempt, useMaplibre, useMaplibre ? isDarkMode : null]);
 
   // 2. Synchronize Dark / Light Mode with Neshan Style (Only when user explicitly switches theme)
   useEffect(() => {
     const map = mapInstanceRef.current;
     const nmp = (window as any).nmp_mapboxgl;
-    if (!map || !nmp || !isMapReady) return;
+    if (!map || !nmp || !isMapReady || useMaplibreRef.current) return;
 
     const targetType = isDarkMode ? 'neshanVectorNight' : 'neshanVector';
     if (currentMapTypeRef.current === targetType) {
@@ -474,7 +573,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   // 5. Update Markers and Route on Neshan Map
   useEffect(() => {
     const map = mapInstanceRef.current;
-    const nmp = (window as any).nmp_mapboxgl;
+    const nmp = useMaplibreRef.current ? mapLibRef.current : (window as any).nmp_mapboxgl;
     if (!map || !nmp || !isMapReady) return;
 
     // Clear existing markers
@@ -877,7 +976,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           selectedGalleries.length > 0 && !showTourOnly ? 'top-[98px]' : 'top-[62px]'
         } sm:top-4 end-3.5 sm:end-4 z-10 flex flex-col gap-2`}
       >
-        {/* Toggle Live Traffic */}
+        {/* Toggle Live Traffic (Neshan only; OpenFreeMap has no live traffic) */}
+        {!useMaplibre && (
         <button
           onClick={handleToggleTraffic}
           title={
@@ -891,6 +991,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         >
           <Car className="w-4 h-4" />
         </button>
+        )}
 
         {/* Toggle Tehran Traffic Zone Overlay */}
         <button
@@ -1079,7 +1180,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             <span>{isEn ? 'Traffic Zone' : 'طرح ترافیک'}</span>
           </div>
         )}
-        {showTrafficLayer && (
+        {showTrafficLayer && !useMaplibre && (
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
             <span>{isEn ? 'Live Traffic' : 'ترافیک زنده'}</span>
