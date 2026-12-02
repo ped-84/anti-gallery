@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { RouteOptimizationResult, Gallery, CustomOrigin } from '../types/gallery';
+import { useLocale } from '../i18n/LocaleContext';
 import {
   toPersianDigits,
   TRAFFIC_MODELS,
@@ -10,6 +11,18 @@ import {
   formatDistanceFa,
   formatDurationFa
 } from '../utils/persianUtils';
+import {
+  toLatinDigits,
+  TEHRAN_START_HUBS_EN,
+  formatDistanceEn,
+  formatDurationEn,
+  getGalleryDisplayNameEn,
+  formatGalleryAddressEn,
+  getExhibitionTitleEn,
+  formatArtistNameEn,
+  getNeighborhoodEn,
+  normalizeOriginNameForLocale
+} from '../utils/englishUtils';
 import { ClayDropdown, DropdownOption } from './ClayDropdown';
 import {
   buildGoogleMapsUrl,
@@ -98,6 +111,21 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
   onModeChange,
   onShowToast
 }) => {
+  const { isEn, locale } = useLocale();
+  const fmtNum = (v: number | string | null | undefined) => (isEn ? toLatinDigits(v) : toPersianDigits(v));
+  const fmtDist = (km: number) => (isEn ? formatDistanceEn(km) : formatDistanceFa(km));
+  const fmtDur = (min: number) => (isEn ? formatDurationEn(min) : formatDurationFa(min));
+  const getGName = (g: Gallery) => (isEn ? getGalleryDisplayNameEn(g) : getGalleryDisplayName(g));
+  const getGAddr = (g: Gallery) => (isEn ? formatGalleryAddressEn(g) : formatGalleryAddress(g.addressFa || g.address));
+  const getGNeighborhood = (g: Gallery) =>
+    isEn ? getNeighborhoodEn(g.neighborhood, g.neighborhoodFa) : (g.neighborhoodFa || g.cityFa || g.city);
+  const getExTitle = (ex: NonNullable<Gallery['activeExhibition']>) => (isEn ? getExhibitionTitleEn(ex) : ex.title);
+  const getExArtist = (ex: NonNullable<Gallery['activeExhibition']>) =>
+    isEn ? formatArtistNameEn(ex.artist, ex.artistEn) : (ex.artist || '');
+  const hubs = isEn ? TEHRAN_START_HUBS_EN : TEHRAN_START_HUBS;
+  const getOriginDisplayName = (orig?: { name: string; lat: number; lng: number; type?: string } | null) =>
+    normalizeOriginNameForLocale(orig, isEn);
+
   const [internalMode, setInternalMode] = useState<'driving' | 'walking'>(
     currentMode || routeResult?.mode || 'driving'
   );
@@ -161,10 +189,11 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
   const handleDownloadGpx = () => {
     if (!routeResult) return;
     const gpxContent = exportToGpx(
-      'تور بهینه گالری‌های هنری',
+      isEn ? 'Optimized Tehran Gallery Tour' : 'تور بهینه گالری‌های هنری',
       routeResult.orderedGalleries,
       routeResult.geometryCoords,
-      routeResult.originPoint
+      routeResult.originPoint,
+      locale
     );
     const blob = new Blob([gpxContent], { type: 'application/gpx+xml' });
     const url = URL.createObjectURL(blob);
@@ -176,8 +205,10 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     onShowToast?.(
-      'فایل مسیر (GPX) دانلود شد',
-      'فایل مسیر گشت ذخیره شد و آماده استفاده در برنامه‌های ناوبری و GPS است.',
+      isEn ? 'GPX Route File Downloaded' : 'فایل مسیر (GPX) دانلود شد',
+      isEn
+        ? 'Your tour route file has been saved for navigation apps and GPS devices.'
+        : 'فایل مسیر گشت ذخیره شد و آماده استفاده در برنامه‌های ناوبری و GPS است.',
       'info',
       3500
     );
@@ -185,39 +216,46 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
 
   const handleCopySummary = () => {
     if (!routeResult) return;
-    const originText = routeResult.originPoint
-      ? `مبدأ حرکت: ${routeResult.originPoint.name}\n\n`
+    const originName = getOriginDisplayName(routeResult.originPoint);
+    const originText = originName
+      ? (isEn ? `Origin: ${originName}\n\n` : `مبدأ حرکت: ${originName}\n\n`)
       : '';
     const summary = routeResult.orderedGalleries
       .map(
         (g, i) =>
-          `توقف ${toPersianDigits(i + 1)}: ${getGalleryDisplayName(g)} - ${formatGalleryAddress(g.addressFa || g.address)} (${g.neighborhoodFa || g.cityFa || g.city})`
+          isEn
+            ? `Stop ${i + 1}: ${getGName(g)} - ${getGAddr(g)} (${getGNeighborhood(g)})`
+            : `توقف ${toPersianDigits(i + 1)}: ${getGalleryDisplayName(g)} - ${formatGalleryAddress(g.addressFa || g.address)} (${g.neighborhoodFa || g.cityFa || g.city})`
       )
       .join('\n\n');
 
-    const textToCopy = `برنامه بازدید و تور بهینه گالری‌های هنری (${toPersianDigits(routeResult.orderedGalleries.length)} گالری)\n${originText}مسافت کل: ${formatDistanceFa(routeResult.totalDistanceKm)}، زمان جابه‌جایی حدود ${toPersianDigits(routeResult.totalDurationMin)} دقیقه\n\n${summary}\n\nلینک مستقیم گوگل مپس: ${buildGoogleMapsUrl(routeResult.orderedGalleries, routeResult.originPoint, mode)}`;
+    const textToCopy = isEn
+      ? `Art Gasht Gallery Tour Itinerary (${routeResult.orderedGalleries.length} Galleries)\n${originText}Total distance: ${formatDistanceEn(routeResult.totalDistanceKm)}, travel time approx. ${routeResult.totalDurationMin} min\n\n${summary}\n\nGoogle Maps link: ${buildGoogleMapsUrl(routeResult.orderedGalleries, routeResult.originPoint, mode, routeResult.isRoundTrip)}`
+      : `برنامه بازدید و تور بهینه گالری‌های هنری (${toPersianDigits(routeResult.orderedGalleries.length)} گالری)\n${originText}مسافت کل: ${formatDistanceFa(routeResult.totalDistanceKm)}، زمان جابه‌جایی حدود ${toPersianDigits(routeResult.totalDurationMin)} دقیقه\n\n${summary}\n\nلینک مستقیم گوگل مپس: ${buildGoogleMapsUrl(routeResult.orderedGalleries, routeResult.originPoint, mode, routeResult.isRoundTrip)}`;
 
     navigator.clipboard.writeText(textToCopy);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
     onShowToast?.(
-      'متن برنامه بازدید کپی شد',
-      'اطلاعات کامل گشت و لینک مستقیم در حافظه کپی شد و آماده اشتراک‌گذاری است.',
+      isEn ? 'Tour Itinerary Copied' : 'متن برنامه بازدید کپی شد',
+      isEn
+        ? 'Full stop list and direct Google Maps link copied to clipboard.'
+        : 'اطلاعات کامل گشت و لینک مستقیم در حافظه کپی شد و آماده اشتراک‌گذاری است.',
       'info',
       3500
     );
   };
 
   const googleMapsUrl = routeResult
-    ? buildGoogleMapsUrl(routeResult.orderedGalleries, routeResult.originPoint, mode)
+    ? buildGoogleMapsUrl(routeResult.orderedGalleries, routeResult.originPoint, mode, routeResult.isRoundTrip)
     : '';
 
   const originDropdownOptions: DropdownOption[] = [
-    { value: 'gps', label: 'موقعیت فعلی من (GPS)' },
-    { value: 'none', label: 'از اولین گالری مسیر' },
-    ...TEHRAN_START_HUBS.map((hub) => ({
+    { value: 'gps', label: isEn ? 'My Current Location (GPS)' : 'موقعیت فعلی من (GPS)' },
+    { value: 'none', label: isEn ? 'Start from First Gallery' : 'از اولین گالری مسیر' },
+    ...hubs.map((hub) => ({
       value: hub.id,
-      label: `محله: ${hub.label}`
+      label: isEn ? `Area: ${hub.label}` : `محله: ${hub.label}`
     }))
   ];
 
@@ -226,7 +264,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
     if (originLocation.type === 'gps') {
       currentOriginValue = 'gps';
     } else if (originLocation.type === 'hub') {
-      const matched = TEHRAN_START_HUBS.find(
+      const matched = hubs.find(
         (h) => h.label === originLocation.name || (Math.abs(h.lat - originLocation.lat) < 0.002 && Math.abs(h.lng - originLocation.lng) < 0.002)
       );
       currentOriginValue = matched ? matched.id : 'saadat_abad';
@@ -245,7 +283,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
     } else if (val === 'none') {
       onChangeOrigin(null);
     } else {
-      const hub = TEHRAN_START_HUBS.find((h) => h.id === val);
+      const hub = hubs.find((h) => h.id === val);
       if (hub) {
         onChangeOrigin({
           type: 'hub',
@@ -283,23 +321,25 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
     <div className="clay-card flex flex-col h-full bg-white/95 dark:bg-[#181d27] overflow-hidden border border-[#E1E1E1] dark:border-stone-800 shadow-sm font-sans">
       {/* Header Bar */}
       <div className="p-4 border-b border-[#E1E1E1] dark:border-stone-800 bg-[#f7f9fc] dark:bg-[#141822]">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-[#1d2d4c] dark:text-white">
-              برنامه سفر و مسیر بهینه
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-base font-bold text-[#1d2d4c] dark:text-white truncate">
+              {isEn ? 'Route Planner' : 'برنامه سفر و مسیر بهینه'}
             </h2>
-            <p className="text-xs text-[#3D5B99] dark:text-[#A3C2E4] mt-0.5 font-medium">
-              {toPersianDigits(selectedGalleries.length)} گالری در برنامه بازدید شما
+            <p className="text-xs text-[#3D5B99] dark:text-[#A3C2E4] mt-0.5 font-medium whitespace-nowrap">
+              {isEn
+                ? `${selectedGalleries.length} ${selectedGalleries.length === 1 ? 'gallery' : 'galleries'} in your itinerary`
+                : `${toPersianDigits(selectedGalleries.length)} گالری در برنامه بازدید شما`}
             </p>
           </div>
 
           {selectedGalleries.length > 0 && (
             <button
               onClick={onClearAll}
-              className="text-xs text-rose-600 dark:text-rose-400 hover:text-rose-700 transition-colors flex items-center gap-1 font-bold"
+              className="text-xs text-rose-600 dark:text-rose-400 hover:text-rose-700 transition-colors flex items-center gap-1 font-bold whitespace-nowrap shrink-0"
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>پاک کردن همه</span>
+              <Trash2 className="w-3.5 h-3.5 shrink-0" />
+              <span>{isEn ? 'Clear All' : 'پاک کردن همه'}</span>
             </button>
           )}
         </div>
@@ -309,22 +349,24 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
           <div className="mt-4 space-y-3">
             {/* Origin / Starting Location Selector Card */}
             <div className="clay-card p-3 bg-[#f0f3f8] dark:bg-stone-900/90 rounded-2xl border border-[#E1E1E1]/80 dark:border-stone-800 space-y-2.5 shadow-xs">
-              <div className="flex items-center justify-between px-1">
-                <span className="text-sm font-bold text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
-                  <Navigation className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>مبدأ حرکت</span>
+              <div className="flex items-center justify-between px-1 gap-2">
+                <span className="text-sm font-bold text-stone-700 dark:text-stone-300 flex items-center gap-1.5 whitespace-nowrap">
+                  <Navigation className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>{isEn ? 'Starting Point' : 'مبدأ حرکت'}</span>
                 </span>
                 {isLocatingGps ? (
-                  <span className="text-xs font-bold text-stone-500 dark:text-stone-400">در حال گرفتن موقعیت…</span>
+                  <span className="text-xs font-bold text-stone-500 dark:text-stone-400 whitespace-nowrap">
+                    {isEn ? 'Locating GPS…' : 'در حال گرفتن موقعیت…'}
+                  </span>
                 ) : originLocation?.type === 'gps' && (
-                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1 whitespace-nowrap">
                     <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    <span>موقعیت زنده GPS</span>
+                    <span>{isEn ? 'Live GPS' : 'موقعیت زنده GPS'}</span>
                   </span>
                 )}
                 {originLocation?.type === 'hub' && (
-                  <span className="text-xs font-bold text-[#1856C7] dark:text-[#93c5fd]">
-                    محله انتخابی
+                  <span className="text-xs font-bold text-[#1856C7] dark:text-[#93c5fd] whitespace-nowrap">
+                    {isEn ? 'Selected District' : 'محله انتخابی'}
                   </span>
                 )}
               </div>
@@ -351,26 +393,26 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => handleModeChange('driving')}
-                  className={`flex-1 py-2 sm:py-2.5 px-3 rounded-full font-bold text-sm transition-all flex items-center justify-center gap-2 ${
+                  className={`flex-1 py-2 sm:py-2.5 ${isEn ? 'px-2 text-xs sm:text-sm gap-1.5' : 'px-3 text-sm gap-2'} rounded-full font-bold transition-all flex items-center justify-center whitespace-nowrap ${
                     activeMode === 'driving'
                       ? 'clay-button clay-base text-[#1d2d4c] dark:text-white shadow-xs'
                       : 'text-stone-500 dark:text-stone-400 hover:text-stone-800'
                   }`}
                 >
                   <Car className="w-4 h-4 text-[#3D5B99] shrink-0" />
-                  <span>با خودرو</span>
+                  <span>{isEn ? 'Drive' : 'با خودرو'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleModeChange('walking')}
-                  className={`flex-1 py-2 sm:py-2.5 px-3 rounded-full font-bold text-sm transition-all flex items-center justify-center gap-2 ${
+                  className={`flex-1 py-2 sm:py-2.5 ${isEn ? 'px-2 text-xs sm:text-sm gap-1.5' : 'px-3 text-sm gap-2'} rounded-full font-bold transition-all flex items-center justify-center whitespace-nowrap ${
                     activeMode === 'walking'
                       ? 'clay-button clay-base text-[#1d2d4c] dark:text-white shadow-xs'
                       : 'text-stone-500 dark:text-stone-400 hover:text-stone-800'
                   }`}
                 >
                   <Footprints className="w-4 h-4 text-[#F76B1C] shrink-0" />
-                  <span>پیاده‌روی</span>
+                  <span>{isEn ? 'Walk' : 'پیاده‌روی'}</span>
                 </button>
               </div>
 
@@ -384,13 +426,13 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                       onRecalculate(mode, false, trafficCondition);
                     }
                   }}
-                  className={`flex-1 py-2 sm:py-2.5 px-3 rounded-full font-bold text-sm transition-all flex items-center justify-center gap-1.5 ${
+                  className={`flex-1 py-2 sm:py-2.5 ${isEn ? 'px-2 text-xs sm:text-sm gap-1' : 'px-3 text-sm gap-1.5'} rounded-full font-bold transition-all flex items-center justify-center whitespace-nowrap ${
                     !isRoundTrip
                       ? 'clay-button clay-base text-[#1d2d4c] dark:text-white shadow-xs'
                       : 'text-stone-500 dark:text-stone-400 hover:text-stone-800'
                   }`}
                 >
-                  <span>تک‌مسیره</span>
+                  <span>{isEn ? 'One-Way' : 'تک‌مسیره'}</span>
                 </button>
                 <button
                   type="button"
@@ -400,14 +442,15 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                       onRecalculate(mode, true, trafficCondition);
                     }
                   }}
-                  className={`flex-1 py-2 sm:py-2.5 px-3 rounded-full font-bold text-sm transition-all flex items-center justify-center gap-1.5 ${
+                  title={isEn ? 'Round-trip loop returning to start' : undefined}
+                  className={`flex-1 py-2 sm:py-2.5 ${isEn ? 'px-2 text-xs sm:text-sm gap-1' : 'px-3 text-sm gap-1.5'} rounded-full font-bold transition-all flex items-center justify-center whitespace-nowrap ${
                     isRoundTrip
                       ? 'clay-button clay-darkblue text-white shadow-xs'
                       : 'text-stone-500 dark:text-stone-400 hover:text-stone-800'
                   }`}
                 >
                   <RotateCw className="w-3.5 h-3.5 shrink-0" />
-                  <span>رفت‌وبرگشت</span>
+                  <span>{isEn ? 'Loop' : 'رفت‌وبرگشت'}</span>
                 </button>
               </div>
             </div>
@@ -415,12 +458,14 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
             {/* Row 2: Traffic Scenario Selector (Generous Full-Width Card with Breathing Room) */}
             {mode === 'driving' && (
               <div className="clay-card p-3 sm:p-3.5 bg-[#f0f3f8] dark:bg-stone-900/90 rounded-2xl border border-[#E1E1E1]/80 dark:border-stone-800 space-y-2.5 shadow-xs">
-                <div className="flex items-center justify-between px-1 mb-0.5">
-                  <span className="text-sm font-bold text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
-                    <Clock className="w-4 h-4 text-[#F76B1C]" />
-                    <span>ساعت حرکت در ترافیک تهران:</span>
+                <div className="flex items-center justify-between px-1 mb-0.5 gap-2">
+                  <span className="text-sm font-bold text-stone-700 dark:text-stone-300 flex items-center gap-1.5 whitespace-nowrap">
+                    <Clock className="w-4 h-4 text-[#F76B1C] shrink-0" />
+                    <span>{isEn ? 'Tehran Traffic Time:' : 'ساعت حرکت در ترافیک تهران:'}</span>
                   </span>
-                  <span className="text-xs font-medium text-stone-400 hidden xs:inline">تخمین هوشمند</span>
+                  <span className="text-xs font-medium text-stone-400 hidden xs:inline whitespace-nowrap">
+                    {isEn ? 'Smart ETA' : 'تخمین هوشمند'}
+                  </span>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <button
@@ -432,8 +477,10 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                         : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 hover:bg-white/60'
                     }`}
                   >
-                    <span>عادی</span>
-                    <span className="text-xs font-normal opacity-70">(روان)</span>
+                    <span className="whitespace-nowrap">{isEn ? 'Normal' : 'عادی'}</span>
+                    <span className="text-xs font-normal opacity-70 whitespace-nowrap">
+                      {isEn ? '(Smooth)' : '(روان)'}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -444,8 +491,10 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                         : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 hover:bg-white/60'
                     }`}
                   >
-                    <span>عصر</span>
-                    <span className="text-xs font-normal opacity-70">(شلوغ)</span>
+                    <span className="whitespace-nowrap">{isEn ? 'Evening' : 'عصر'}</span>
+                    <span className="text-xs font-normal opacity-70 whitespace-nowrap">
+                      {isEn ? '(Rush)' : '(شلوغ)'}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -456,28 +505,32 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                         : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 hover:bg-white/60'
                     }`}
                   >
-                    <span>جمعه</span>
-                    <span className="text-xs font-normal opacity-70">(تعطیلات)</span>
+                    <span className="whitespace-nowrap">{isEn ? 'Friday' : 'جمعه'}</span>
+                    <span className="text-xs font-normal opacity-70 whitespace-nowrap">
+                      {isEn ? '(Holiday)' : '(تعطیلات)'}
+                    </span>
                   </button>
                 </div>
               </div>
             )}
             {/* Row 3: Gallery Visit Duration Dropdown: 5 to 60 min (Default: 15 min) */}
             <div className="clay-card p-2 sm:p-2.5 bg-[#f0f3f8] dark:bg-stone-900/90 rounded-2xl border border-[#E1E1E1]/80 dark:border-stone-800 flex items-center justify-between gap-2 shadow-xs">
-              <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300 font-bold text-sm pr-1">
+              <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300 font-bold text-sm ps-1 whitespace-nowrap">
                 <Timer className="w-4 h-4 text-[#3D5B99] shrink-0" />
-                <span>بازدید هر گالری</span>
+                <span>{isEn ? 'Visit per Gallery' : 'بازدید هر گالری'}</span>
               </div>
               <ClayDropdown
                 value={String(visitDurationMin)}
                 onChange={(val) => handleVisitDurationChange(Number(val))}
                 options={VISIT_OPTIONS.map((m) => ({
                   value: String(m),
-                  label: `${toPersianDigits(m)} دقیقه`,
-                  badge: m === 15 ? 'پیش‌فرض' : m === 60 ? '۱ ساعت' : undefined,
+                  label: isEn ? `${m} min` : `${toPersianDigits(m)} دقیقه`,
+                  badge: isEn
+                    ? (m === 15 ? 'Default' : m === 60 ? '1 hr' : undefined)
+                    : (m === 15 ? 'پیش‌فرض' : m === 60 ? '۱ ساعت' : undefined),
                 }))}
                 size="sm"
-                align="left"
+                align="end"
               />
             </div>
           </div>
@@ -496,7 +549,11 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
               notes.push(
                 <div key="delay" className={note}>
                   <Clock className="w-4 h-4 mt-0.5 shrink-0 text-[#3D5B99] dark:text-[#A3C2E4]" aria-hidden="true" />
-                  <span>گالری‌ها هنوز باز نیستند؛ ساعت حرکت طوری تنظیم شده که سر ساعت باز شدن برسی.</span>
+                  <span>
+                    {isEn
+                      ? 'Galleries are not open yet; departure time is adjusted so you arrive as doors open.'
+                      : 'گالری‌ها هنوز باز نیستند؛ ساعت حرکت طوری تنظیم شده که سر ساعت باز شدن برسی.'}
+                  </span>
                 </div>
               );
             }
@@ -504,7 +561,11 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
               notes.push(
                 <div key="zone" className={note}>
                   <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-[#F76B1C]" aria-hidden="true" />
-                  <span>{toPersianDigits(routeResult.trafficZoneWarningsCount)} گالری در محدوده‌ی طرح ترافیک است.</span>
+                  <span>
+                    {isEn
+                      ? `${routeResult.trafficZoneWarningsCount} ${routeResult.trafficZoneWarningsCount === 1 ? 'gallery is' : 'galleries are'} inside Tehran Traffic Control Zone.`
+                      : `${toPersianDigits(routeResult.trafficZoneWarningsCount)} گالری در محدوده‌ی طرح ترافیک است.`}
+                  </span>
                 </div>
               );
             }
@@ -512,7 +573,11 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
               notes.push(
                 <div key="peak" className={note}>
                   <Car className="w-4 h-4 mt-0.5 shrink-0 text-[#3D5B99] dark:text-[#A3C2E4]" aria-hidden="true" />
-                  <span>ترافیک عصر حدود {toPersianDigits(trafficDelayMin)} دقیقه به رانندگی اضافه می‌کند.</span>
+                  <span>
+                    {isEn
+                      ? `Evening congestion adds ~${trafficDelayMin} min to driving time.`
+                      : `ترافیک عصر حدود ${toPersianDigits(trafficDelayMin)} دقیقه به رانندگی اضافه می‌کند.`}
+                  </span>
                 </div>
               );
             }
@@ -520,7 +585,11 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
               notes.push(
                 <div key="earlier" className={note}>
                   <Sparkles className="w-4 h-4 mt-0.5 shrink-0 text-[#F76B1C]" aria-hidden="true" />
-                  <span>اگر {toPersianDigits(sol.suggestedEarlierStartMinutes)} دقیقه زودتر راه بیفتی، به همه‌ی گالری‌ها پیش از تعطیلی می‌رسی.</span>
+                  <span>
+                    {isEn
+                      ? `Leave ${sol.suggestedEarlierStartMinutes} min earlier to reach every gallery before closing.`
+                      : `اگر ${toPersianDigits(sol.suggestedEarlierStartMinutes)} دقیقه زودتر راه بیفتی، به همه‌ی گالری‌ها پیش از تعطیلی می‌رسی.`}
+                  </span>
                 </div>
               );
             }
@@ -530,35 +599,59 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                   <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
                   <div className="space-y-0.5">
                     <span className="font-bold text-rose-700 dark:text-rose-300">
-                      به {toPersianDigits(sol.droppedStops.length)} گالری پیش از تعطیلی نمی‌رسی:
+                      {isEn
+                        ? `Cannot reach ${sol.droppedStops.length} ${sol.droppedStops.length === 1 ? 'gallery' : 'galleries'} before closing:`
+                        : `به ${toPersianDigits(sol.droppedStops.length)} گالری پیش از تعطیلی نمی‌رسی:`}
                     </span>
-                    {sol.droppedStops.map((d, i) => (
-                      <div key={i}>
-                        {d.name || `ایستگاه ${toPersianDigits(d.nodeIndex + 1)}`}: تعطیلی {toPersianDigits(d.closingTimeFormatted)}، رسیدن حدود {toPersianDigits(d.earliestPossibleArrivalFormatted)}
-                      </div>
-                    ))}
+                    {sol.droppedStops.map((d, i) => {
+                      const matchedGallery = selectedGalleries.find(
+                        (g) => g.nameFa === d.name || g.name === d.name || getGalleryDisplayName(g) === d.name
+                      );
+                      const stopTitle = matchedGallery
+                        ? getGName(matchedGallery)
+                        : d.name || (isEn ? `Stop ${d.nodeIndex + 1}` : `ایستگاه ${toPersianDigits(d.nodeIndex + 1)}`);
+                      return (
+                        <div key={i}>
+                          {isEn
+                            ? `${stopTitle}: closes ${toLatinDigits(d.closingTimeFormatted)}, earliest arrival ~${toLatinDigits(d.earliestPossibleArrivalFormatted)}`
+                            : `${stopTitle}: تعطیلی ${toPersianDigits(d.closingTimeFormatted)}، رسیدن حدود ${toPersianDigits(d.earliestPossibleArrivalFormatted)}`}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               );
             }
-            // همان الگوی ردیف «بازدید هر گالری»: کارت رسی خاکستری، برچسب با آیکون راست، مقدار در قرص سفید چپ
+            // همان الگوی ردیف «بازدید هر گالری»: کارت رسی خاکستری، برچسب با آیکون شروع، مقدار در پایان
             const row = 'flex items-center justify-between gap-2 py-2.5';
-            const rowLabel = 'flex items-center gap-2 text-stone-700 dark:text-stone-300 font-bold text-sm pr-1';
+            const rowLabel = 'flex items-center gap-2 text-stone-700 dark:text-stone-300 font-bold text-sm ps-1 whitespace-nowrap';
             // مقدارها متن ساده‌اند، نه قرص: قرص سفید در این اپ یعنی «قابل کلیک»
-            const pill = 'pl-2 text-sm font-bold text-[#1d2d4c] dark:text-white tabular-nums text-left';
+            const pill = 'pe-2 text-sm font-bold text-[#1d2d4c] dark:text-white tabular-nums text-end whitespace-nowrap';
             return (
               <div className="space-y-2.5">
                 <div className="clay-card p-2 sm:p-2.5 bg-[#f0f3f8] dark:bg-stone-900/90 rounded-2xl border border-[#E1E1E1]/80 dark:border-stone-800 shadow-xs divide-y divide-[#E1E1E1]/70 dark:divide-stone-800">
                   <div className={row}>
-                    <span className={rowLabel}><Timer className="w-4 h-4 text-[#3D5B99] shrink-0" aria-hidden="true" />کل گشت</span>
+                    <span className={rowLabel}>
+                      <Timer className="w-4 h-4 text-[#3D5B99] shrink-0" aria-hidden="true" />
+                      {isEn ? 'Total Tour' : 'کل گشت'}
+                    </span>
                     <span className={`${pill} !text-[#E05A10] dark:!text-[#ff8a3d]`}>
-                      {avgHours > 0 ? `${toPersianDigits(avgHours)} ساعت و ` : ''}{toPersianDigits(avgMins)} دقیقه
+                      {isEn
+                        ? `${avgHours > 0 ? `${avgHours} hr ` : ''}${avgMins} min`
+                        : `${avgHours > 0 ? `${toPersianDigits(avgHours)} ساعت و ` : ''}${toPersianDigits(avgMins)} دقیقه`}
                     </span>
                   </div>
                   {sol && (
                     <div className={row}>
-                      <span className={rowLabel}><Clock className="w-4 h-4 text-[#3D5B99] shrink-0" aria-hidden="true" />حرکت تا پایان</span>
-                      <span className={pill}>{toPersianDigits(sol.routeStartFormatted)} تا {toPersianDigits(sol.routeEndFormatted)}</span>
+                      <span className={rowLabel}>
+                        <Clock className="w-4 h-4 text-[#3D5B99] shrink-0" aria-hidden="true" />
+                        {isEn ? 'Window' : 'حرکت تا پایان'}
+                      </span>
+                      <span className={pill}>
+                        {isEn
+                          ? `${toLatinDigits(sol.routeStartFormatted)} – ${toLatinDigits(sol.routeEndFormatted)}`
+                          : `${toPersianDigits(sol.routeStartFormatted)} تا ${toPersianDigits(sol.routeEndFormatted)}`}
+                      </span>
                     </div>
                   )}
                   <div className={row}>
@@ -566,9 +659,11 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                       {mode === 'walking'
                         ? <Footprints className="w-4 h-4 text-[#F76B1C] shrink-0" aria-hidden="true" />
                         : <Car className="w-4 h-4 text-[#3D5B99] shrink-0" aria-hidden="true" />}
-                      {mode === 'walking' ? 'پیاده‌روی' : 'رانندگی'}
+                      {isEn ? (mode === 'walking' ? 'Walking' : 'Driving') : (mode === 'walking' ? 'پیاده‌روی' : 'رانندگی')}
                     </span>
-                    <span className={pill}>{formatDurationFa(routeResult.totalDurationMin)}، {formatDistanceFa(routeResult.totalDistanceKm)}</span>
+                    <span className={pill}>
+                      {fmtDur(routeResult.totalDurationMin)}{isEn ? ', ' : '، '}{fmtDist(routeResult.totalDistanceKm)}
+                    </span>
                   </div>
                 </div>
                 {notes.length > 0 && <div className="space-y-2 px-1">{notes}</div>}
@@ -584,10 +679,12 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
           <div className="h-full flex flex-col items-center justify-center text-center p-6 text-stone-400 dark:text-stone-500">
             <MapPin className="w-10 h-10 stroke-1 mb-2 opacity-50 text-[#3D5B99]" />
             <p className="text-sm font-bold text-stone-700 dark:text-stone-300">
-              هنوز گالری‌ای انتخاب نکرده‌اید
+              {isEn ? 'No galleries selected yet' : 'هنوز گالری‌ای انتخاب نکرده‌اید'}
             </p>
             <p className="text-xs text-stone-500 dark:text-stone-400 max-w-xs mt-1 leading-relaxed">
-              ۴، ۵ یا ۶ گالری را از لیست یا بخش «گشت‌های هنری آماده» اضافه کنید تا بهترین توالی مسیر برایتان محاسبه شود.
+              {isEn
+                ? 'Select 4 to 6 galleries from the directory or pick a Curated Tour to compute the fastest route.'
+                : '۴، ۵ یا ۶ گالری را از لیست یا بخش «گشت‌های هنری آماده» اضافه کنید تا بهترین توالی مسیر برایتان محاسبه شود.'}
             </p>
           </div>
         ) : !routeResult ? (
@@ -595,7 +692,17 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
             <div className="text-xs text-stone-600 dark:text-stone-300 bg-[#ebf3fb] dark:bg-stone-900 p-3 rounded-2xl border border-[#A3C2E4]/40 dark:border-stone-800 flex items-start gap-2 leading-relaxed">
               <Info className="w-4 h-4 text-[#3D5B99] shrink-0 mt-0.5" />
               <span>
-                شما {toPersianDigits(selectedGalleries.length)} گالری انتخاب کرده‌اید. برای محاسبه کوتاه‌ترین مسیر روی دکمه <strong>مسیریابی بهینه</strong> در بالای صفحه کلیک کنید.
+                {isEn ? (
+                  <>
+                    You selected {selectedGalleries.length} {selectedGalleries.length === 1 ? 'gallery' : 'galleries'}. Click{' '}
+                    <strong>Optimize Route</strong> above to compute the shortest path.
+                  </>
+                ) : (
+                  <>
+                    شما {toPersianDigits(selectedGalleries.length)} گالری انتخاب کرده‌اید. برای محاسبه کوتاه‌ترین مسیر روی دکمه{' '}
+                    <strong>مسیریابی بهینه</strong> در بالای صفحه کلیک کنید.
+                  </>
+                )}
               </span>
             </div>
 
@@ -607,21 +714,21 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                 >
                   <div className="flex items-center gap-2.5 truncate">
                     <span className="w-6 h-6 rounded-full bg-[#E1E1E1] dark:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold flex items-center justify-center shrink-0">
-                      {toPersianDigits(idx + 1)}
+                      {fmtNum(idx + 1)}
                     </span>
                     <div className="truncate">
                       <div className="font-bold text-[#1d2d4c] dark:text-white truncate text-sm sm:text-base">
-                        {getGalleryDisplayName(g)}
+                        {getGName(g)}
                       </div>
                       <div className="text-stone-500 dark:text-stone-400 truncate text-sm">
-                        {g.neighborhoodFa} · {formatGalleryAddress(g.addressFa || g.address)}
+                        {getGNeighborhood(g)} · {getGAddr(g)}
                       </div>
                     </div>
                   </div>
                   <button
                     onClick={() => onRemoveGallery(g.id)}
-                    className="text-stone-400 hover:text-rose-600 p-1.5 rounded-full"
-                    title="حذف از گشت"
+                    className="text-stone-400 hover:text-rose-600 p-1.5 rounded-full shrink-0"
+                    title={isEn ? 'Remove from tour' : 'حذف از گشت'}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -632,35 +739,39 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
         ) : (
           <div className="space-y-3">
             <div className="text-sm font-bold text-[#3D5B99] dark:text-[#A3C2E4] flex items-center justify-between pb-1 flex-wrap gap-2.5">
-              <span>توالی توقف‌ها ({toPersianDigits(routeResult.orderedGalleries.length)} گالری)</span>
+              <span className="whitespace-nowrap">
+                {isEn
+                  ? `Stops Sequence (${routeResult.orderedGalleries.length})`
+                  : `توالی توقف‌ها (${toPersianDigits(routeResult.orderedGalleries.length)} گالری)`}
+              </span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={onReverseRoute}
-                  className="clay-button clay-base text-sm font-bold px-3.5 py-2 min-h-10 rounded-full flex items-center gap-1.5 text-stone-700 dark:text-stone-300 hover:text-[#F76B1C] hover:scale-105 active:scale-95 transition-all shadow-xs"
-                  title="ترتیب گشت برعکس شود (آخرین گالری اول)"
+                  className="clay-button clay-base text-xs sm:text-sm font-bold px-3 py-2 min-h-10 rounded-full flex items-center gap-1.5 text-stone-700 dark:text-stone-300 hover:text-[#F76B1C] hover:scale-105 active:scale-95 transition-all shadow-xs whitespace-nowrap"
+                  title={isEn ? 'Reverse tour order (start from last stop)' : 'ترتیب گشت برعکس شود (آخرین گالری اول)'}
                 >
-                  <ArrowUpDown className="w-4 h-4 text-[#F76B1C]" />
-                  <span>مسیر معکوس</span>
+                  <ArrowUpDown className="w-4 h-4 text-[#F76B1C] shrink-0" />
+                  <span>{isEn ? 'Reverse' : 'مسیر معکوس'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={onResetAutoOrder}
-                  className="clay-button clay-base text-sm font-bold px-3.5 py-2 min-h-10 rounded-full flex items-center gap-1.5 text-[#3D5B99] dark:text-[#A3C2E4] hover:text-[#F76B1C] hover:scale-105 active:scale-95 transition-all shadow-xs"
-                  title="ترتیب دستی کنار گذاشته شود و بهترین ترتیب دوباره حساب شود"
+                  className="clay-button clay-base text-xs sm:text-sm font-bold px-3 py-2 min-h-10 rounded-full flex items-center gap-1.5 text-[#3D5B99] dark:text-[#A3C2E4] hover:text-[#F76B1C] hover:scale-105 active:scale-95 transition-all shadow-xs whitespace-nowrap"
+                  title={isEn ? 'Discard manual edits and re-optimize order' : 'ترتیب دستی کنار گذاشته شود و بهترین ترتیب دوباره حساب شود'}
                 >
-                  <Sparkles className="w-4 h-4 text-amber-500" />
-                  <span>چینش خودکار</span>
+                  <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span>{isEn ? 'Auto-Order' : 'چینش خودکار'}</span>
                 </button>
               </div>
             </div>
 
-            <div className="relative pr-6 sm:pr-8 space-y-3 before:absolute before:right-3 sm:before:right-4 before:top-4 before:bottom-4 before:w-0.5 before:bg-stone-200 dark:before:bg-stone-700">
+            <div className="relative ps-6 sm:ps-8 space-y-3 before:absolute before:start-3 sm:before:start-4 before:top-4 before:bottom-4 before:w-0.5 before:bg-stone-200 dark:before:bg-stone-700">
               {/* Origin Point Stop (If user location/hub is active) */}
               {routeResult.originPoint && (
                 <div className="relative group">
                   {/* Origin Pin on Timeline */}
-                  <div className="absolute -right-6 sm:-right-7.5 top-2 w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-full text-xs font-bold flex items-center justify-center border-2 border-white dark:border-stone-900 shadow-sm z-10 bg-emerald-600 text-white">
+                  <div className="absolute -start-6 sm:-start-7.5 top-2 w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-full text-xs font-bold flex items-center justify-center border-2 border-white dark:border-stone-900 shadow-sm z-10 bg-emerald-600 text-white">
                     <Navigation className="w-3.5 h-3.5" />
                   </div>
 
@@ -669,9 +780,9 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1 truncate">
                         <div className="flex items-center gap-1.5 font-bold text-emerald-800 dark:text-emerald-300 text-sm sm:text-base truncate">
-                          <span>{routeResult.originPoint.name}</span>
-                          <span className="text-xs bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 px-2 py-0.5 rounded-full font-bold">
-                            مبدأ حرکت
+                          <span className="truncate">{getOriginDisplayName(routeResult.originPoint)}</span>
+                          <span className="text-xs bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 px-2 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">
+                            {isEn ? 'Origin' : 'مبدأ حرکت'}
                           </span>
                         </div>
                       </div>
@@ -681,17 +792,19 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                   {/* Transit Leg 0: Origin to First Gallery */}
                   {routeResult.legs[0] && (
                     <div className="my-2.5 flex items-center justify-center">
-                      <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f1f4fa] dark:bg-[#151a24] text-sm text-stone-600 dark:text-stone-300 border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs tabular-nums">
+                      <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f1f4fa] dark:bg-[#151a24] text-xs sm:text-sm text-stone-600 dark:text-stone-300 border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs tabular-nums whitespace-nowrap">
                         {mode === 'walking' ? (
-                          <Footprints className="w-4 h-4 text-[#F76B1C]" />
+                          <Footprints className="w-4 h-4 text-[#F76B1C] shrink-0" />
                         ) : (
-                          <Car className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <Car className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                         )}
                         <span className="font-bold text-[#1d2d4c] dark:text-white">
-                          حدود {toPersianDigits(routeResult.legs[0].durationWithTrafficMin || routeResult.legs[0].durationMin)} دقیقه تا اولین نگارخانه
+                          {isEn
+                            ? `~${routeResult.legs[0].durationWithTrafficMin || routeResult.legs[0].durationMin} min to 1st stop`
+                            : `حدود ${toPersianDigits(routeResult.legs[0].durationWithTrafficMin || routeResult.legs[0].durationMin)} دقیقه تا اولین نگارخانه`}
                         </span>
                         <span className="font-medium text-stone-500 dark:text-stone-400">
-                          ({formatDistanceFa(routeResult.legs[0].distanceKm)})
+                          ({fmtDist(routeResult.legs[0].distanceKm)})
                         </span>
                       </div>
                     </div>
@@ -709,7 +822,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                   <div key={gallery.id} className="relative group">
                     {/* Order Pin on Timeline */}
                     <div
-                      className={`absolute -right-6 sm:-right-7.5 top-2 w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-full text-sm font-bold flex items-center justify-center border-2 border-white dark:border-stone-900 shadow-sm z-10 tabular-nums ${
+                      className={`absolute -start-6 sm:-start-7.5 top-2 w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-full text-sm font-bold flex items-center justify-center border-2 border-white dark:border-stone-900 shadow-sm z-10 tabular-nums ${
                         isFirst && !hasOrigin
                           ? 'bg-[#1856C7] text-white'
                           : isLast && !routeResult.isRoundTrip
@@ -717,7 +830,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                           : 'bg-stone-800 text-white dark:bg-stone-700'
                       }`}
                     >
-                      {toPersianDigits(idx + 1)}
+                      {fmtNum(idx + 1)}
                     </div>
 
                     {/* کارت توقف (فشرده): نام + اقدام‌ها ← نمایشگاه ← یک ردیف زمان ← یک ردیف کنترل/ناوبری */}
@@ -732,22 +845,22 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onSelectGallery(gallery)}
-                                className="font-bold text-[#1d2d4c] dark:text-white hover:text-[#F76B1C] block leading-snug text-base truncate max-w-full text-right"
+                                className="font-bold text-[#1d2d4c] dark:text-white hover:text-[#F76B1C] block leading-snug text-base truncate max-w-full text-start"
                               >
-                                {getGalleryDisplayName(gallery)}
+                                {getGName(gallery)}
                               </button>
                               <div className="text-sm text-stone-500 dark:text-stone-400 truncate mt-0.5">
-                                {gallery.neighborhoodFa} · {formatGalleryAddress(gallery.addressFa || gallery.address)}
+                                {getGNeighborhood(gallery)} · {getGAddr(gallery)}
                               </div>
                             </div>
-                            <div className="flex items-center shrink-0 -ml-1">
-                              <button type="button" disabled={idx === 0} onClick={() => onMoveStop?.(idx, idx - 1)} className={`${iconBtn} hover:text-[#3D5B99]`} title="یک توقف جلوتر" aria-label="یک توقف جلوتر">
+                            <div className="flex items-center shrink-0 -me-1">
+                              <button type="button" disabled={idx === 0} onClick={() => onMoveStop?.(idx, idx - 1)} className={`${iconBtn} hover:text-[#3D5B99]`} title={isEn ? 'Move stop earlier' : 'یک توقف جلوتر'} aria-label={isEn ? 'Move stop earlier' : 'یک توقف جلوتر'}>
                                 <ArrowUp className="w-5 h-5" />
                               </button>
-                              <button type="button" disabled={isLast} onClick={() => onMoveStop?.(idx, idx + 1)} className={`${iconBtn} hover:text-[#3D5B99]`} title="یک توقف عقب‌تر" aria-label="یک توقف عقب‌تر">
+                              <button type="button" disabled={isLast} onClick={() => onMoveStop?.(idx, idx + 1)} className={`${iconBtn} hover:text-[#3D5B99]`} title={isEn ? 'Move stop later' : 'یک توقف عقب‌تر'} aria-label={isEn ? 'Move stop later' : 'یک توقف عقب‌تر'}>
                                 <ArrowDown className="w-5 h-5" />
                               </button>
-                              <button type="button" onClick={() => onRemoveGallery(gallery.id)} className={`${iconBtn} hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40`} title="حذف این توقف" aria-label="حذف این توقف">
+                              <button type="button" onClick={() => onRemoveGallery(gallery.id)} className={`${iconBtn} hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40`} title={isEn ? 'Remove this stop' : 'حذف این توقف'} aria-label={isEn ? 'Remove this stop' : 'حذف این توقف'}>
                                 <Trash2 className="w-[18px] h-[18px]" />
                               </button>
                             </div>
@@ -756,11 +869,11 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                           {gallery.activeExhibition && (
                             <div className="min-w-0">
                               <div className="font-exhibit text-xl text-[#E05A10] dark:text-[#ff8a3d] truncate">
-                                {gallery.activeExhibition.title}
+                                {getExTitle(gallery.activeExhibition)}
                               </div>
                               {gallery.activeExhibition.artist && (
-                                <div className="text-sm text-stone-600 dark:text-stone-300 truncate" title={gallery.activeExhibition.artist}>
-                                  {gallery.activeExhibition.artist}
+                                <div className="text-sm text-stone-600 dark:text-stone-300 truncate" title={getExArtist(gallery.activeExhibition)}>
+                                  {getExArtist(gallery.activeExhibition)}
                                 </div>
                               )}
                             </div>
@@ -768,27 +881,39 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
 
                           {scheduledStop && (
                             <div className="flex items-center gap-x-2.5 gap-y-1.5 flex-wrap text-sm tabular-nums">
-                              <span className="inline-flex items-center gap-1 font-bold text-stone-700 dark:text-stone-200">
+                              <span className="inline-flex items-center gap-1 font-bold text-stone-700 dark:text-stone-200 whitespace-nowrap">
                                 <Clock className="w-4 h-4 text-[#3D5B99] dark:text-[#A3C2E4] shrink-0" aria-hidden="true" />
-                                <span>{toPersianDigits(scheduledStop.visitStartFormatted)} تا {toPersianDigits(scheduledStop.departureTimeFormatted)}</span>
+                                <span>
+                                  {isEn
+                                    ? `${toLatinDigits(scheduledStop.visitStartFormatted)} – ${toLatinDigits(scheduledStop.departureTimeFormatted)}`
+                                    : `${toPersianDigits(scheduledStop.visitStartFormatted)} تا ${toPersianDigits(scheduledStop.departureTimeFormatted)}`}
+                                </span>
                               </span>
                               {scheduledStop.waitMinutes >= 5 && (
                                 <span
-                                  className="px-2.5 py-1 rounded-full text-xs bg-blue-50 dark:bg-blue-900/40 text-[#1856C7] dark:text-[#93c5fd] font-bold"
-                                  title={`ساعت ${scheduledStop.arrivalTimeFormatted} می‌رسی ولی گالری ${scheduledStop.visitStartFormatted} باز می‌شود`}
+                                  className="px-2.5 py-1 rounded-full text-xs bg-blue-50 dark:bg-blue-900/40 text-[#1856C7] dark:text-[#93c5fd] font-bold whitespace-nowrap"
+                                  title={
+                                    isEn
+                                      ? `Arrive around ${toLatinDigits(scheduledStop.arrivalTimeFormatted)}; opens at ${toLatinDigits(scheduledStop.visitStartFormatted)}`
+                                      : `ساعت ${scheduledStop.arrivalTimeFormatted} می‌رسی ولی گالری ${scheduledStop.visitStartFormatted} باز می‌شود`
+                                  }
                                 >
-                                  {formatDurationFa(scheduledStop.waitMinutes)} صبر تا باز شدن
+                                  {isEn
+                                    ? `${formatDurationEn(scheduledStop.waitMinutes)} wait for opening`
+                                    : `${formatDurationFa(scheduledStop.waitMinutes)} صبر تا باز شدن`}
                                 </span>
                               )}
                               {scheduledStop.isCompressedVisit && (
-                                <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 font-bold inline-flex items-center gap-1">
-                                  <Zap className="w-3 h-3" aria-hidden="true" />
-                                  <span>بازدید کوتاه</span>
+                                <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 font-bold inline-flex items-center gap-1 whitespace-nowrap">
+                                  <Zap className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                  <span>{isEn ? 'Short Visit' : 'بازدید کوتاه'}</span>
                                 </span>
                               )}
                               {scheduledStop.slackMinutesBeforeClose >= 0 && scheduledStop.slackMinutesBeforeClose <= 60 && (
-                                <span className="text-stone-500 dark:text-stone-400">
-                                  تعطیلی {toPersianDigits(scheduledStop.closingTimeFormatted)}
+                                <span className="text-stone-500 dark:text-stone-400 whitespace-nowrap">
+                                  {isEn
+                                    ? `Closes ${toLatinDigits(scheduledStop.closingTimeFormatted)}`
+                                    : `تعطیلی ${toPersianDigits(scheduledStop.closingTimeFormatted)}`}
                                 </span>
                               )}
                             </div>
@@ -799,10 +924,10 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                               {/* شروع/پایان: همان کنترل دوتایی «با خودرو / پیاده‌روی»؛ گزینه‌ی فعال قرص سفید برجسته */}
                               <div className="p-1 bg-[#f0f3f8] dark:bg-stone-900/90 rounded-full flex items-center gap-1 border border-[#E1E1E1]/80 dark:border-stone-800">
                                 {(() => {
-                                  const seg = 'min-h-9 px-3 rounded-full font-bold text-sm transition-all flex items-center justify-center gap-1.5';
+                                  const seg = `min-h-9 ${isEn ? 'px-2.5 text-xs sm:text-sm gap-1' : 'px-3 text-sm gap-1.5'} rounded-full font-bold transition-all flex items-center justify-center whitespace-nowrap`;
                                   const on = 'clay-button clay-base text-[#1d2d4c] dark:text-white shadow-xs';
                                   const off = 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200';
-                                  const startLabel = hasOrigin ? 'اولین مقصد' : 'شروع';
+                                  const startLabel = isEn ? (hasOrigin ? 'First' : 'Start') : (hasOrigin ? 'اولین مقصد' : 'شروع');
                                   return (
                                     <>
                                       <button
@@ -811,9 +936,13 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                                         disabled={isFirst}
                                         onClick={() => onSetStartGallery?.(gallery.id)}
                                         className={`${seg} ${isFirst ? `${on} cursor-default` : off}`}
-                                        title={isFirst
-                                          ? (hasOrigin ? 'بعد از مبدأ، اول به این گالری می‌روی' : 'گشت از این گالری شروع می‌شود')
-                                          : (hasOrigin ? 'اول به این گالری برو؛ ترتیب بقیه دوباره بهینه می‌شود' : 'گشت از این گالری شروع شود؛ ترتیب بقیه دوباره بهینه می‌شود')}
+                                        title={isEn
+                                          ? (isFirst
+                                            ? (hasOrigin ? 'First gallery after your origin' : 'Your tour starts at this gallery')
+                                            : (hasOrigin ? 'Visit this gallery first after origin; remaining stops re-optimize' : 'Start tour at this gallery; remaining stops re-optimize'))
+                                          : (isFirst
+                                            ? (hasOrigin ? 'بعد از مبدأ، اول به این گالری می‌روی' : 'گشت از این گالری شروع می‌شود')
+                                            : (hasOrigin ? 'اول به این گالری برو؛ ترتیب بقیه دوباره بهینه می‌شود' : 'گشت از این گالری شروع شود؛ ترتیب بقیه دوباره بهینه می‌شود'))}
                                       >
                                         <Navigation className="w-4 h-4 text-[#3D5B99] dark:text-[#A3C2E4] shrink-0" aria-hidden="true" />
                                         <span>{startLabel}</span>
@@ -825,10 +954,12 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                                           disabled={isLast}
                                           onClick={() => onSetEndGallery?.(gallery.id)}
                                           className={`${seg} ${isLast ? `${on} cursor-default` : off}`}
-                                          title={isLast ? 'گشت در این گالری تمام می‌شود' : 'گشت در این گالری تمام شود؛ ترتیب بقیه دوباره بهینه می‌شود'}
+                                          title={isEn
+                                            ? (isLast ? 'Your tour ends at this gallery' : 'End tour at this gallery; remaining stops re-optimize')
+                                            : (isLast ? 'گشت در این گالری تمام می‌شود' : 'گشت در این گالری تمام شود؛ ترتیب بقیه دوباره بهینه می‌شود')}
                                         >
                                           <Flag className="w-4 h-4 text-[#F76B1C] shrink-0" aria-hidden="true" />
-                                          <span>پایان</span>
+                                          <span>{isEn ? 'End' : 'پایان'}</span>
                                         </button>
                                       )}
                                     </>
@@ -836,14 +967,14 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                                 })()}
                               </div>
                             </div>
-                            <div className="flex items-center gap-2 shrink-0" role="group" aria-label={`مسیریابی تا ${getGalleryDisplayName(gallery)}`}>
-                              <a href={buildNeshanUrl(gallery, undefined, mode)} target="_blank" rel="noopener noreferrer" className={navBtn} title="باز کردن مسیر تا این گالری در نشان" aria-label="باز کردن مسیر تا این گالری در نشان">
+                            <div className="flex items-center gap-2 shrink-0" role="group" aria-label={isEn ? `Navigate to ${getGName(gallery)}` : `مسیریابی تا ${getGalleryDisplayName(gallery)}`}>
+                              <a href={buildNeshanUrl(gallery, undefined, mode)} target="_blank" rel="noopener noreferrer" className={navBtn} title={isEn ? 'Open directions in Neshan' : 'باز کردن مسیر تا این گالری در نشان'} aria-label={isEn ? 'Open directions in Neshan' : 'باز کردن مسیر تا این گالری در نشان'}>
                                 <NeshanIcon className="w-[22px] h-[22px]" />
                               </a>
-                              <a href={buildWazeUrl(gallery)} target="_blank" rel="noopener noreferrer" className={navBtn} title="باز کردن مسیر تا این گالری در Waze" aria-label="باز کردن مسیر تا این گالری در Waze">
+                              <a href={buildWazeUrl(gallery)} target="_blank" rel="noopener noreferrer" className={navBtn} title={isEn ? 'Open directions in Waze' : 'باز کردن مسیر تا این گالری در Waze'} aria-label={isEn ? 'Open directions in Waze' : 'باز کردن مسیر تا این گالری در Waze'}>
                                 <WazeIcon className="w-[22px] h-[22px]" />
                               </a>
-                              <a href={buildGoogleMapsUrl([gallery], undefined, mode)} target="_blank" rel="noopener noreferrer" className={navBtn} title="باز کردن مسیر تا این گالری در Google Maps" aria-label="باز کردن مسیر تا این گالری در Google Maps">
+                              <a href={buildGoogleMapsUrl([gallery], undefined, mode)} target="_blank" rel="noopener noreferrer" className={navBtn} title={isEn ? 'Open directions in Google Maps' : 'باز کردن مسیر تا این گالری در Google Maps'} aria-label={isEn ? 'Open directions in Google Maps' : 'باز کردن مسیر تا این گالری در Google Maps'}>
                                 <GoogleMapsIcon className="w-[22px] h-[22px]" />
                               </a>
                             </div>
@@ -855,17 +986,19 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                     {/* Transit Leg Info: Clean Centered Travel Pill */}
                     {leg && (
                       <div className="my-2.5 flex items-center justify-center">
-                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f1f4fa] dark:bg-[#151a24] text-sm text-stone-600 dark:text-stone-300 border border-stone-200/70 dark:border-stone-800 shadow-2xs tabular-nums">
+                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f1f4fa] dark:bg-[#151a24] text-xs sm:text-sm text-stone-600 dark:text-stone-300 border border-stone-200/70 dark:border-stone-800 shadow-2xs tabular-nums whitespace-nowrap">
                           {mode === 'walking' ? (
-                            <Footprints className="w-4 h-4 text-[#F76B1C]" />
+                            <Footprints className="w-4 h-4 text-[#F76B1C] shrink-0" />
                           ) : (
-                            <Car className="w-4 h-4 text-[#3D5B99]" />
+                            <Car className="w-4 h-4 text-[#3D5B99] shrink-0" />
                           )}
                           <span className="font-bold text-[#1d2d4c] dark:text-white">
-                            حدود {toPersianDigits(leg.durationWithTrafficMin || leg.durationMin)} دقیقه {isLast && routeResult.isRoundTrip ? 'بازگشت به مبدأ' : mode === 'walking' ? 'پیاده' : 'رانندگی'}
+                            {isEn
+                              ? `~${leg.durationWithTrafficMin || leg.durationMin} min ${isLast && routeResult.isRoundTrip ? 'return to start' : mode === 'walking' ? 'walk' : 'drive'}`
+                              : `حدود ${toPersianDigits(leg.durationWithTrafficMin || leg.durationMin)} دقیقه ${isLast && routeResult.isRoundTrip ? 'بازگشت به مبدأ' : mode === 'walking' ? 'پیاده' : 'رانندگی'}`}
                           </span>
                           <span className="font-medium text-stone-500 dark:text-stone-400">
-                            ({formatDistanceFa(leg.distanceKm)})
+                            ({fmtDist(leg.distanceKm)})
                           </span>
                         </div>
                       </div>
@@ -877,15 +1010,17 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
               {/* Final Return Card for Round-Trip */}
               {routeResult.isRoundTrip && (
                 <div className="relative group">
-                  <div className="absolute -right-6 sm:-right-7.5 top-2 w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-full text-xs font-bold flex items-center justify-center border-2 border-white dark:border-stone-900 shadow-sm z-10 bg-amber-600 text-white tabular-nums">
+                  <div className="absolute -start-6 sm:-start-7.5 top-2 w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-full text-xs font-bold flex items-center justify-center border-2 border-white dark:border-stone-900 shadow-sm z-10 bg-amber-600 text-white tabular-nums">
                     🏁
                   </div>
-                  <div className="clay-card p-3 bg-amber-50/70 dark:bg-amber-950/30 text-xs border border-amber-200 dark:border-amber-800/60 shadow-xs flex items-center justify-between">
-                    <span className="font-bold text-amber-800 dark:text-amber-300">
-                      بازگشت به {routeResult.originPoint ? routeResult.originPoint.name : 'نقطه آغاز (گالری اول)'}
+                  <div className="clay-card p-3 bg-amber-50/70 dark:bg-amber-950/30 text-xs border border-amber-200 dark:border-amber-800/60 shadow-xs flex items-center justify-between gap-2">
+                    <span className="font-bold text-amber-800 dark:text-amber-300 truncate">
+                      {isEn
+                        ? `Return to ${routeResult.originPoint ? getOriginDisplayName(routeResult.originPoint) : 'Start (First Gallery)'}`
+                        : `بازگشت به ${routeResult.originPoint ? getOriginDisplayName(routeResult.originPoint) : 'نقطه آغاز (گالری اول)'}`}
                     </span>
-                    <span className="text-xs bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 px-2 py-0.5 rounded-full font-bold">
-                      پایان مسیر رفت‌وبرگشت
+                    <span className="text-xs bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 px-2 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">
+                      {isEn ? 'Round-Trip End' : 'پایان مسیر رفت‌وبرگشت'}
                     </span>
                   </div>
                 </div>
@@ -907,33 +1042,41 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               className="clay-button clay-base border border-[#E1E1E1] dark:border-stone-700 w-full py-3 px-4 rounded-full flex items-center justify-center gap-2.5 text-stone-800 dark:text-stone-100 shadow-md hover:scale-[1.01] active:scale-[0.98] transition-all cursor-pointer group whitespace-nowrap"
-              title={`باز کردن مسیر کامل شامل ${toPersianDigits(totalStops)} گالری در گوگل مپس`}
+              title={isEn ? `Open full ${totalStops}-stop route in Google Maps` : `باز کردن مسیر کامل شامل ${toPersianDigits(totalStops)} گالری در گوگل مپس`}
             >
               <GoogleMapsIcon className="w-6 h-6 shrink-0 group-hover:scale-110 transition-transform" />
               <span className="font-bold text-sm sm:text-base">
-                کل گشت در <span className="font-ubuntu">Google Maps</span>
+                {isEn ? (
+                  <>Full Tour in <span className="font-ubuntu">Google Maps</span></>
+                ) : (
+                  <>کل گشت در <span className="font-ubuntu">Google Maps</span></>
+                )}
               </span>
             </a>
 
             <p className="text-xs text-stone-500 dark:text-stone-400 text-center leading-relaxed">
-              همه‌ی {toPersianDigits(totalStops)} گالری به همین ترتیب. برای نشان یا Waze از دکمه‌های هر کارت استفاده کن.
+              {isEn
+                ? `All ${totalStops} stops in exact order. For Neshan or Waze, use the buttons on each card.`
+                : `همه‌ی ${toPersianDigits(totalStops)} گالری به همین ترتیب. برای نشان یا Waze از دکمه‌های هر کارت استفاده کن.`}
             </p>
 
             {/* Utility Action: Copy Tour Itinerary */}
             <div>
               <button
                 onClick={handleCopySummary}
-                className="clay-button clay-base w-full py-3 px-4 text-stone-700 dark:text-stone-200 text-xs font-bold rounded-full flex items-center justify-center gap-2 transition-all border border-[#E1E1E1] dark:border-stone-700 shadow-sm hover:scale-[1.01] active:scale-95 cursor-pointer"
+                className="clay-button clay-base w-full py-3 px-4 text-stone-700 dark:text-stone-200 text-xs font-bold rounded-full flex items-center justify-center gap-2 transition-all border border-[#E1E1E1] dark:border-stone-700 shadow-sm hover:scale-[1.01] active:scale-95 cursor-pointer whitespace-nowrap"
               >
                 {copied ? (
                   <>
-                    <Check className="w-4 h-4 text-emerald-600" />
-                    <span className="text-emerald-700 dark:text-emerald-400 font-bold">متن برنامه بازدید کپی شد!</span>
+                    <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span className="text-emerald-700 dark:text-emerald-400 font-bold">
+                      {isEn ? 'Itinerary Copied!' : 'متن برنامه بازدید کپی شد!'}
+                    </span>
                   </>
                 ) : (
                   <>
-                    <Share2 className="w-4 h-4 text-[#3D5B99] dark:text-[#A3C2E4]" />
-                    <span>کپی متن برنامه بازدید</span>
+                    <Share2 className="w-4 h-4 text-[#3D5B99] dark:text-[#A3C2E4] shrink-0" />
+                    <span>{isEn ? 'Copy Tour Itinerary' : 'کپی متن برنامه بازدید'}</span>
                   </>
                 )}
               </button>

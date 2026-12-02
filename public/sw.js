@@ -1,34 +1,34 @@
-const CACHE_NAME = 'artgasht-pwa-v1.182';
+const CACHE_NAME = 'artgasht-pwa-v1.183';
 
 const STATIC_ASSETS = [
   './',
   './index.html',
-  './manifest.json?v=1.182',
-  './favicon.ico?v=1.182',
-  './favicon.svg?v=1.182',
+  './manifest.json?v=1.183',
+  './favicon.ico?v=1.183',
+  './favicon.svg?v=1.183',
   './favicon.png',
   './favicon-32x32.png',
   './favicon-48x48.png',
   './favicon-96x96.png',
   './favicon-144x144.png',
   './favicon-16x16.png',
-  './icons/brand-logo-icon.svg?v=1.182',
-  './icons/brand-logo-icon-dark.svg?v=1.182',
+  './icons/brand-logo-icon.svg?v=1.183',
+  './icons/brand-logo-icon-dark.svg?v=1.183',
   './icons/brand-logo-icon.png',
   './icons/brand-logo-icon-dark.png',
   './icons/brand-logo-orange.png',
-  './icons/brand-wordmark-light.svg?v=1.156',
-  './icons/brand-wordmark-dark.svg?v=1.156',
-  './icons/brand-wordmark-light.png?v=1.156',
-  './icons/brand-wordmark-dark.png?v=1.156',
-  './icons/icon-192.png?v=1.156',
-  './icons/icon-512.png?v=1.156',
-  './icons/icon-maskable-192.png?v=1.156',
-  './icons/icon-maskable-512.png?v=1.156',
-  './icons/apple-touch-icon.png?v=1.156',
-  './icons/apple-touch-icon-152.png?v=1.156',
-  './icons/apple-touch-icon-167.png?v=1.156',
-  './icons/apple-touch-icon-120.png?v=1.156',
+  './icons/brand-wordmark-light.svg?v=1.183',
+  './icons/brand-wordmark-dark.svg?v=1.183',
+  './icons/brand-wordmark-light.png?v=1.183',
+  './icons/brand-wordmark-dark.png?v=1.183',
+  './icons/icon-192.png?v=1.183',
+  './icons/icon-512.png?v=1.183',
+  './icons/icon-maskable-192.png?v=1.183',
+  './icons/icon-maskable-512.png?v=1.183',
+  './icons/apple-touch-icon.png?v=1.183',
+  './icons/apple-touch-icon-152.png?v=1.183',
+  './icons/apple-touch-icon-167.png?v=1.183',
+  './icons/apple-touch-icon-120.png?v=1.183',
   './icons/shortcut-curated-96.png',
   './icons/shortcut-curated-192.png',
   './icons/shortcut-openings-96.png',
@@ -102,10 +102,18 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(async () => {
-          const cached = (await caches.match('./index.html')) || (await caches.match('./')) || (await caches.match('/index.html')) || (await caches.match('/'));
+          const isEn = url.pathname === '/en' || url.pathname.startsWith('/en/');
+          const cached =
+            (isEn ? await caches.match('/en') : null) ||
+            (await caches.match('./index.html')) ||
+            (await caches.match('./')) ||
+            (await caches.match('/index.html')) ||
+            (await caches.match('/'));
           if (cached) return cached;
           return new Response(
-            '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="refresh" content="3"><title>آرت‌گشت</title></head><body style="background:#131722;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;margin:0;"><p>در حال برقراری ارتباط با آرت‌گشت...</p></body></html>',
+            isEn
+              ? '<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta http-equiv="refresh" content="3"><title>Art Gasht</title></head><body style="background:#131722;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;margin:0;"><p>Connecting to Art Gasht...</p></body></html>'
+              : '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="refresh" content="3"><title>آرت‌گشت</title></head><body style="background:#131722;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;margin:0;"><p>در حال برقراری ارتباط با آرت‌گشت...</p></body></html>',
             { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
           );
         })

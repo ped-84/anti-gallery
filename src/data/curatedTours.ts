@@ -1,6 +1,8 @@
 import { CuratedTour, Gallery } from '../types/gallery';
 import { parsePersianDateToScore, isThisWeekOpening, isExhibitionExpired } from '../utils/persianUtils';
+import { getRoadRouteLabelEn } from '../utils/englishUtils';
 import { getCuratedRoadRoutes, RoadRoute } from '../utils/roadLayout';
+import { Locale } from '../i18n/LocaleContext';
 
 export type CuratedTourFilterMode = 'openings-only' | 'all-active';
 
@@ -327,7 +329,8 @@ function filterWalkableGalleryChain(
 function roadRouteToPersianTour(
   route: RoadRoute,
   isOpeningThisWeek: boolean,
-  travelMode: 'driving' | 'walking'
+  travelMode: 'driving' | 'walking',
+  locale: Locale = 'fa'
 ): PersianCuratedTour {
   const themeColor: PersianCuratedTour['themeColor'] =
     route.color === '#E58B2E' || route.color === '#D97706' || route.color === '#BF1932'
@@ -336,22 +339,25 @@ function roadRouteToPersianTour(
       ? 'softblue'
       : 'darkblue';
 
+  const labelEn = getRoadRouteLabelEn(route.label);
   const modeBadge = isOpeningThisWeek ? 'افتتاحیه‌های این هفته' : 'نمایشگاه‌های فعال';
+  const modeBadgeEn = isOpeningThisWeek ? 'This Week Openings' : 'Active Exhibitions';
   const suffix = travelMode === 'walking' ? ' (پیاده‌روی)' : '';
+  const suffixEn = travelMode === 'walking' ? ' (Walk)' : '';
 
   return {
     id: `${isOpeningThisWeek ? 'dynamic-open' : 'dynamic-active'}-${route.id}`,
-    title: route.label,
-    subtitle: `${route.label} (${route.galleryIds.length} stops)`,
+    title: labelEn,
+    subtitle: `${modeBadgeEn} in ${labelEn}${suffixEn}`,
     city: 'Tehran',
-    neighborhood: route.label,
-    description: `${modeBadge} در محدوده ${route.label}`,
+    neighborhood: labelEn,
+    description: `Curated route of galleries featuring ${modeBadgeEn.toLowerCase()} in ${labelEn}.`,
     estimatedHours: Math.max(1, Number((route.galleryIds.length * 0.5).toFixed(1))),
     galleryIds: route.galleryIds,
-    titleFa: route.label,
+    titleFa: locale === 'en' ? labelEn : route.label,
     subtitleFa: `${modeBadge} در ${route.label}${suffix}`,
     descriptionFa: `مسیر چیدمان‌شده بین گالری‌های دارای ${modeBadge} در محدوده ${route.label}.`,
-    neighborhoodFa: route.label,
+    neighborhoodFa: locale === 'en' ? labelEn : route.label,
     themeColor,
     isOpeningThisWeek,
     maxHopKm: route.maxHopKm || (travelMode === 'walking' ? 0.85 : 1.5)
@@ -370,15 +376,16 @@ function roadRouteToPersianTour(
 export function getCuratedToursByMode(
   allGalleries: Gallery[],
   mode: CuratedTourFilterMode = 'openings-only',
-  travelMode: 'driving' | 'walking' = 'driving'
+  travelMode: 'driving' | 'walking' = 'driving',
+  locale: Locale = 'fa'
 ): PersianCuratedTour[] {
   if (!allGalleries || allGalleries.length === 0) return [];
 
   if (mode === 'openings-only') {
-    const dynamicOpeningRoutes = getCuratedRoadRoutes(allGalleries, travelMode, 'openings-only');
+    const dynamicOpeningRoutes = getCuratedRoadRoutes(allGalleries, travelMode, 'openings-only', locale);
     if (dynamicOpeningRoutes.length > 0) {
       return dynamicOpeningRoutes
-        .map((r) => roadRouteToPersianTour(r, true, travelMode))
+        .map((r) => roadRouteToPersianTour(r, true, travelMode, locale))
         .filter((t) => t.galleryIds.length >= 2);
     }
   }
@@ -415,16 +422,58 @@ export function getCuratedToursByMode(
     })
     .filter((tour) => tour.galleryIds.length >= 2);
 
+  const existingFaLabels = new Set(filteredStatic.map((t) => t.neighborhoodFa.trim()));
+  const existingEnLabels = new Set(filteredStatic.map((t) => t.neighborhood.trim()));
+
   if (mode === 'all-active') {
-    const dynamicActiveRoutes = getCuratedRoadRoutes(allGalleries, travelMode, 'all-active');
-    const representedHubs = new Set(filteredStatic.map((t) => t.neighborhoodFa.trim()));
+    const dynamicActiveRoutes = getCuratedRoadRoutes(allGalleries, travelMode, 'all-active', 'fa');
+    const representedHubs = new Set<string>([...existingFaLabels, ...existingEnLabels]);
     for (const r of dynamicActiveRoutes) {
-      if (!representedHubs.has(r.label.trim()) && r.galleryIds.length >= 2) {
-        filteredStatic.push(roadRouteToPersianTour(r, false, travelMode));
+      const enLabel = getRoadRouteLabelEn(r.label).trim();
+      if (!representedHubs.has(r.label.trim()) && !representedHubs.has(enLabel) && r.galleryIds.length >= 2) {
+        filteredStatic.push(roadRouteToPersianTour(r, false, travelMode, locale));
         representedHubs.add(r.label.trim());
+        representedHubs.add(enLabel);
       }
     }
   }
 
   return filteredStatic;
+}
+
+const SHORT_CHIP_EN_BY_ID: Record<string, string> = {
+  'openings-karimkhan': 'Karimkhan & Sanai',
+  'openings-beheshti': 'Beheshti & Motahari',
+  'openings-elahiyeh': 'Elahiyeh & Fereshteh',
+  'openings-vanak': 'Vanak & Zafar',
+  'openings-museum-laleh': 'Laleh Park & Museum',
+  'openings-niavaran': 'Niavaran & Farmanieh',
+  'active-sanai-hub': 'Sanai & Kheradmand',
+  'active-kheradmand-corridor': 'Kheradmand & Haft-e Tir',
+  'active-vanak-corridor': 'Vanak & Khodami',
+  'active-fereshteh-sam': 'Fereshteh & Sam Center',
+  'active-motahari-circuit': 'Motahari & Shirazi',
+  'active-lolagar-trail': 'Lolagar & Villa',
+  'active-laleh-triangle': 'Laleh Park & Museum'
+};
+
+export function getShortCuratedTourTitle(tour: PersianCuratedTour, isEn: boolean): string {
+  if (!isEn) {
+    return tour.titleFa
+      .replace('معاصر کریم‌خان', 'کریم‌خان')
+      .replace('موزه معاصر و پارک لاله', 'پارک لاله و کشاورز')
+      .replace('گذر افتتاحیه‌های ', '')
+      .replace('مدار افتتاحیه‌های ', '')
+      .replace('مسیر هنری ', '')
+      .replace('گشت افتتاحیه‌های ', '')
+      .replace('محور افتتاحیه‌های ', '')
+      .replace('گذر هنر ', '')
+      .replace('محور هنر ', '')
+      .replace('محور ', '')
+      .replace('گشت طلایی ', '')
+      .replace('مدار هنری ', '')
+      .replace('مسیر تاریخی ', '')
+      .replace('مثلث ', '');
+  }
+  return SHORT_CHIP_EN_BY_ID[tour.id] || tour.title;
 }

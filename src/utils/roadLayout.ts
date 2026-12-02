@@ -8,6 +8,15 @@ import {
   formatDistanceFa,
   formatDurationFa
 } from './persianUtils';
+import {
+  getGalleryDisplayNameEn,
+  getExhibitionTitleEn,
+  formatArtistNameEn,
+  formatDistanceEn,
+  formatDurationEn,
+  getRoadRouteLabelEn
+} from './englishUtils';
+import { Locale } from '../i18n/LocaleContext';
 
 export interface RoadRoute {
   id: string;
@@ -244,9 +253,11 @@ function placeRoadTrees(
 export function computeRoadLayout(
   route: RoadRoute,
   allGalleries: Gallery[],
-  travelMode: 'driving' | 'walking' = 'driving'
+  travelMode: 'driving' | 'walking' = 'driving',
+  locale: Locale = 'fa'
 ): RoadLayoutResult {
   const C = ROAD_CONSTANTS;
+  const isEn = locale === 'en';
 
   // Resolve Gallery objects in visiting order
   const resolvedGalleries: Gallery[] = route.galleryIds
@@ -267,9 +278,9 @@ export function computeRoadLayout(
       legs: [],
       trees: [],
       stats: {
-        stops: `${toPersianDigits(n)} گالری`,
-        km: '۰ کیلومتر',
-        time: '۰ دقیقه'
+        stops: isEn ? `${n} ${n === 1 ? 'Gallery' : 'Galleries'}` : `${toPersianDigits(n)} گالری`,
+        km: isEn ? '0 km' : '۰ کیلومتر',
+        time: isEn ? '0 min' : '۰ دقیقه'
       },
       carSeconds: 6
     };
@@ -351,10 +362,11 @@ export function computeRoadLayout(
     const cardTop = cardY - cardH / 2;
 
     const activeEx = gallery.activeExhibition;
-    const artist =
-      activeEx?.artist?.trim() === 'نمایشگاه گروهی'
-        ? 'گروهی از هنرمندان'
-        : activeEx?.artist || 'هنرمندان معاصر';
+    const artist = isEn
+      ? (activeEx?.artist ? formatArtistNameEn(activeEx.artist, activeEx.artistEn) : 'Contemporary Artists')
+      : (activeEx?.artist?.trim() === 'نمایشگاه گروهی'
+          ? 'گروهی از هنرمندان'
+          : activeEx?.artist || 'هنرمندان معاصر');
 
     // Pin placed above the top edge of the card, tilted 45° towards the road:
     // Left card: sits above top-right corner, pointing 45° down-right towards road
@@ -366,10 +378,12 @@ export function computeRoadLayout(
 
     return {
       gallery,
-      name: getGalleryDisplayName(gallery),
-      show: activeEx?.title || 'نمایشگاه جاری',
+      name: isEn ? getGalleryDisplayNameEn(gallery) : getGalleryDisplayName(gallery),
+      show: isEn
+        ? (activeEx ? getExhibitionTitleEn(activeEx) : 'Current Exhibition')
+        : (activeEx?.title || 'نمایشگاه جاری'),
       artist,
-      num: toPersianDigits(i + 1),
+      num: isEn ? String(i + 1) : toPersianDigits(i + 1),
       isStart: i === 0,
       isEnd: i === n - 1 && n > 1,
       showArtist: !dense,
@@ -433,9 +447,15 @@ export function computeRoadLayout(
       minutes,
       known: Boolean(lg),
       text: lg
-        ? travelMode === 'walking'
+        ? isEn
+          ? travelMode === 'walking'
+            ? `${minutes!} min · ${formatDistanceEn(km!)}`
+            : formatDistanceEn(km!)
+          : travelMode === 'walking'
           ? `${toPersianDigits(minutes!)} دقیقه، ${formatDistanceFa(km!)}`
           : formatDistanceFa(km!)
+        : isEn
+        ? 'Distance N/A'
         : 'فاصله نامعلوم'
     };
   });
@@ -455,7 +475,7 @@ export function computeRoadLayout(
   });
 
   const totalTime = n * 15 + minsTotal;
-  const timeText = formatDurationFa(totalTime);
+  const timeText = isEn ? formatDurationEn(totalTime) : formatDurationFa(totalTime);
 
   const trees = placeRoadTrees(curveSamples, stops, legs, mapH);
 
@@ -469,13 +489,23 @@ export function computeRoadLayout(
     legs,
     trees,
     stats: {
-      stops: `${toPersianDigits(n)} گالری`,
+      stops: isEn ? `${n} Galleries` : `${toPersianDigits(n)} گالری`,
       km: knownAll
-        ? travelMode === 'walking'
+        ? isEn
+          ? `${formatDistanceEn(kmTotal)} ${travelMode === 'walking' ? 'walk' : 'drive'}`
+          : travelMode === 'walking'
           ? `${formatDistanceFa(kmTotal)} پیاده‌روی`
           : `${formatDistanceFa(kmTotal)} رانندگی`
+        : isEn
+        ? 'Distance N/A'
         : 'مسافت نامعلوم',
-      time: knownAll ? `حدود ${timeText} با بازدیدها` : 'زمان نامعلوم'
+      time: knownAll
+        ? isEn
+          ? `~${timeText} incl. visits`
+          : `حدود ${timeText} با بازدیدها`
+        : isEn
+        ? 'Time N/A'
+        : 'زمان نامعلوم'
     },
     carSeconds: Math.max(6, (n + 1) * (travelMode === 'walking' ? 3.2 : 2.6))
   };
@@ -625,9 +655,14 @@ function pickBestWalkableChain(matched: Gallery[], maxHopKm: number): Gallery[] 
 export function getCuratedRoadRoutes(
   allGalleries: Gallery[],
   travelMode: 'driving' | 'walking' = 'driving',
-  filterMode: 'openings-only' | 'all-active' = 'openings-only'
+  filterMode: 'openings-only' | 'all-active' = 'openings-only',
+  locale: Locale = 'fa'
 ): RoadRoute[] {
-  if (!allGalleries || allGalleries.length === 0) return CURATED_ROAD_ROUTES;
+  const isEn = locale === 'en';
+  const localizeRoutes = (list: RoadRoute[]) =>
+    isEn ? list.map((r) => ({ ...r, label: getRoadRouteLabelEn(r.label) })) : list;
+
+  if (!allGalleries || allGalleries.length === 0) return localizeRoutes(CURATED_ROAD_ROUTES);
 
   const tehranActive = allGalleries.filter(
     (g) => g.city === 'Tehran' && g.activeExhibition && !isExhibitionExpired(g.activeExhibition)
@@ -935,12 +970,12 @@ export function getCuratedRoadRoutes(
 
   // If dynamic grouping produced at least one valid route, return it
   if (dynamicRoutes.length > 0) {
-    return dynamicRoutes;
+    return localizeRoutes(dynamicRoutes);
   }
 
   // Fallback: If walking mode, return verified walkable route in Karimkhan
   if (travelMode === 'walking') {
-    return [
+    return localizeRoutes([
       {
         id: 'karimkhan-walk-fallback',
         label: 'کریم‌خان و سنایی (پیاده)',
@@ -951,14 +986,14 @@ export function getCuratedRoadRoutes(
     ].filter((r) => {
       const validCount = r.galleryIds.filter((id) => allGalleries.some((g) => g.id === id)).length;
       return validCount >= 2;
-    });
+    }));
   }
 
   // Graceful fallback to verified defaults for driving mode
-  return CURATED_ROAD_ROUTES.filter((r) => {
+  return localizeRoutes(CURATED_ROAD_ROUTES.filter((r) => {
     const validCount = r.galleryIds.filter((id) => allGalleries.some((g) => g.id === id)).length;
     return validCount >= 2;
-  });
+  }));
 }
 
 export interface TourColorTheme {

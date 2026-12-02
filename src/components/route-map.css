@@ -26,6 +26,27 @@
   color: var(--navy-900);
 }
 
+.ag-overlay-root[dir="ltr"] {
+  direction: ltr;
+  font-family: 'Ubuntu', system-ui, -apple-system, sans-serif;
+}
+
+.ag-overlay-root[dir="ltr"] .ag-leg-content {
+  direction: ltr;
+}
+
+.ag-overlay-root[dir="ltr"] .ag-card {
+  text-align: left;
+}
+
+.ag-overlay-root[dir="ltr"] .ag-card__show {
+  font-family: 'Ubuntu', system-ui, -apple-system, sans-serif !important;
+  font-size: 13.5px;
+  line-height: 1.3;
+  font-weight: 700 !important;
+  padding: 4px 9px;
+}
+
 /* Header card: title, stats, route tabs */
 .ag-head {
   display: flex;
@@ -389,6 +410,11 @@
   padding: 3px 9px;
   border-radius: 8px;
   overflow: hidden;
+  box-sizing: border-box;
+}
+
+.ag-card__show-clamp {
+  overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -560,3 +586,10 @@
 .dark .ag-tag--end   { background: rgba(245,180,40,.14); color: #f6c766; border-color: rgba(245,180,40,.35); }
 .dark .ag-pin__body  { border-color: #1a202c; }
 .dark .ag-leg-container { filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.45)); }
+
+@media (max-width: 480px) {
+  .ag-head { padding: 14px 16px; gap: 10px; }
+  .ag-title { font-size: 20px; line-height: 1.25; }
+  .ag-tab { min-height: 38px; padding: 6px 12px; font-size: 12.5px; }
+  .ag-foot { padding: 12px 14px; }
+}

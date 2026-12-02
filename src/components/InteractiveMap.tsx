@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { Gallery, RouteOptimizationResult } from '../types/gallery';
 import { toPersianDigits, getGalleryDisplayName, parsePersianDateToScore, isThisWeekOpening } from '../utils/persianUtils';
-import { Navigation, Compass, Layers, Car, ShieldAlert } from 'lucide-react';
+import { getGalleryDisplayNameEn, normalizeOriginNameForLocale } from '../utils/englishUtils';
+import { useLocale } from '../i18n/LocaleContext';
+import { Navigation, Compass, Car, ShieldAlert } from 'lucide-react';
 
 interface InteractiveMapProps {
   galleries: Gallery[];
@@ -104,6 +106,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   isDarkMode = false,
   onShowToast
 }) => {
+  const { isEn } = useLocale();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
@@ -334,7 +337,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         });
       } catch (err: any) {
         console.error('[Neshan] Map init error:', err);
-        setMapError(err?.message || 'خطا در مقداردهی اولیه نقشه نشان');
+        setMapError(err?.message || (isEn ? 'Failed to initialize Neshan map' : 'خطا در مقداردهی اولیه نقشه نشان'));
       }
     };
 
@@ -364,7 +367,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         .catch((err) => {
           console.warn('[Neshan] Dynamic SDK load warning:', err);
           if (!isCancelled) {
-            setMapError('خطا در بارگذاری پکیج نقشه نشان. لطفاً اتصال اینترنت خود را بررسی نمایید.');
+            setMapError(
+              isEn
+                ? 'Failed to load Neshan map package. Please check your internet connection.'
+                : 'خطا در بارگذاری پکیج نقشه نشان. لطفاً اتصال اینترنت خود را بررسی نمایید.'
+            );
           }
         });
     }
@@ -531,9 +538,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     // 5.2 Render Origin / Starting Point Marker if available
     if (routeResult?.originPoint) {
       const origin = routeResult.originPoint;
+      const originDisplayName = normalizeOriginNameForLocale(origin, isEn);
       const el = document.createElement('div');
       el.className = 'cursor-pointer select-none';
-      el.title = `${origin.name} (مبدأ حرکت شما)`;
+      el.title = isEn ? `${originDisplayName} (Your Starting Point)` : `${originDisplayName} (مبدأ حرکت شما)`;
 
       el.innerHTML = `
         <div class="relative flex flex-col items-center group -translate-y-2">
@@ -544,7 +552,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             </svg>
           </div>
           <div class="mt-1 bg-emerald-900/90 text-white text-2xs font-bold px-2 py-0.5 rounded-md shadow-md border border-emerald-500/50 whitespace-nowrap pointer-events-none">
-            ${origin.name}
+            ${originDisplayName}
           </div>
         </div>
       `;
@@ -609,17 +617,21 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       const el = document.createElement('div');
       // Keep outer marker element free of any CSS transforms so Mapbox geolocation positioning never glitches!
       el.className = 'cursor-pointer select-none';
-      const galleryDisplayName = getGalleryDisplayName(gallery);
-      const multiBadgeText = activeSpacesCount > 1 ? ` (${toPersianDigits(activeSpacesCount)} نمایشگاه فعال همزمان)` : '';
+      const galleryDisplayName = isEn ? getGalleryDisplayNameEn(gallery) : getGalleryDisplayName(gallery);
+      const multiBadgeText = activeSpacesCount > 1
+        ? (isEn ? ` (${activeSpacesCount} active exhibitions)` : ` (${toPersianDigits(activeSpacesCount)} نمایشگاه فعال همزمان)`)
+        : '';
 
-      let statusTooltip = ' (بین دو دوره نمایشگاه)';
+      let statusTooltip = isEn ? ' (Between Shows)' : ' (بین دو دوره نمایشگاه)';
       if (hasOpeningThisWeek) {
-        statusTooltip = ' (🔥 افتتاحیه این هفته)';
+        statusTooltip = isEn ? ' (Opening This Week)' : ' (🔥 افتتاحیه این هفته)';
       } else if (hasExhibition) {
-        statusTooltip = ' (نمایشگاه فعال)';
+        statusTooltip = isEn ? ' (Active Exhibition)' : ' (نمایشگاه فعال)';
       }
 
-      el.title = `${galleryDisplayName}${multiBadgeText}${statusTooltip} (کلیک برای جزئیات کامل و افزودن به مسیر)`;
+      el.title = isEn
+        ? `${galleryDisplayName}${multiBadgeText}${statusTooltip} (Click for details)`
+        : `${galleryDisplayName}${multiBadgeText}${statusTooltip} (کلیک برای جزئیات کامل و افزودن به مسیر)`;
 
       // Clicking any marker opens the full darkened overlay modal directly
       el.onclick = (e) => {
@@ -628,6 +640,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           onSelectForDetails(gallery);
         }
       };
+
+      const fmtCount = (n: number) => (isEn ? String(n) : toPersianDigits(n));
 
       if (orderNum !== undefined) {
         const isFirst = orderNum === 1;
@@ -641,11 +655,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         el.innerHTML = `
           <div class="relative">
             <div class="w-[34px] h-[34px] rounded-full flex items-center justify-center font-bold text-xs shadow-xl ${bgClass} transition-transform duration-150 ease-out hover:scale-110 active:scale-95 origin-center">
-              ${toPersianDigits(orderNum)}
+              ${fmtCount(orderNum)}
             </div>
             ${activeSpacesCount > 1 ? `
-              <span class="absolute -top-1.5 -right-1.5 bg-[#F76B1C] text-white text-2xs font-black w-4 h-4 rounded-full flex items-center justify-center border border-white shadow-xs">
-                ${toPersianDigits(activeSpacesCount)}
+              <span class="absolute -top-1.5 -end-1.5 bg-[#F76B1C] text-white text-2xs font-black w-4 h-4 rounded-full flex items-center justify-center border border-white shadow-xs">
+                ${fmtCount(activeSpacesCount)}
               </span>
             ` : ''}
           </div>
@@ -659,8 +673,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               </svg>
             </div>
             ${activeSpacesCount > 1 ? `
-              <span class="absolute -top-1.5 -right-1.5 bg-[#F76B1C] text-white text-2xs font-black w-4 h-4 rounded-full flex items-center justify-center border border-white shadow-xs">
-                ${toPersianDigits(activeSpacesCount)}
+              <span class="absolute -top-1.5 -end-1.5 bg-[#F76B1C] text-white text-2xs font-black w-4 h-4 rounded-full flex items-center justify-center border border-white shadow-xs">
+                ${fmtCount(activeSpacesCount)}
               </span>
             ` : ''}
           </div>
@@ -675,8 +689,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               <div class="w-2.5 h-2.5 rounded-full bg-white shadow-xs"></div>
             </div>
             ${activeSpacesCount > 1 ? `
-              <span class="absolute -top-1.5 -right-1.5 bg-[#1e335a] text-white text-2xs font-black w-4 h-4 rounded-full flex items-center justify-center border border-white shadow-xs">
-                ${toPersianDigits(activeSpacesCount)}
+              <span class="absolute -top-1.5 -end-1.5 bg-[#1e335a] text-white text-2xs font-black w-4 h-4 rounded-full flex items-center justify-center border border-white shadow-xs">
+                ${fmtCount(activeSpacesCount)}
               </span>
             ` : ''}
           </div>
@@ -693,8 +707,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               <div class="w-2 h-2 rounded-full bg-[#F76B1C]"></div>
             </div>
             ${activeSpacesCount > 1 ? `
-              <span class="absolute -top-1.5 -right-1.5 bg-[#F76B1C] text-white text-2xs font-black w-4 h-4 rounded-full flex items-center justify-center border border-white shadow-xs">
-                ${toPersianDigits(activeSpacesCount)}
+              <span class="absolute -top-1.5 -end-1.5 bg-[#F76B1C] text-white text-2xs font-black w-4 h-4 rounded-full flex items-center justify-center border border-white shadow-xs">
+                ${fmtCount(activeSpacesCount)}
               </span>
             ` : ''}
           </div>
@@ -740,7 +754,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         console.warn('[Neshan] fitBounds note:', e);
       }
     }
-  }, [galleries, selectedGalleries, routeResult, activeGalleryId, isMapReady, mapFilterMode, maxOpeningScore, venueMap, showTourOnly]);
+  }, [galleries, selectedGalleries, routeResult, activeGalleryId, isMapReady, mapFilterMode, maxOpeningScore, venueMap, showTourOnly, isEn]);
 
   // Recenter controls
   const handleRecenterCluster = () => {
@@ -751,9 +765,13 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const handleLocateUser = () => {
     if (!navigator.geolocation) {
       if (onShowToast) {
-        onShowToast('عدم پشتیبانی از موقعیت‌یاب', 'موقعیت‌یاب در مرورگر شما پشتیبانی نمی‌شود.', 'warning');
+        onShowToast(
+          isEn ? 'Geolocation Not Supported' : 'عدم پشتیبانی از موقعیت‌یاب',
+          isEn ? 'Your browser does not support automatic location detection.' : 'موقعیت‌یاب در مرورگر شما پشتیبانی نمی‌شود.',
+          'warning'
+        );
       } else {
-        alert('موقعیت‌یاب در مرورگر شما پشتیبانی نمی‌شود.');
+        alert(isEn ? 'Geolocation is not supported in your browser.' : 'موقعیت‌یاب در مرورگر شما پشتیبانی نمی‌شود.');
       }
       return;
     }
@@ -767,7 +785,13 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       (err) => {
         console.warn('Geolocation error:', err.message);
         if (onShowToast) {
-          onShowToast('عدم دسترسی به موقعیت مکانی', 'امکان دریافت موقعیت مکانی شما میسر نشد. لطفاً مجوز دسترسی را بررسی فرمایید.', 'warning');
+          onShowToast(
+            isEn ? 'Location Unavailable' : 'عدم دسترسی به موقعیت مکانی',
+            isEn
+              ? 'Could not detect your location. Please check your browser location permissions.'
+              : 'امکان دریافت موقعیت مکانی شما میسر نشد. لطفاً مجوز دسترسی را بررسی فرمایید.',
+            'warning'
+          );
         }
       }
     );
@@ -801,10 +825,12 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       {((!isMapReady && isTimedOut) || mapError) && (
         <div className="absolute inset-0 z-20 bg-white/92 dark:bg-[#131722]/92 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center gap-3">
           <p className="text-xs sm:text-sm font-bold text-stone-700 dark:text-stone-200">
-            {mapError || 'بارگذاری تایل‌های نقشه زمان‌بر شد.'}
+            {mapError || (isEn ? 'Map tiles are taking longer than expected.' : 'بارگذاری تایل‌های نقشه زمان‌بر شد.')}
           </p>
           <p className="text-2xs text-stone-500 dark:text-stone-400 max-w-xs">
-            در صورت فعال بودن فیلترشکن، ممکن است اتصال به سرورهای نقشه مختل شود.
+            {isEn
+              ? 'If a VPN is active, connecting to domestic map servers may be interrupted.'
+              : 'در صورت فعال بودن فیلترشکن، ممکن است اتصال به سرورهای نقشه مختل شود.'}
           </p>
           <button
             type="button"
@@ -813,17 +839,25 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             }}
             className="clay-button bg-[#10335e] text-white px-4 py-2 text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
           >
-            تلاش مجدد برای بارگذاری نقشه
+            {isEn ? 'Retry Loading Map' : 'تلاش مجدد برای بارگذاری نقشه'}
           </button>
         </div>
       )}
 
-      {/* Floating Action Controls (placed at top-[68px] on mobile to never overlap top declutter tabs) */}
-      <div className="absolute top-[68px] sm:top-4 left-3.5 sm:left-4 z-10 flex flex-col gap-2">
+      {/* Floating Action Controls (placed cleanly below top filter pills on mobile so controls never overlap) */}
+      <div
+        className={`absolute ${
+          selectedGalleries.length > 0 && !showTourOnly ? 'top-[98px]' : 'top-[62px]'
+        } sm:top-4 end-3.5 sm:end-4 z-10 flex flex-col gap-2`}
+      >
         {/* Toggle Live Traffic */}
         <button
           onClick={handleToggleTraffic}
-          title={showTrafficLayer ? 'خاموش کردن ترافیک زنده' : 'روشن کردن ترافیک زنده تهران'}
+          title={
+            isEn
+              ? (showTrafficLayer ? 'Hide Live Traffic' : 'Show Live Tehran Traffic')
+              : (showTrafficLayer ? 'خاموش کردن ترافیک زنده' : 'روشن کردن ترافیک زنده تهران')
+          }
           className={`clay-button w-10 h-10 flex items-center justify-center transition-all ${
             showTrafficLayer ? 'bg-emerald-600 text-white' : 'clay-base text-[#3D5B99] dark:text-[#A3C2E4]'
           }`}
@@ -834,7 +868,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         {/* Toggle Tehran Traffic Zone Overlay */}
         <button
           onClick={() => setShowTrafficZone(!showTrafficZone)}
-          title={showTrafficZone ? 'مخفی کردن محدوده طرح ترافیک' : 'نمایش محدوده طرح ترافیک تهران'}
+          title={
+            isEn
+              ? (showTrafficZone ? 'Hide Traffic Zone' : 'Show Tehran Traffic Zone')
+              : (showTrafficZone ? 'مخفی کردن محدوده طرح ترافیک' : 'نمایش محدوده طرح ترافیک تهران')
+          }
           className={`clay-button w-10 h-10 flex items-center justify-center transition-all ${
             showTrafficZone ? 'bg-rose-500 text-white' : 'clay-base text-[#3D5B99] dark:text-[#A3C2E4]'
           }`}
@@ -845,7 +883,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         {/* Locate Me */}
         <button
           onClick={handleLocateUser}
-          title="موقعیت من"
+          title={isEn ? 'My Location' : 'موقعیت من'}
           className="clay-button clay-base w-10 h-10 flex items-center justify-center text-[#3D5B99] dark:text-[#A3C2E4] hover:scale-105 active:scale-95 transition-all"
         >
           <Navigation className="w-4 h-4" />
@@ -854,124 +892,124 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         {/* Recenter on Tehran */}
         <button
           onClick={handleRecenterCluster}
-          title="مرکز گالری‌های تهران"
+          title={isEn ? 'Center on Tehran Galleries' : 'مرکز گالری‌های تهران'}
           className="clay-button clay-base w-10 h-10 flex items-center justify-center text-[#3D5B99] dark:text-[#A3C2E4] hover:scale-105 active:scale-95 transition-all"
         >
           <Compass className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Floating Map Controls (Top-Right) */}
-      <div className="absolute top-3.5 right-3.5 z-10 flex flex-col items-end gap-1.5 max-w-[calc(100%-70px)]">
+      {/* Floating Map Controls (Top-Start: Top-Right in RTL, Top-Left in LTR) */}
+      <div className="absolute top-3.5 start-3.5 z-10 flex flex-col items-start gap-1.5 max-w-[calc(100%-64px)] sm:max-w-[calc(100%-70px)]">
         {/* Primary Tour Mode Toggle: Shown whenever user has galleries in their tour */}
         {selectedGalleries.length > 0 && (
-          <div className="clay-card bg-[#f0f3f8]/95 dark:bg-stone-900/95 backdrop-blur-md p-1 clay-track border border-[#E1E1E1]/80 dark:border-stone-800 shadow-xs flex items-center gap-1 text-xs font-bold">
+          <div className="clay-card bg-[#f0f3f8]/95 dark:bg-stone-900/95 backdrop-blur-md p-1 clay-track border border-[#E1E1E1]/80 dark:border-stone-800 shadow-xs flex items-center gap-0.5 sm:gap-1 text-[11px] sm:text-xs font-bold max-w-full">
             <button
               type="button"
               onClick={() => setShowTourOnly(true)}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-full transition-all flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap ${
                 showTourOnly
                   ? 'clay-button clay-base text-[#1d2d4c] dark:text-white shadow-xs'
                   : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
               }`}
-              title="فقط نمایش گالری‌های منتخب و ایستگاه‌های گشت شما روی نقشه"
+              title={isEn ? 'Show only galleries in your current tour' : 'فقط نمایش گالری‌های منتخب و ایستگاه‌های گشت شما روی نقشه'}
             >
               <span className={`w-2 h-2 rounded-full ${showTourOnly ? 'bg-[#F76B1C]' : 'bg-stone-400'}`} />
-              <span>فقط گالری‌های گشت</span>
+              <span>{isEn ? 'Tour Only' : 'فقط گالری‌های گشت'}</span>
               <span
-                className={`text-xs px-1.5 rounded-md tabular-nums ${
+                className={`text-[11px] sm:text-xs px-1.5 rounded-md tabular-nums ${
                   showTourOnly
                     ? 'bg-[#f0f3f8] dark:bg-stone-800 text-[#3D5B99] dark:text-[#A3C2E4]'
                     : 'bg-white/70 dark:bg-stone-800 text-stone-500 dark:text-stone-400'
                 }`}
               >
-                {toPersianDigits(selectedGalleries.length)}
+                {isEn ? selectedGalleries.length : toPersianDigits(selectedGalleries.length)}
               </span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowTourOnly(false)}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-full transition-all flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap ${
                 !showTourOnly
                   ? 'clay-button clay-base text-[#1d2d4c] dark:text-white shadow-xs'
                   : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
               }`}
-              title="نمایش تمام گالری‌های تهران روی نقشه (حالت پیش‌فرض)"
+              title={isEn ? 'Show all Tehran galleries on map' : 'نمایش تمام گالری‌های تهران روی نقشه (حالت پیش‌فرض)'}
             >
-              <span>همه گالری‌ها</span>
+              <span>{isEn ? 'All Galleries' : 'همه گالری‌ها'}</span>
             </button>
           </div>
         )}
 
         {/* Secondary Declutter Tabs: Visible when in 'All Galleries' mode or before selecting tour */}
         {(!showTourOnly || selectedGalleries.length === 0) && (
-          <div className="clay-card bg-[#f0f3f8]/95 dark:bg-stone-900/95 backdrop-blur-md p-1 clay-track border border-[#E1E1E1]/80 dark:border-stone-800 shadow-xs flex items-center gap-1 text-xs font-bold">
+          <div className="clay-card bg-[#f0f3f8]/95 dark:bg-stone-900/95 backdrop-blur-md p-1 clay-track border border-[#E1E1E1]/80 dark:border-stone-800 shadow-xs flex items-center gap-0.5 sm:gap-1 text-[11px] sm:text-xs font-bold max-w-full">
             <button
               type="button"
               onClick={() => setMapFilterMode('openings-only')}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-full transition-all flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap ${
                 mapFilterMode === 'openings-only'
                   ? 'clay-button clay-base text-[#1d2d4c] dark:text-white shadow-xs'
                   : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
               }`}
-              title="فقط نمایش گالری‌های دارای افتتاحیه این هفته (خلوت‌ترین حالت)"
+              title={isEn ? 'Show only galleries opening this week' : 'فقط نمایش گالری‌های دارای افتتاحیه این هفته (خلوت‌ترین حالت)'}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-[#F76B1C]" />
-              <span>افتتاحیه‌ها</span>
+              <span>{isEn ? 'Openings' : 'افتتاحیه‌ها'}</span>
               <span
-                className={`text-xs px-1.5 rounded-md tabular-nums ${
+                className={`text-[11px] sm:text-xs px-1 sm:px-1.5 rounded-md tabular-nums ${
                   mapFilterMode === 'openings-only'
                     ? 'bg-[#f0f3f8] dark:bg-stone-800 text-[#3D5B99] dark:text-[#A3C2E4]'
                     : 'bg-white/70 dark:bg-stone-800 text-stone-500 dark:text-stone-400'
                 }`}
               >
-                {toPersianDigits(openingsCount)}
+                {isEn ? openingsCount : toPersianDigits(openingsCount)}
               </span>
             </button>
 
             <button
               type="button"
               onClick={() => setMapFilterMode('active-only')}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-full transition-all flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap ${
                 mapFilterMode === 'active-only'
                   ? 'clay-button clay-base text-[#1d2d4c] dark:text-white shadow-xs'
                   : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
               }`}
-              title="نمایش تمام گالری‌های دارای نمایشگاه فعال"
+              title={isEn ? 'Show all galleries with active exhibitions' : 'نمایش تمام گالری‌های دارای نمایشگاه فعال'}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-[#3D5B99] dark:bg-[#A3C2E4]" />
-              <span>همه فعال‌ها</span>
+              <span>{isEn ? 'Active' : 'همه فعال‌ها'}</span>
               <span
-                className={`text-xs px-1.5 rounded-md tabular-nums ${
+                className={`text-[11px] sm:text-xs px-1 sm:px-1.5 rounded-md tabular-nums ${
                   mapFilterMode === 'active-only'
                     ? 'bg-[#f0f3f8] dark:bg-stone-800 text-[#3D5B99] dark:text-[#A3C2E4]'
                     : 'bg-white/70 dark:bg-stone-800 text-stone-500 dark:text-stone-400'
                 }`}
               >
-                {toPersianDigits(activeCount)}
+                {isEn ? activeCount : toPersianDigits(activeCount)}
               </span>
             </button>
 
             <button
               type="button"
               onClick={() => setMapFilterMode('all')}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-full transition-all flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap ${
                 mapFilterMode === 'all'
                   ? 'clay-button clay-base text-[#1d2d4c] dark:text-white shadow-xs'
                   : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
               }`}
-              title="نمایش تمام نگارخانه‌ها (شامل بین دو دوره)"
+              title={isEn ? 'Show all galleries (including between shows)' : 'نمایش تمام نگارخانه‌ها (شامل بین دو دوره)'}
             >
-              <span>همه</span>
+              <span>{isEn ? 'All' : 'همه'}</span>
               <span
-                className={`text-xs px-1.5 rounded-md tabular-nums ${
+                className={`text-[11px] sm:text-xs px-1 sm:px-1.5 rounded-md tabular-nums ${
                   mapFilterMode === 'all'
                     ? 'bg-[#f0f3f8] dark:bg-stone-800 text-[#3D5B99] dark:text-[#A3C2E4]'
                     : 'bg-white/70 dark:bg-stone-800 text-stone-500 dark:text-stone-400'
                 }`}
               >
-                {toPersianDigits(allCount)}
+                {isEn ? allCount : toPersianDigits(allCount)}
               </span>
             </button>
           </div>
@@ -979,39 +1017,41 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       </div>
 
       {/* Map Legend Overlay */}
-      <div className="absolute bottom-3.5 right-3.5 z-10 clay-card bg-white/95 dark:bg-[#161a22]/95 px-3 py-1.5 text-2xs text-stone-600 dark:text-stone-300 hidden md:flex items-center gap-3 border border-[#E1E1E1] dark:border-stone-800">
+      <div className="absolute bottom-3.5 start-3.5 z-10 clay-card bg-white/95 dark:bg-[#161a22]/95 px-3 py-1.5 text-2xs text-stone-600 dark:text-stone-300 hidden md:flex items-center gap-3 border border-[#E1E1E1] dark:border-stone-800 whitespace-nowrap">
         {routeResult?.originPoint && (
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span>
-            <span>مبدأ حرکت</span>
+            <span>{isEn ? 'Origin' : 'مبدأ حرکت'}</span>
           </div>
         )}
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#1e335a] text-white text-2xs font-bold flex items-center justify-center">۱</span>
-          <span>در برنامه گشت</span>
+          <span className="w-2.5 h-2.5 rounded-full bg-[#1e335a] text-white text-2xs font-bold flex items-center justify-center">
+            {isEn ? '1' : '۱'}
+          </span>
+          <span>{isEn ? 'In Tour' : 'در برنامه گشت'}</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-[#F76B1C] ring-2 ring-[#F76B1C]/40 border border-white inline-block animate-pulse"></span>
-          <span className="font-bold text-[#F76B1C]">افتتاحیه این هفته</span>
+          <span className="font-bold text-[#F76B1C]">{isEn ? 'This Week' : 'افتتاحیه این هفته'}</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-[#3D5B99] border border-white inline-block"></span>
-          <span>نمایشگاه فعال</span>
+          <span>{isEn ? 'Active' : 'نمایشگاه فعال'}</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-[#A3C2E4] border border-white inline-block"></span>
-          <span>بین دو دوره</span>
+          <span>{isEn ? 'Between Shows' : 'بین دو دوره'}</span>
         </div>
         {showTrafficZone && (
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-xs bg-rose-500/30 border border-rose-500 inline-block"></span>
-            <span>طرح ترافیک</span>
+            <span>{isEn ? 'Traffic Zone' : 'طرح ترافیک'}</span>
           </div>
         )}
         {showTrafficLayer && (
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
-            <span>ترافیک زنده</span>
+            <span>{isEn ? 'Live Traffic' : 'ترافیک زنده'}</span>
           </div>
         )}
       </div>

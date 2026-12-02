@@ -141,6 +141,7 @@ function buildGalleryFromDarz(e, exObj, isExpired) {
   return {
     id: e.GalleryId,
     name: galleryNameEn,
+    ...(galleryNameEn && !/[\u0600-\u06FF]/.test(galleryNameEn) ? { nameEn: galleryNameEn } : {}),
     city: locationInfo.city,
     lat: d.lat,
     lng: d.lng,
@@ -686,20 +687,21 @@ async function main() {
       }
     }
 
-    // If a manual local poster (/assets/events/manual/...) already exists on disk for this show, keep using it
+    // If a local poster (/assets/events/...) already exists on disk for this show, keep using it
     if (gallery && Array.isArray(gallery.exhibitions)) {
       const titleNorm = normalizeEventTitle(title);
       const openScore = parsePersianSingleDateScore(openingDate, 0);
-      const manualMatch = gallery.exhibitions.find((x) => {
-        if (!x || typeof x.poster !== 'string' || !x.poster.startsWith('/assets/events/manual/')) return false;
+      const localMatch = gallery.exhibitions.find((x) => {
+        if (!x || typeof x.poster !== 'string' || !x.poster.startsWith('/assets/events/')) return false;
+        if (x.eventId && e.Id && x.eventId === e.Id) return true;
         if (eventUrl && x.url === eventUrl) return true;
         return titleNorm && normalizeEventTitle(x.title) === titleNorm && parsePersianSingleDateScore(x.openingDate, 0) === openScore;
       });
-      if (manualMatch) {
-        const localFile = path.join(ROOT_DIR, 'public', manualMatch.poster.replace(/^\//, ''));
+      if (localMatch) {
+        const localFile = path.join(ROOT_DIR, 'public', localMatch.poster.replace(/^\//, ''));
         if (fs.existsSync(localFile)) {
-          posterUrl = manualMatch.poster;
-          posterSmallUrl = manualMatch.posterSmall || manualMatch.poster;
+          posterUrl = localMatch.poster;
+          posterSmallUrl = localMatch.posterSmall || localMatch.poster;
         }
       }
     }
@@ -708,7 +710,9 @@ async function main() {
       eventId: e.Id,
       galleryId: e.GalleryId,
       title: title,
+      ...(e.TitleEn ? { titleEn: String(e.TitleEn).trim() } : {}),
       artist: artist,
+      ...(e.NamesEn ? { artistEn: String(e.NamesEn).trim() } : {}),
       type: e._type || ((artist.includes('گروهی') || title.includes('گروهی')) ? 'نمایشگاه گروهی' : 'نمایشگاه انفرادی'),
       openingDate,
       fullDateRange: dateRangeStr,

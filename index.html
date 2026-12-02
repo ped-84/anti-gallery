@@ -19,17 +19,17 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="آرت‌گشت" />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=1.182" />
-    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=1.182" />
-    <link rel="icon" type="image/png" sizes="96x96" href="./favicon-96x96.png?v=1.182" />
-    <link rel="icon" type="image/png" sizes="48x48" href="./favicon-48x48.png?v=1.182" />
-    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png?v=1.182" />
-    <link rel="shortcut icon" href="./favicon.ico?v=1.182" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=1.182" />
-    <link rel="apple-touch-icon" sizes="167x167" href="./icons/apple-touch-icon-167.png?v=1.182" />
-    <link rel="apple-touch-icon" sizes="152x152" href="./icons/apple-touch-icon-152.png?v=1.182" />
-    <link rel="apple-touch-icon" sizes="120x120" href="./icons/apple-touch-icon-120.png?v=1.182" />
-    <link rel="manifest" href="./manifest.json?v=1.182" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=1.183" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=1.183" />
+    <link rel="icon" type="image/png" sizes="96x96" href="./favicon-96x96.png?v=1.183" />
+    <link rel="icon" type="image/png" sizes="48x48" href="./favicon-48x48.png?v=1.183" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png?v=1.183" />
+    <link rel="shortcut icon" href="./favicon.ico?v=1.183" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=1.183" />
+    <link rel="apple-touch-icon" sizes="167x167" href="./icons/apple-touch-icon-167.png?v=1.183" />
+    <link rel="apple-touch-icon" sizes="152x152" href="./icons/apple-touch-icon-152.png?v=1.183" />
+    <link rel="apple-touch-icon" sizes="120x120" href="./icons/apple-touch-icon-120.png?v=1.183" />
+    <link rel="manifest" href="./manifest.json?v=1.183" />
     <link rel="preconnect" href="https://galleryinfo.ir" crossorigin />
     <link rel="dns-prefetch" href="https://galleryinfo.ir" />
     <link rel="preconnect" href="https://static.neshan.org" crossorigin />
@@ -43,9 +43,17 @@
     <script>
       (function() {
         try {
+          var docEl = document.documentElement;
+          var path = window.location.pathname || '/';
+          var search = window.location.search || '';
+          var isEn = path === '/en' || path.indexOf('/en/') === 0 || search.indexOf('lang=en') !== -1;
+          if (isEn) {
+            docEl.lang = 'en';
+            docEl.dir = 'ltr';
+            document.title = 'Art Gasht | Smart Art Gallery Route Planner';
+          }
           var dark = localStorage.getItem('gallerygardi_dark_mode');
           var isDark = dark === 'true' || (!dark && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          var docEl = document.documentElement;
           var themeColor = isDark ? '#131722' : '#f4f6fa';
           if (isDark) {
             docEl.classList.add('dark');
@@ -67,10 +75,10 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="preload" href="./icons/brand-logo-icon.svg?v=1.182" as="image" type="image/svg+xml" fetchpriority="high" />
-    <link rel="preload" href="./icons/brand-logo-icon-dark.svg?v=1.182" as="image" type="image/svg+xml" fetchpriority="high" />
-    <link rel="preload" href="./icons/brand-wordmark-light.svg?v=1.182" as="image" type="image/svg+xml" fetchpriority="high" />
-    <link rel="preload" href="./icons/brand-wordmark-dark.svg?v=1.182" as="image" type="image/svg+xml" fetchpriority="high" />
+    <link rel="preload" href="./icons/brand-logo-icon.svg?v=1.183" as="image" type="image/svg+xml" fetchpriority="high" />
+    <link rel="preload" href="./icons/brand-logo-icon-dark.svg?v=1.183" as="image" type="image/svg+xml" fetchpriority="high" />
+    <link rel="preload" href="./icons/brand-wordmark-light.svg?v=1.183" as="image" type="image/svg+xml" fetchpriority="high" />
+    <link rel="preload" href="./icons/brand-wordmark-dark.svg?v=1.183" as="image" type="image/svg+xml" fetchpriority="high" />
     <link rel="preload" href="./fonts/shabnam/Shabnam-Bold-FD.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./fonts/shabnam/Shabnam-FD.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./fonts/ubuntu/Ubuntu-Regular.woff2" as="font" type="font/woff2" crossorigin />
@@ -176,6 +184,9 @@
       }
       html, body, *, input, button, select, textarea {
         font-family: 'UbuntuLatinOnly', 'Shabnam FD', 'Shabnam', 'Ubuntu', system-ui, sans-serif !important;
+      }
+      html[dir="ltr"], html[dir="ltr"] body, html[dir="ltr"] *, html[dir="ltr"] input, html[dir="ltr"] button, html[dir="ltr"] select, html[dir="ltr"] textarea {
+        font-family: 'Ubuntu', system-ui, sans-serif !important;
       }
       .font-ubuntu, .font-en {
         font-family: 'Ubuntu', sans-serif !important;
@@ -313,19 +324,19 @@
       </style>
       <div class="splash-brand-block">
         <div class="splash-mark-box">
-          <img src="./icons/brand-logo-icon.svg?v=1.182" alt="" class="splash-mark-light" width="58" height="58" fetchpriority="high" decoding="async" />
-          <img src="./icons/brand-logo-icon-dark.svg?v=1.182" alt="" class="splash-mark-dark" width="58" height="58" fetchpriority="high" decoding="async" />
+          <img src="./icons/brand-logo-icon.svg?v=1.183" alt="" class="splash-mark-light" width="58" height="58" fetchpriority="high" decoding="async" />
+          <img src="./icons/brand-logo-icon-dark.svg?v=1.183" alt="" class="splash-mark-dark" width="58" height="58" fetchpriority="high" decoding="async" />
         </div>
         <div class="splash-wordmark-box">
-          <img src="./icons/brand-wordmark-light.svg?v=1.182" alt="art gasht" class="splash-logo-light" width="220" height="48" fetchpriority="high" decoding="async" />
-          <img src="./icons/brand-wordmark-dark.svg?v=1.182" alt="art gasht" class="splash-logo-dark" width="220" height="48" fetchpriority="high" decoding="async" />
+          <img src="./icons/brand-wordmark-light.svg?v=1.183" alt="art gasht" class="splash-logo-light" width="220" height="48" fetchpriority="high" decoding="async" />
+          <img src="./icons/brand-wordmark-dark.svg?v=1.183" alt="art gasht" class="splash-logo-dark" width="220" height="48" fetchpriority="high" decoding="async" />
         </div>
       </div>
-      <p class="splash-subtitle">مسیریاب هوشمند گالری‌های هنری</p>
+      <p class="splash-subtitle" id="splash-subtitle-text">مسیریاب هوشمند گالری‌های هنری</p>
       <div class="splash-spinner" style="margin-top: 4px;"></div>
       <div id="splash-recovery" style="display: none; flex-direction: column; align-items: center; gap: 8px; margin-top: 14px;">
-        <p style="font-size: 11.5px; color: #64748b; margin: 0;">بارگذاری بیش از حد طول کشید</p>
-        <button type="button" onclick="window.__artgasht_force_refresh && window.__artgasht_force_refresh()" style="background: #10335e; color: #ffffff; border: none; padding: 7px 16px; border-radius: 12px; font-size: 12px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(16,51,94,0.25);">
+        <p id="splash-recovery-text" style="font-size: 11.5px; color: #64748b; margin: 0;">بارگذاری بیش از حد طول کشید</p>
+        <button id="splash-recovery-btn" type="button" onclick="window.__artgasht_force_refresh && window.__artgasht_force_refresh()" style="background: #10335e; color: #ffffff; border: none; padding: 7px 16px; border-radius: 12px; font-size: 12px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(16,51,94,0.25);">
           بارگذاری مجدد و پاک‌سازی حافظه موقت
         </button>
       </div>
@@ -402,10 +413,10 @@
 
         <header class="app-shell-header">
           <div style="max-width: 1280px; margin: 0 auto; width: 100%; display: flex; align-items: center; justify-content: space-between;">
-            <div style="display: flex; flex-direction: column; text-align: right;">
-              <img src="./icons/brand-wordmark-light.svg?v=1.182" alt="art gasht" width="160" height="44" style="height: 38px; width: auto; object-fit: contain; border: none !important; outline: none !important;" class="block dark:hidden" fetchpriority="high" />
-              <img src="./icons/brand-wordmark-dark.svg?v=1.182" alt="art gasht" width="160" height="44" style="height: 38px; width: auto; object-fit: contain; border: none !important; outline: none !important;" class="hidden dark:block" fetchpriority="high" />
-              <p style="font-size: 12px; font-weight: 600; color: #10335e; margin: 4px 0 0 0; letter-spacing: -0.2px;">
+            <div id="app-shell-brand" style="display: flex; flex-direction: column; text-align: right;">
+              <img src="./icons/brand-wordmark-light.svg?v=1.183" alt="art gasht" width="160" height="44" style="height: 38px; width: auto; object-fit: contain; border: none !important; outline: none !important;" class="block dark:hidden" fetchpriority="high" />
+              <img src="./icons/brand-wordmark-dark.svg?v=1.183" alt="art gasht" width="160" height="44" style="height: 38px; width: auto; object-fit: contain; border: none !important; outline: none !important;" class="hidden dark:block" fetchpriority="high" />
+              <p id="app-shell-slogan" style="font-size: 12px; font-weight: 600; color: #10335e; margin: 4px 0 0 0; letter-spacing: -0.2px;">
                 مسیریاب هوشمند گالری‌های هنری
               </p>
             </div>
@@ -415,20 +426,20 @@
         <main style="max-width: 1280px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px;">
           <!-- Curated Tours Shell -->
           <section class="app-shell-card" style="padding: 16px 18px;">
-            <span style="display: inline-block; padding: 3px 12px; font-size: 11px; font-weight: bold; border-radius: 9999px; background: rgba(247, 107, 28, 0.15); color: #F76B1C; border: 1px solid rgba(247, 107, 28, 0.3);">
+            <span id="app-shell-badge" style="display: inline-block; padding: 3px 12px; font-size: 11px; font-weight: bold; border-radius: 9999px; background: rgba(247, 107, 28, 0.15); color: #F76B1C; border: 1px solid rgba(247, 107, 28, 0.3);">
               مسیرهای پیشنهادی تهران
             </span>
-            <p class="app-shell-p" style="font-size: 13.5px; margin-top: 6px;">
+            <p id="app-shell-curated-desc" class="app-shell-p" style="font-size: 13.5px; margin-top: 6px;">
               مسیرهای منتخب و پیوسته برای گالری‌گردی بهینه با کمترین زمان و فاصله در محله‌های هنری تهران
             </p>
           </section>
 
           <!-- Primary LCP Heading Banner (Exact DOM match with React App) -->
           <section class="app-shell-card" style="padding: 18px 20px;">
-            <h1 class="app-shell-h1">
+            <h1 id="app-shell-h1" class="app-shell-h1">
               بهترین مسیر آرت‌گشت در تهران
             </h1>
-            <p class="app-shell-p">
+            <p id="app-shell-desc" class="app-shell-p">
               گالری‌های مورد نظر خود را انتخاب کنید تا بهترین مسیر با احتساب ترافیک تهران به شما پیشنهاد شود.
             </p>
           </section>
@@ -449,6 +460,34 @@
       </div>
     </div>
     <script>
+      (function() {
+        try {
+          if (document.documentElement.dir === 'ltr') {
+            var sl = document.getElementById('splash-loader');
+            if (sl) { sl.style.direction = 'ltr'; sl.style.fontFamily = "'Ubuntu', system-ui, sans-serif"; }
+            var sh = document.getElementById('app-shell');
+            if (sh) { sh.style.direction = 'ltr'; sh.style.fontFamily = "'Ubuntu', system-ui, sans-serif"; }
+            var sb = document.getElementById('app-shell-brand');
+            if (sb) sb.style.textAlign = 'left';
+            var sub = document.getElementById('splash-subtitle-text');
+            if (sub) sub.textContent = 'Smart Art Gallery Route Planner';
+            var rt = document.getElementById('splash-recovery-text');
+            if (rt) rt.textContent = 'Loading is taking longer than expected';
+            var rb = document.getElementById('splash-recovery-btn');
+            if (rb) rb.textContent = 'Reload & Clear Cache';
+            var slo = document.getElementById('app-shell-slogan');
+            if (slo) slo.textContent = 'Smart Art Gallery Route Planner';
+            var bad = document.getElementById('app-shell-badge');
+            if (bad) bad.textContent = 'Curated Tehran Routes';
+            var cd = document.getElementById('app-shell-curated-desc');
+            if (cd) cd.textContent = 'Curated continuous art walks with minimal travel distance across Tehran gallery hubs.';
+            var h1 = document.getElementById('app-shell-h1');
+            if (h1) h1.textContent = 'Best Art Gallery Route in Tehran';
+            var desc = document.getElementById('app-shell-desc');
+            if (desc) desc.textContent = 'Select your favorite galleries to get an optimized itinerary with opening hours and traffic estimates.';
+          }
+        } catch (e) {}
+      })();
       window.__artgasht_mounted = false;
 
       // Safe chunk mismatch recovery (ONLY for stale JS chunks after deployments, never for network/fetch errors)

@@ -13,6 +13,8 @@ import {
   TrafficCondition,
   getGalleryDisplayName
 } from './persianUtils';
+import { getGalleryDisplayNameEn, formatGalleryAddressEn, normalizeOriginNameForLocale } from './englishUtils';
+import { Locale } from '../i18n/LocaleContext';
 
 export interface GalleryNode {
   id: string | number;
@@ -768,6 +770,7 @@ export interface RouteOptimizerOptions {
   endGalleryId?: number | null;
   startTime?: string | number;
   dwellMinutes?: number;
+  locale?: Locale;
 }
 
 /**
@@ -783,9 +786,13 @@ export async function optimizeGalleryRoute(
   const trafficCondition = options.trafficCondition || 'peak';
   const startTime = options.startTime ?? '16:00';
   const dwellMinutes = options.dwellMinutes ?? 40;
+  const locale: Locale = options.locale ?? 'fa';
+  const isEn = locale === 'en';
 
   if (galleries.length === 0) {
-    throw new Error('لطفاً حداقل یک گالری را برای مسیریابی انتخاب کنید.');
+    throw new Error(
+      isEn ? 'Please select at least one gallery for routing.' : 'لطفاً حداقل یک گالری را برای مسیریابی انتخاب کنید.'
+    );
   }
 
   // Count how many stops are inside Tehran's Central Traffic Zone
@@ -824,7 +831,7 @@ export async function optimizeGalleryRoute(
   const allPoints: { name: string; lat: number; lng: number; isCustom?: boolean; gallery?: Gallery }[] = [];
   if (options.customStart) {
     allPoints.push({
-      name: options.customStart.name,
+      name: normalizeOriginNameForLocale(options.customStart, isEn),
       lat: options.customStart.lat,
       lng: options.customStart.lng,
       isCustom: true
@@ -832,7 +839,7 @@ export async function optimizeGalleryRoute(
   }
   workingGalleries.forEach((g) => {
     allPoints.push({
-      name: getGalleryDisplayName(g),
+      name: isEn ? getGalleryDisplayNameEn(g) : getGalleryDisplayName(g),
       lat: g.lat,
       lng: g.lng,
       gallery: g
@@ -946,7 +953,8 @@ export async function optimizeGalleryRoute(
     mode,
     isRoundTrip,
     trafficCondition,
-    customStart: options.customStart
+    customStart: options.customStart,
+    locale
   });
 
   return {
@@ -968,15 +976,18 @@ export async function calculateFixedRoute(
     isRoundTrip?: boolean;
     trafficCondition?: TrafficCondition;
     customStart?: { name: string; lat: number; lng: number };
+    locale?: Locale;
   } = {}
 ): Promise<RouteOptimizationResult> {
   const mode = options.mode || 'driving';
   const isRoundTrip = options.isRoundTrip ?? false;
   const trafficCondition = options.trafficCondition || 'peak';
+  const locale: Locale = options.locale ?? 'fa';
+  const isEn = locale === 'en';
   const trafficMultiplier = mode === 'walking' ? 1.0 : TRAFFIC_MODELS[trafficCondition].multiplier;
 
   if (orderedGalleries.length === 0) {
-    throw new Error('گالری‌ای برای مسیریابی انتخاب نشده است.');
+    throw new Error(isEn ? 'No galleries selected for routing.' : 'گالری‌ای برای مسیریابی انتخاب نشده است.');
   }
 
   let trafficZoneWarningsCount = 0;
@@ -986,17 +997,24 @@ export async function calculateFixedRoute(
     }
   });
 
+  const normalizedCustomStart = options.customStart
+    ? {
+        ...options.customStart,
+        name: normalizeOriginNameForLocale(options.customStart, isEn)
+      }
+    : undefined;
+
   const allPoints: { name: string; lat: number; lng: number; gallery?: Gallery }[] = [];
-  if (options.customStart) {
+  if (normalizedCustomStart) {
     allPoints.push({
-      name: options.customStart.name,
-      lat: options.customStart.lat,
-      lng: options.customStart.lng
+      name: normalizedCustomStart.name,
+      lat: normalizedCustomStart.lat,
+      lng: normalizedCustomStart.lng
     });
   }
   orderedGalleries.forEach((g) => {
     allPoints.push({
-      name: getGalleryDisplayName(g),
+      name: isEn ? getGalleryDisplayNameEn(g) : getGalleryDisplayName(g),
       lat: g.lat,
       lng: g.lng,
       gallery: g
@@ -1032,11 +1050,11 @@ export async function calculateFixedRoute(
         );
 
         const legs: RouteLeg[] = (route.legs || []).map((leg: any, idx: number) => {
-          const from = allPoints[idx]?.name || `توقف ${idx + 1}`;
+          const from = allPoints[idx]?.name || (isEn ? `Stop ${idx + 1}` : `توقف ${idx + 1}`);
           const nextIdx = (idx + 1) % allPoints.length;
           const to = isRoundTrip && idx === allPoints.length - 1
-            ? allPoints[0]?.name || 'نقطه آغاز'
-            : allPoints[nextIdx]?.name || `توقف ${idx + 2}`;
+            ? allPoints[0]?.name || (isEn ? 'Start' : 'نقطه آغاز')
+            : allPoints[nextIdx]?.name || (isEn ? `Stop ${idx + 2}` : `توقف ${idx + 2}`);
 
           const a = allPoints[idx];
           const b = isRoundTrip && idx === allPoints.length - 1 ? allPoints[0] : allPoints[nextIdx];
@@ -1082,7 +1100,7 @@ export async function calculateFixedRoute(
           geometryCoords,
           isRoundTrip,
           mode,
-          originPoint: options.customStart,
+          originPoint: normalizedCustomStart,
           algorithmUsed: 'osrm-route'
         };
       }
@@ -1111,7 +1129,7 @@ export async function calculateFixedRoute(
       distanceKm: parseFloat(dist.toFixed(2)),
       durationMin: durMin,
       durationWithTrafficMin: durWithTraffic,
-      summary: 'خیابان‌های شهری'
+      summary: isEn ? 'City streets' : 'خیابان‌های شهری'
     });
 
     geometryCoords.push([p1.lat, p1.lng]);
@@ -1134,7 +1152,7 @@ export async function calculateFixedRoute(
       distanceKm: parseFloat(dist.toFixed(2)),
       durationMin: durMin,
       durationWithTrafficMin: durWithTraffic,
-      summary: 'بازگشت به نقطه آغاز'
+      summary: isEn ? 'Return to start' : 'بازگشت به نقطه آغاز'
     });
     geometryCoords.push([pFirst.lat, pFirst.lng]);
   }
@@ -1153,7 +1171,7 @@ export async function calculateFixedRoute(
     geometryCoords,
     isRoundTrip,
     mode,
-    originPoint: options.customStart,
+    originPoint: normalizedCustomStart,
     algorithmUsed: 'fixed-matrix'
   };
 }
@@ -1164,10 +1182,25 @@ export async function calculateFixedRoute(
 export function buildGoogleMapsUrl(
   orderedGalleries: Gallery[],
   origin?: { lat: number; lng: number },
-  mode: 'driving' | 'walking' = 'driving'
+  mode: 'driving' | 'walking' = 'driving',
+  isRoundTrip: boolean = false
 ): string {
   if (!orderedGalleries || orderedGalleries.length === 0) return '';
   const travelParam = mode === 'walking' ? '&travelmode=walking' : '&travelmode=driving';
+
+  // Round-trip loop: return to origin (if set) or back to the first gallery
+  if (isRoundTrip) {
+    if (origin && origin.lat && origin.lng) {
+      const dest = `${origin.lat},${origin.lng}`;
+      const waypoints = orderedGalleries.map((g) => `${g.lat},${g.lng}`).join('|');
+      return `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lng}&destination=${encodeURIComponent(dest)}${waypoints ? `&waypoints=${encodeURIComponent(waypoints)}` : ''}${travelParam}`;
+    }
+    if (orderedGalleries.length >= 2) {
+      const first = `${orderedGalleries[0].lat},${orderedGalleries[0].lng}`;
+      const waypoints = orderedGalleries.map((g) => `${g.lat},${g.lng}`).join('|');
+      return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(first)}&waypoints=${encodeURIComponent(waypoints)}${travelParam}`;
+    }
+  }
 
   // 1. Single gallery destination: navigate directly from current user GPS position
   if (orderedGalleries.length === 1) {
@@ -1245,20 +1278,22 @@ export function exportToGpx(
   title: string,
   orderedGalleries: Gallery[],
   coords: [number, number][],
-  origin?: { name: string; lat: number; lng: number }
+  origin?: { name: string; lat: number; lng: number },
+  locale: Locale = 'fa'
 ): string {
+  const isEn = locale === 'en';
   const originXml = origin
     ? `  <wpt lat="${origin.lat}" lon="${origin.lng}">
-    <name>مبدأ حرکت: ${escapeXml(origin.name)}</name>
-    <desc>نقطه شروع تور گالری‌های هنری</desc>
+    <name>${isEn ? 'Start' : 'مبدأ حرکت'}: ${escapeXml(origin.name)}</name>
+    <desc>${isEn ? 'Art Gallery Tour Starting Point' : 'نقطه شروع تور گالری‌های هنری'}</desc>
   </wpt>\n`
     : '';
 
   const waypointsXml = orderedGalleries
     .map(
       (g, idx) => `  <wpt lat="${g.lat}" lon="${g.lng}">
-    <name>توقف ${idx + 1}: ${escapeXml(getGalleryDisplayName(g))}</name>
-    <desc>${escapeXml(g.addressFa || g.address)}</desc>
+    <name>${isEn ? `Stop ${idx + 1}` : `توقف ${idx + 1}`}: ${escapeXml(isEn ? getGalleryDisplayNameEn(g) : getGalleryDisplayName(g))}</name>
+    <desc>${escapeXml(isEn ? formatGalleryAddressEn(g) : (g.addressFa || g.address))}</desc>
   </wpt>`
     )
     .join('\n');
@@ -1271,7 +1306,7 @@ export function exportToGpx(
 <gpx version="1.1" creator="Art Gallery Route Optimizer" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
     <name>${escapeXml(title)}</name>
-    <desc>مسیر بهینه آرت‌گشت تهران</desc>
+    <desc>${isEn ? 'Optimized Tehran Art Gasht Route' : 'مسیر بهینه آرت‌گشت تهران'}</desc>
     <time>${new Date().toISOString()}</time>
   </metadata>
 ${originXml}${waypointsXml}

@@ -309,8 +309,12 @@ async function fetchDarzEvents({ existingGalleries = [] } = {}) {
     const galleryId = resolveGalleryIdForShow(s, existingGalleries);
     const artistsList = (s.artists || []).map((a) => a?.name?.fa?.trim()).filter(Boolean);
     const artistsStr = artistsList.join('، ');
+    const artistsEnList = (s.artists || []).map((a) => a?.name?.en?.trim()).filter(Boolean);
+    const artistsEnStr = artistsEnList.join(', ');
     const rawTitle = (s.title?.fa || '').replace(/\r?\n/g, ' ').replace(/\s+/g, ' ').trim();
+    const rawTitleEn = (s.title?.en || '').replace(/\r?\n/g, ' ').replace(/\s+/g, ' ').trim();
     const title = rawTitle || (artistsStr ? `نمایشگاه آثار ${artistsStr}` : 'نمایشگاه');
+    const titleEn = rawTitleEn || (artistsEnStr ? `Works by ${artistsEnStr}` : '');
 
     const dedupKey = `${galleryId}::${normalizeFa(title)}::${s.starts_on_fa}`;
     const prev = dedupMap.get(dedupKey);
@@ -330,7 +334,9 @@ async function fetchDarzEvents({ existingGalleries = [] } = {}) {
       GalleryName: orgFa || orgEn || 'گالری',
       GalleryNameEn: orgEn || orgFa || 'Gallery',
       Title: title,
+      TitleEn: titleEn,
       Names: artistsStr || (s.is_solo ? 'نمایشگاه انفرادی' : 'نمایشگاه گروهی'),
+      NamesEn: artistsEnStr || (s.is_solo ? 'Solo Exhibition' : 'Group Exhibition'),
       SD: start.d,
       SM: start.m,
       SMN: start.mn,
