@@ -412,39 +412,15 @@ html[dir="ltr"] .font-mono {
    Claymorphic 3D Soft Shadow System
    ======================================================== */
 /* ========================================================
-   Philosopher (English Display Font for Exhibition Titles)
+   Kalam Bold (English display font for exhibition titles) — OFL, Latin + Latin-Ext subset.
+   Alternative kept in public/fonts/baumans (see PROJECT_HANDOFF.md, English title font).
    ======================================================== */
 @font-face {
-  font-family: 'Philosopher';
-  src: url('/fonts/philosopher/Philosopher-Regular-ext.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Philosopher';
-  src: url('/fonts/philosopher/Philosopher-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Philosopher';
-  src: url('/fonts/philosopher/Philosopher-Bold-ext.woff2') format('woff2');
+  font-family: 'Kalam';
+  src: url('/fonts/kalam/Kalam-Bold.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Philosopher';
-  src: url('/fonts/philosopher/Philosopher-Bold.woff2') format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 /* ========================================================
@@ -472,39 +448,12 @@ html[dir="ltr"] .font-mono {
 
 html[dir="ltr"] .font-exhibit,
 html[dir="ltr"] .font-exhibit * {
-  font-family: var(--en-title-font, 'Philosopher'), 'Ubuntu', 'Shabnam FD', system-ui, -apple-system, sans-serif !important;
-  font-weight: var(--en-title-weight, 700) !important;
+  font-family: 'Kalam', 'Ubuntu', 'Shabnam FD', system-ui, -apple-system, sans-serif !important;
+  font-weight: 700 !important;
   line-height: 1.35;
   padding-block: 0.04em;
-  letter-spacing: var(--en-title-ls, -0.01em);
+  letter-spacing: 0;
 }
-
-/* optional size correction for a font that looks small (font lab); zoom only on the title element, not its children */
-html[dir="ltr"] .font-exhibit {
-  zoom: var(--en-title-zoom, 1);
-}
-
-/* Font lab (?fontlab on /en): temporary candidates for English exhibition titles */
-@font-face { font-family: 'LabRebelion'; src: url('/fonts/lab/Rebelion.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'LabPallistha'; src: url('/fonts/lab/Pallistha.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'LabBaumans'; src: url('/fonts/lab/Baumans.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'LabSansation'; src: url('/fonts/lab/Sansation.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'LabBeacon'; src: url('/fonts/lab/Beacon.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'LabMadeleina'; src: url('/fonts/lab/Madeleina.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'LabGabriella'; src: url('/fonts/lab/Gabriella.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'LabZCOOL'; src: url('/fonts/lab/ZCOOL.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'LabBarcelona'; src: url('/fonts/lab/Barcelona.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'LabClash'; src: url('/fonts/lab/Clash.woff2') format('woff2'); font-weight: 200 700; font-display: swap; }
-@font-face { font-family: 'LabKalam'; src: url('/fonts/lab/Kalam.woff2') format('woff2'); font-weight: 700; font-display: swap; }
-@font-face { font-family: 'LabDevilLairs'; src: url('/fonts/lab/DevilLairs.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'LabKufam'; src: url('/fonts/lab/Kufam.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
-@font-face { font-family: 'LabQuando'; src: url('/fonts/lab/Quando.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'LabKumbh'; src: url('/fonts/lab/Kumbh.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: 'LabSansation'; src: url('/fonts/lab/Sansation-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
-@font-face { font-family: 'LabRascall'; src: url('/fonts/lab/Rascall.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'LabKulldesak'; src: url('/fonts/lab/Kulldesak.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'LabBryshty'; src: url('/fonts/lab/Bryshty.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'LabJabawoky'; src: url('/fonts/lab/Jabawoky.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 
 .clay-card {
   border-radius: 1.5rem;
