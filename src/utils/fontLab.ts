@@ -1,14 +1,14 @@
 // Temporary tool: add ?fontlab to the English page to try fonts for exhibition titles.
 // Each font has a × to drop it from the list; removed fonts stay removed on reload (until Reset).
 // Does nothing without the query parameter.
-type Opt = { id: string; label: string; font: string; weight: string; ls: string };
+type Opt = { id: string; label: string; font: string; weight: string; ls: string; zoom?: string };
 
 const OPTIONS: Opt[] = [
   { id: 'current', label: 'Current · Philosopher', font: "'Philosopher'", weight: '700', ls: '-0.01em' },
   { id: 'rebelion', label: 'Rebelion', font: "'LabRebelion'", weight: '400', ls: '0' },
-  { id: 'pallistha', label: 'Pallistha', font: "'LabPallistha'", weight: '400', ls: '0' },
+  { id: 'pallistha', label: 'Pallistha', font: "'LabPallistha'", weight: '400', ls: '0', zoom: '1.35' },
   { id: 'baumans', label: 'Baumans', font: "'LabBaumans'", weight: '400', ls: '0' },
-  { id: 'sansation', label: 'Sansation', font: "'LabSansation'", weight: '400', ls: '0' },
+  { id: 'sansation', label: 'Sansation Bold', font: "'LabSansation'", weight: '700', ls: '0' },
   { id: 'beacon', label: 'Beacon', font: "'LabBeacon'", weight: '400', ls: '0' },
   { id: 'madeleina', label: 'Madeleina Sans', font: "'LabMadeleina'", weight: '400', ls: '0' },
   { id: 'gabriella', label: 'Gabriella', font: "'LabGabriella'", weight: '400', ls: '0' },
@@ -17,9 +17,13 @@ const OPTIONS: Opt[] = [
   { id: 'clash', label: 'Clash Display', font: "'LabClash'", weight: '700', ls: '-0.01em' },
   { id: 'kalam', label: 'Kalam', font: "'LabKalam'", weight: '700', ls: '0' },
   { id: 'devil', label: 'Devil Lairs', font: "'LabDevilLairs'", weight: '400', ls: '0' },
-  { id: 'kufam', label: 'Kufam', font: "'LabKufam'", weight: '700', ls: '0' },
+  { id: 'kufam', label: 'Kufam', font: "'LabKufam'", weight: '500', ls: '0' },
   { id: 'quando', label: 'Quando', font: "'LabQuando'", weight: '400', ls: '0' },
-  { id: 'kumbh', label: 'Kumbh Sans', font: "'LabKumbh'", weight: '800', ls: '-0.01em' },
+  { id: 'kumbh', label: 'Kumbh Sans', font: "'LabKumbh'", weight: '500', ls: '-0.01em' },
+  { id: 'rascall', label: 'Rascall', font: "'LabRascall'", weight: '400', ls: '0' },
+  { id: 'kulldesak', label: 'Kulldesak', font: "'LabKulldesak'", weight: '400', ls: '0' },
+  { id: 'bryshty', label: 'Bryshty', font: "'LabBryshty'", weight: '400', ls: '0' },
+  { id: 'jabawoky', label: 'Jabawoky', font: "'LabJabawoky'", weight: '400', ls: '0' },
 ];
 
 const KEY = 'fontlab_removed';
@@ -57,6 +61,7 @@ export function initFontLab(): void {
     root.style.setProperty('--en-title-font', o.font);
     root.style.setProperty('--en-title-weight', o.weight);
     root.style.setProperty('--en-title-ls', o.ls);
+    root.style.setProperty('--en-title-zoom', o.zoom || '1');
   }
 
   function render() {

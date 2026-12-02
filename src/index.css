@@ -479,6 +479,11 @@ html[dir="ltr"] .font-exhibit * {
   letter-spacing: var(--en-title-ls, -0.01em);
 }
 
+/* optional size correction for a font that looks small (font lab); zoom only on the title element, not its children */
+html[dir="ltr"] .font-exhibit {
+  zoom: var(--en-title-zoom, 1);
+}
+
 /* Font lab (?fontlab on /en): temporary candidates for English exhibition titles */
 @font-face { font-family: 'LabRebelion'; src: url('/fonts/lab/Rebelion.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'LabPallistha'; src: url('/fonts/lab/Pallistha.woff2') format('woff2'); font-weight: 400; font-display: swap; }
@@ -495,6 +500,11 @@ html[dir="ltr"] .font-exhibit * {
 @font-face { font-family: 'LabKufam'; src: url('/fonts/lab/Kufam.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
 @font-face { font-family: 'LabQuando'; src: url('/fonts/lab/Quando.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'LabKumbh'; src: url('/fonts/lab/Kumbh.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'LabSansation'; src: url('/fonts/lab/Sansation-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'LabRascall'; src: url('/fonts/lab/Rascall.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'LabKulldesak'; src: url('/fonts/lab/Kulldesak.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'LabBryshty'; src: url('/fonts/lab/Bryshty.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'LabJabawoky'; src: url('/fonts/lab/Jabawoky.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 
 .clay-card {
   border-radius: 1.5rem;
