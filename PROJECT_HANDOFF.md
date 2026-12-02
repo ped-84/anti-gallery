@@ -238,6 +238,8 @@ javascript:(async()=>{try{if(!/galleryinfo\.ir$/.test(location.hostname)){alert(
 
 **فونت عنوان نمایشگاه‌ها:** «فاطمه فرامرزیان»، رایگان (kafice.ir/product/font31). فقط حروف فارسی در `public/fonts/fateme/Fateme.woff` (حدود ۲۵KB) نگه داشته شده؛ کلاس `.font-exhibit` در `src/index.css`. چون قانون کلی فونت `!important` است، این کلاس هم باید `!important` بماند. تک‌وزن (۴۰۰) است؛ `font-bold` رویش نگذارید. در نسخه‌ی انگلیسی (`/en`، از v1.184) از فونت خودمیزبان **Philosopher** (`public/fonts/philosopher/`) با وزن Bold (۷۰۰) روی `html[dir="ltr"] .font-exhibit` و `.ag-overlay-root[dir="ltr"] .ag-card__show` استفاده می‌شود.
 
+**فونت عنوان نمایشگاه‌ها در نسخه‌ی انگلیسی (v1.190):** «Kalam Bold» با مجوز OFL (`public/fonts/kalam/`، زیرمجموعه‌ی Latin و Latin-Ext). جایگزین کنار گذاشته‌شده: «Baumans» (OFL) در `public/fonts/baumans/Baumans-Regular.woff2`؛ برای تعویض یک `@font-face` در `src/index.css` اضافه کن و `font-family` قانون `html[dir="ltr"] .font-exhibit` و `.ag-card__show` در `route-map.css` را عوض کن، وزن ۴۰۰. ابزار آزمایش فونت (`?fontlab`) در v1.190 برداشته شد و فونت‌های آزمایشی با مجوز شخصی (Rebelion، Pallistha، Beacon، Madeleina Sans، Gabriella، Barcelona، Devil Lairs، Rascall، Kulldesak، Bryshty، Jabawoky) از مخزن حذف شدند؛ در تاریخچه‌ی git (v1.187–v1.189) هنوز هستند.
+
 **باقی‌مانده (به فاز دیزاین موکول شد):**
 1. **فایل‌های خیلی بزرگ:** `App.tsx`، `RouteSummaryPanel.tsx`، `InteractiveMap.tsx` (تقسیم آن‌ها نیاز به اجرای اپ و اسکرین‌شات دارد).
 2. **تست UI خودکار** (بالا آمدن صفحه بدون صفحه‌ی سفید) هنوز نیست؛ smoke فعلی فقط بک‌اند است.
