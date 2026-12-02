@@ -406,7 +406,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           pitch: 0,
           minZoom: 10,
           maxZoom: 19,
-          attributionControl: { compact: true }
+          // Owner decision (Pedram, 1405-09-11): no on-map credit for the /en map.
+          attributionControl: false
         });
         mapInstanceRef.current = map;
         triggerProgressiveResize(map);
