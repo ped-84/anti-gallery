@@ -393,6 +393,39 @@ export function getTodayPersianScore(): number {
 }
 
 /**
+ * Jalali score (YYYYMMDD) of this Saturday in Tehran: the Iranian week runs Saturday to Friday.
+ */
+export function getCurrentWeekStartPersianScore(now: Date = new Date()): number {
+  try {
+    const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Asia/Tehran' }).format(now);
+    const idx = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'].indexOf(weekday);
+    const saturday = new Date(now.getTime() - Math.max(0, idx) * 86400000);
+    const parts = new Intl.DateTimeFormat('en-US-u-ca-persian', {
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      timeZone: 'Asia/Tehran'
+    }).formatToParts(saturday);
+    const y = parseInt(parts.find((p) => p.type === 'year')?.value || '0', 10);
+    const m = parseInt(parts.find((p) => p.type === 'month')?.value || '0', 10);
+    const d = parseInt(parts.find((p) => p.type === 'day')?.value || '0', 10);
+    return y * 10000 + m * 100 + d;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * True when the newest opening batch falls in the current Saturday–Friday week. After Friday's
+ * openings the batch is still the newest, but calling it "this week" from Saturday on is wrong.
+ */
+export function isLatestOpeningBatchThisWeek(maxOpeningScore?: number): boolean {
+  if (!maxOpeningScore || maxOpeningScore <= 0) return true;
+  const weekStart = getCurrentWeekStartPersianScore();
+  return !weekStart || maxOpeningScore >= weekStart;
+}
+
+/**
  * Parses exhibition closing date or fullDateRange into a numerical score (YYYYMMDD).
  * Example: '26 آبان 1405' -> 14050826
  */
@@ -656,11 +689,14 @@ export function getExhibitionMedium(
   }
 
   const combined = `${title || ''} ${artist || ''} ${type || ''}`.toLowerCase();
-  
+
+  if (combined.includes('نقاش') && (combined.includes('مجسم') || combined.includes('حجم'))) {
+    return 'نقاشی و مجسمه';
+  }
   if (combined.includes('نقاش') || combined.includes('رنگ روغن') || combined.includes('آبرنگ') || combined.includes('اکریلیک') || combined.includes('روی بوم') || combined.includes('روی پارچه')) {
     return 'نقاشی';
   }
-  if (combined.includes('عکس') || combined.includes('عکاس') || combined.includes('فوتوگراف') || combined.includes('photo') || combined.includes('فتوآرت') || combined.includes('فتومونتاژ') || combined.includes('بهمن جلالی') || combined.includes('علیرضا فانی') || combined.includes('تهمینه منزوی')) {
+  if (combined.includes('عکس') || combined.includes('عکاس') || combined.includes('فوتوگراف') || combined.includes('photo') || combined.includes('فتوآرت') || combined.includes('فتومونتاژ') || combined.includes('بهمن جلالی') || combined.includes('علیرضا فانی') || combined.includes('تهمینه منزوی') || combined.includes('البرز کاظمی')) {
     return 'عکاسی';
   }
   if (combined.includes('مجسم') || combined.includes('تندیس') || combined.includes('پاپیه‌ماشه')) {
@@ -697,12 +733,9 @@ export function getExhibitionMedium(
     return 'زیورآلات و مجسمه پوشیدنی';
   }
   
-  // نگارخانه‌های هنری با عنوان نمایشگاه انفرادی/گروهی عموماً نقاشی یا نقاشی و طراحی ارائه می‌دهند
-  if (artist && artist.trim().length > 0 && !artist.includes('نامشخص')) {
-    return 'نقاشی';
-  }
-
-  return 'نقاشی و طراحی';
+  // No signal in the data: say so honestly instead of guessing «نقاشی» (rule: never show made-up data).
+  // The admin panel can still set the exact medium per exhibition.
+  return 'هنرهای تجسمی';
 }
 
 /**

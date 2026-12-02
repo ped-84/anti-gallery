@@ -6978,10 +6978,10 @@
         "isExpired": false
       }
     ],
-    "neighborhood": "North Tehran & Niavaran",
+    "neighborhood": "West Tehran",
     "nameFa": "گالری نقش نگار",
     "cityFa": "تهران",
-    "neighborhoodFa": "نیاوران و شمال تهران",
+    "neighborhoodFa": "غرب تهران",
     "isInTrafficZone": false,
     "activeExhibition": {
       "eventId": 21665,
@@ -7005,7 +7005,7 @@
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_625.jpg",
     "addressFa": "تهران، سعادت اباد. چهارراه قیصر امین پور(میدان شهرداری). بلوار جوریکی(بلوار شهرداری شمالی) خ سپیدار. پ ۱۰.",
     "hoursFa": "۱۷ - ۲۰",
-    "updatedAt": "2026-12-01T20:26:03.584Z"
+    "updatedAt": "2026-12-02T07:56:41.000Z"
   },
   {
     "id": 871,

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { Gallery, RouteOptimizationResult } from '../types/gallery';
-import { toPersianDigits, getGalleryDisplayName, parsePersianDateToScore, isThisWeekOpening } from '../utils/persianUtils';
+import { toPersianDigits, getGalleryDisplayName, parsePersianDateToScore, isThisWeekOpening, isLatestOpeningBatchThisWeek, isExhibitionExpired } from '../utils/persianUtils';
 import { getGalleryDisplayNameEn, normalizeOriginNameForLocale } from '../utils/englishUtils';
 import { useLocale } from '../i18n/LocaleContext';
 import { Navigation, Compass, Car, ShieldAlert } from 'lucide-react';
@@ -110,6 +110,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
+  const isEnRef = useRef<boolean>(isEn);
+  isEnRef.current = isEn;
   const currentMapTypeRef = useRef<string>(isDarkMode ? 'neshanVectorNight' : 'neshanVector');
   const [isMapReady, setIsMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -147,24 +149,18 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     return map;
   }, [galleries]);
 
-  // Count venues by category for map declutter filter tabs
+  // Filter-tab counts use the same gallery-level rules as the list tabs (This Week / Active / All),
+  // so both views show the same numbers even though co-located halls share one pin.
   const { openingsCount, activeCount, allCount } = useMemo(() => {
     let openings = 0;
     let active = 0;
-    venueMap.forEach((vg) => {
-      if (vg.some((g) => isThisWeekOpening(g.activeExhibition?.openingDate, maxOpeningScore))) {
-        openings++;
-      }
-      if (vg.some((g) => Boolean(g.activeExhibition || g.posterImage))) {
-        active++;
-      }
+    galleries.forEach((g) => {
+      if (isThisWeekOpening(g.activeExhibition?.openingDate, maxOpeningScore)) openings++;
+      const hasPoster = Boolean(g.posterImage || g.activeExhibition?.poster);
+      if (hasPoster && !(g.activeExhibition && isExhibitionExpired(g.activeExhibition))) active++;
     });
-    return {
-      openingsCount: openings,
-      activeCount: active,
-      allCount: venueMap.size
-    };
-  }, [venueMap, maxOpeningScore]);
+    return { openingsCount: openings, activeCount: active, allCount: galleries.length };
+  }, [galleries, maxOpeningScore]);
 
   // 1. Initialize Neshan Vector Map
   useEffect(() => {
@@ -282,7 +278,36 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           }
         } catch {}
 
+        // /en: show street and place names in their English/Latin form where the tiles carry one
+        // (OSM-based tiles usually have name:en for main streets and squares); otherwise keep the name.
+        const applyLatinLabels = () => {
+          if (!isEnRef.current) return;
+          try {
+            const layers = (map.getStyle && map.getStyle()?.layers) || [];
+            for (const layer of layers) {
+              if (layer.type !== 'symbol') continue;
+              const field = map.getLayoutProperty(layer.id, 'text-field');
+              if (!field || !JSON.stringify(field).includes('name')) continue;
+              if (JSON.stringify(field).includes('name:en')) continue;
+              // legacy token strings like "{name}" are not expressions; turn them into one
+              const tokenMatch = typeof field === 'string' ? field.match(/^\{([^}]+)\}$/) : null;
+              if (typeof field === 'string' && !tokenMatch) continue;
+              const original = tokenMatch ? ['get', tokenMatch[1]] : field;
+              map.setLayoutProperty(layer.id, 'text-field', [
+                'coalesce',
+                ['get', 'name:en'],
+                ['get', 'name_en'],
+                ['get', 'name:latin'],
+                ['get', 'name_int'],
+                original
+              ]);
+            }
+          } catch {}
+        };
+        map.on('styledata', applyLatinLabels);
+
         map.on('load', () => {
+          applyLatinLabels();
           setIsMapReady(true);
           triggerProgressiveResize(map);
           purgeNeshanWatermarks();
@@ -624,7 +649,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       let statusTooltip = isEn ? ' (Between Shows)' : ' (بین دو دوره نمایشگاه)';
       if (hasOpeningThisWeek) {
-        statusTooltip = isEn ? ' (Opening This Week)' : ' (🔥 افتتاحیه این هفته)';
+        statusTooltip = isLatestOpeningBatchThisWeek(maxOpeningScore)
+          ? (isEn ? ' (Opening This Week)' : ' (🔥 افتتاحیه این هفته)')
+          : (isEn ? ' (New Opening)' : ' (🔥 افتتاحیه تازه)');
       } else if (hasExhibition) {
         statusTooltip = isEn ? ' (Active Exhibition)' : ' (نمایشگاه فعال)';
       }
@@ -1032,7 +1059,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-[#F76B1C] ring-2 ring-[#F76B1C]/40 border border-white inline-block animate-pulse"></span>
-          <span className="font-bold text-[#F76B1C]">{isEn ? 'This Week' : 'افتتاحیه این هفته'}</span>
+          <span className="font-bold text-[#F76B1C]">
+            {isLatestOpeningBatchThisWeek(maxOpeningScore)
+              ? (isEn ? 'This Week' : 'افتتاحیه این هفته')
+              : (isEn ? 'Latest Openings' : 'آخرین افتتاحیه‌ها')}
+          </span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-[#3D5B99] border border-white inline-block"></span>

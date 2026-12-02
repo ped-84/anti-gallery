@@ -197,6 +197,29 @@ export function formatGregorianDateRange(fullRange?: string, openingDate?: strin
   return '';
 }
 
+/**
+ * International phone format for /en visitors: "02188803356" -> "+98 21 8880 3356",
+ * "09121234567" -> "+98 912 123 4567". Anything unrecognised is returned as Latin digits.
+ */
+export function formatPhoneEn(raw?: string | null): string {
+  const latin = toLatinDigits(raw || '').trim();
+  const digits = latin.replace(/\D/g, '');
+  let national = '';
+  if (digits.startsWith('0098')) national = digits.slice(4);
+  else if (digits.startsWith('98') && digits.length >= 12) national = digits.slice(2);
+  else if (digits.startsWith('0')) national = digits.slice(1);
+  else return latin;
+  if (/^21\d{8}$/.test(national)) return `+98 21 ${national.slice(2, 6)} ${national.slice(6)}`;
+  if (/^9\d{9}$/.test(national)) return `+98 ${national.slice(0, 3)} ${national.slice(3, 6)} ${national.slice(6)}`;
+  return latin;
+}
+
+/** International dialling form for tel: links ("+982188803356"), or the raw value if unknown. */
+export function phoneHrefE164(raw?: string | null): string {
+  const pretty = formatPhoneEn(raw);
+  return pretty.startsWith('+98') ? pretty.replace(/\s+/g, '') : toLatinDigits(raw || '').trim();
+}
+
 /** Readable English distance: "450 m", "1.3 km" */
 export function formatDistanceEn(km: number | null | undefined): string {
   if (km === null || km === undefined || !Number.isFinite(km)) return '';
@@ -319,92 +342,147 @@ export function getExhibitionStatusEn(
 }
 
 /**
+ * Common Persian words and name parts, spelled the way they are usually written in English.
+ * Persian script drops short vowels, so letter-by-letter output ("Mjidi", "Mntghh") is unreadable;
+ * these cover the frequent cases and the heuristic below handles the rest.
+ */
+const COMMON_WORDS_EN: Record<string, string> = {
+  به: 'be', و: '&', از: 'az', در: 'dar', با: 'ba', تا: 'ta', بی: 'bi', هر: 'har', این: 'in', آن: 'an',
+  انتخاب: 'Entekhab', منطقه: 'Mantagheh', منطقهی: 'Mantaghe-ye', آزاد: 'Azad', نمایشگاه: 'Exhibition',
+  گروهی: 'Group', انفرادی: 'Solo', آثار: 'Works', تهران: 'Tehran', خیابان: 'St.', کوچه: 'Alley',
+  میدان: 'Sq.', پلاک: 'No.', گالری: 'Gallery', نگارخانه: 'Gallery', هنر: 'Honar', هنری: 'Art',
+  محمد: 'Mohammad', علی: 'Ali', حسین: 'Hossein', حسن: 'Hassan', رضا: 'Reza', مهدی: 'Mehdi',
+  احمد: 'Ahmad', محمود: 'Mahmoud', مصطفی: 'Mostafa', مرتضی: 'Morteza', مجتبی: 'Mojtaba',
+  امین: 'Amin', امیر: 'Amir', سعید: 'Saeed', مجید: 'Majid', حمید: 'Hamid', فرزاد: 'Farzad',
+  فرهاد: 'Farhad', بهرام: 'Bahram', بهمن: 'Bahman', کاوه: 'Kaveh', بابک: 'Babak', سینا: 'Sina',
+  پویا: 'Pouya', نیما: 'Nima', آرش: 'Arash', افشین: 'Afshin', شهرام: 'Shahram', کامران: 'Kamran',
+  جواد: 'Javad', جعفر: 'Jafar', ابراهیم: 'Ebrahim', اسماعیل: 'Esmaeil', یوسف: 'Yousef',
+  سیامک: 'Siamak', سهراب: 'Sohrab', کیوان: 'Keyvan', پیمان: 'Peyman', شاهین: 'Shahin',
+  مریم: 'Maryam', زهرا: 'Zahra', فاطمه: 'Fatemeh', مرضیه: 'Marzieh', معصومه: 'Masoumeh',
+  سارا: 'Sara', سارہ: 'Sara', نسرین: 'Nasrin', شیرین: 'Shirin', لیلا: 'Leila', لیلی: 'Leili',
+  نازنین: 'Nazanin', الهام: 'Elham', الهه: 'Elaheh', مینا: 'Mina', نگار: 'Negar', نیلوفر: 'Niloufar',
+  سمیرا: 'Samira', سمانه: 'Samaneh', سحر: 'Sahar', ندا: 'Neda', آزاده: 'Azadeh', پریسا: 'Parisa',
+  پرستو: 'Parastoo', هانیه: 'Hanieh', حوریه: 'Hourieh', سوده: 'Soudeh', شکر: 'Shekar', فرشته: 'Fereshteh',
+  مهسا: 'Mahsa', مهتاب: 'Mahtab', مهناز: 'Mahnaz', ساناز: 'Sanaz', غزل: 'Ghazal', یاسمن: 'Yasaman',
+  طاهره: 'Tahereh', زینب: 'Zeinab', کیمیا: 'Kimia', آیدا: 'Aida', رویا: 'Roya', شیما: 'Shima',
+  باقری: 'Bagheri', رسولی: 'Rasouli', مجیدی: 'Majidi', بهرامی: 'Bahrami', فتاحی: 'Fattahi',
+  حسینی: 'Hosseini', محمدی: 'Mohammadi', احمدی: 'Ahmadi', رضایی: 'Rezaei', کریمی: 'Karimi',
+  موسوی: 'Mousavi', جعفری: 'Jafari', رحیمی: 'Rahimi', کاظمی: 'Kazemi', هاشمی: 'Hashemi',
+  صادقی: 'Sadeghi', قاسمی: 'Ghasemi', عباسی: 'Abbasi', نوری: 'Nouri', طاهری: 'Taheri',
+  سعدیپور: 'Sadipour', یارعلی: 'Yarali', تیرتاش: 'Tirtash', گرگانی: 'Gorgani', شعیب: 'Shoaib',
+  مطهری: 'Motahari', کریمخان: 'Karimkhan', ولیعصر: 'Valiasr', انقلاب: 'Enghelab', شریعتی: 'Shariati',
+  الهیه: 'Elahiyeh', نیاوران: 'Niavaran', حافظ: 'Hafez', سنایی: 'Sanai', سنائی: 'Sanai', میرداماد: 'Mirdamad',
+  ونک: 'Vanak', جردن: 'Jordan', پاسداران: 'Pasdaran', زعفرانیه: 'Zafaraniyeh', فجر: 'Fajr', جم: 'Jam',
+  ویلا: 'Villa', طالقانی: 'Taleghani', بهشتی: 'Beheshti', مفتح: 'Mofatteh', فاطمی: 'Fatemi', ظفر: 'Zafar',
+  زاده: 'zadeh', پور: 'pour', نژاد: 'nejad', سید: 'Seyed', سیده: 'Seyedeh'
+};
+
+const PERSIAN_VOWEL_OUT = /^(a|e|i|o|u|oo|ou)$/;
+
+function transliterateWord(word: string, charMap: Record<string, string>): string {
+  const plain = word.replace(/\u200c/g, '');
+  if (COMMON_WORDS_EN[word]) return COMMON_WORDS_EN[word];
+  if (COMMON_WORDS_EN[plain]) return COMMON_WORDS_EN[plain];
+
+  // Known suffixes on a known stem: «حسین‌زاده» -> Hosseinzadeh, «علی‌پور» -> Alipour
+  for (const suffix of ['زاده', 'پور', 'نژاد', 'ی']) {
+    if (plain.length > suffix.length + 1 && plain.endsWith(suffix)) {
+      const stem = plain.slice(0, -suffix.length);
+      if (COMMON_WORDS_EN[stem] && suffix !== 'ی') return COMMON_WORDS_EN[stem] + COMMON_WORDS_EN[suffix];
+    }
+  }
+
+  const units: string[] = [];
+  for (let i = 0; i < plain.length; i++) {
+    const ch = plain[i];
+    if (i === 0 && (ch === 'ا' || ch === 'آ')) { units.push('a'); continue; }
+    if (i === 0 && ch === 'ع') { units.push('a'); continue; }
+    const prev = plain[i - 1];
+    const next = plain[i + 1];
+    if (ch === 'و') {
+      if (i === 0 || prev === 'ا' || prev === 'آ' || next === 'ا') units.push('v');
+      else units.push(i < plain.length - 1 ? 'ou' : 'o');
+      continue;
+    }
+    if (ch === 'ی') {
+      units.push(i === 0 || ((prev === 'ا' || prev === 'و') && next) ? 'y' : 'i');
+      continue;
+    }
+    if (ch === 'ه' && i === plain.length - 1 && i > 0) {
+      units.push('اوی'.includes(prev) ? 'h' : 'eh');
+      continue;
+    }
+    units.push(charMap[ch] !== undefined ? charMap[ch] : ch);
+  }
+
+  // Short vowels are not written: insert one where consonants pile up.
+  const isVowel = (u: string) => PERSIAN_VOWEL_OUT.test(u) || u === 'eh';
+  let out = '';
+  let run = 0; // consonants since the last vowel
+  units.forEach((u, idx) => {
+    if (!u) return;
+    if (isVowel(u)) {
+      run = 0;
+      out += u;
+      return;
+    }
+    // word-initial cluster (C C...) or a third consonant in a row gets a short "a"
+    if ((idx === 1 && run === 1) || run >= 2) {
+      out += 'a';
+      run = 0;
+    }
+    out += u;
+    run += 1;
+  });
+  return out.charAt(0).toUpperCase() + out.slice(1);
+}
+
+/**
  * Clean Persian-to-Latin phonetic transliterator for fallback names, titles & streets.
  * Ensures zero Persian/Arabic characters ever leak into the /en UI.
  */
 export function transliteratePersianToLatin(input: string): string {
   if (!input) return '';
   let text = toLatinDigits(input)
-    .replace(/[\u200c\u200f\u200e\u202a-\u202e\u064b-\u065f\u0670]/g, (ch) => (ch === '\u200c' ? '-' : ''))
+    .replace(/[\u200f\u200e\u202a-\u202e\u064b-\u065f\u0670]/g, '')
     .replace(/[ي]/g, 'ی')
     .replace(/[ك]/g, 'ک')
-    .replace(/[ة]/g, 'ه');
+    .replace(/[ة]/g, 'ه')
+    .replace(/[أإ]/g, 'ا');
 
-  // If no Persian/Arabic characters, return cleaned text
   if (!/[\u0600-\u06FF]/.test(text)) return text.replace(/\s+/g, ' ').trim();
 
   const charMap: Record<string, string> = {
-    ا: 'a',
-    آ: 'a',
-    أ: 'a',
-    إ: 'e',
-    ب: 'b',
-    پ: 'p',
-    ت: 't',
-    ث: 's',
-    ج: 'j',
-    چ: 'ch',
-    ح: 'h',
-    خ: 'kh',
-    د: 'd',
-    ذ: 'z',
-    ر: 'r',
-    ز: 'z',
-    ژ: 'zh',
-    س: 's',
-    ش: 'sh',
-    ص: 's',
-    ض: 'z',
-    ط: 't',
-    ظ: 'z',
-    ع: 'a',
-    غ: 'gh',
-    ف: 'f',
-    ق: 'gh',
-    ک: 'k',
-    گ: 'g',
-    ل: 'l',
-    م: 'm',
-    ن: 'n',
-    و: 'o',
-    ه: 'h',
-    ی: 'i',
-    ئ: 'y',
-    ء: '',
-    '،': ',',
-    '؛': ';',
-    '؟': '?',
-    '«': '"',
-    '»': '"'
+    ا: 'a', آ: 'a', ب: 'b', پ: 'p', ت: 't', ث: 's', ج: 'j', چ: 'ch', ح: 'h', خ: 'kh', د: 'd',
+    ذ: 'z', ر: 'r', ز: 'z', ژ: 'zh', س: 's', ش: 'sh', ص: 's', ض: 'z', ط: 't', ظ: 'z', ع: "'",
+    غ: 'gh', ف: 'f', ق: 'gh', ک: 'k', گ: 'g', ل: 'l', م: 'm', ن: 'n', ه: 'h', ئ: 'y', ء: '',
+    '،': ',', '؛': ';', '؟': '?', '«': '"', '»': '"'
   };
 
-  const words = text.split(/\s+/);
-  const out = words.map((word) => {
+  text = text.replace(/[،؛؟«»]/g, (p) => ` ${p} `);
+  const out = text.split(/\s+/).map((word) => {
+    if (charMap[word] !== undefined && word.length === 1 && /[،؛؟«»]/.test(word)) return charMap[word];
     if (!/[\u0600-\u06FF]/.test(word)) return word;
-    let res = '';
-    for (let i = 0; i < word.length; i++) {
-      const ch = word[i];
-      if (i === 0 && (ch === 'ا' || ch === 'آ')) {
-        res += 'A';
-        continue;
-      }
-      if (i === 0 && ch === 'و') {
-        res += word.length === 1 ? '&' : 'V';
-        continue;
-      }
-      if (ch === 'و' && i > 0 && i < word.length - 1) {
-        res += 'oo';
-        continue;
-      }
-      res += charMap[ch] !== undefined ? charMap[ch] : ch;
-    }
-    if (res.length > 0 && /^[a-z]/.test(res)) {
-      res = res[0].toUpperCase() + res.slice(1);
-    }
-    return res;
+    // keep surrounding punctuation, transliterate the letters
+    const m = word.match(/^([^\u0600-\u06FF]*)([\s\S]*?)([^\u0600-\u06FF\u200c]*)$/);
+    const [pre, core, post] = m ? [m[1], m[2], m[3]] : ['', word, ''];
+    const parts = core.split('\u200c').filter(Boolean);
+    const joinedKey = parts.join('');
+    const res = COMMON_WORDS_EN[joinedKey] || COMMON_WORDS_EN[core]
+      ? COMMON_WORDS_EN[joinedKey] || COMMON_WORDS_EN[core]
+      : parts.map((p, i) => {
+          const t = transliterateWord(p, charMap);
+          return i === 0 ? t : t.toLowerCase();
+        }).join('');
+    return pre + res.replace(/'+$/, '') + post.replace(/[،]/g, ',');
   });
 
-  return out.join(' ').replace(/\s+/g, ' ').trim();
+  return out
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([,;?])/g, '$1')
+    .replace(/" (.*?) "/g, '"$1"')
+    .trim();
 }
 
 export function getGalleryDisplayNameEn(gallery?: {
@@ -499,6 +577,24 @@ export function formatGalleryAddressEn(gallery?: {
   return transliteratePersianToLatin(raw);
 }
 
+// Spelling fixes for English titles that arrive misspelled from the sources.
+const TITLE_EN_TYPOS: Array<[RegExp, string]> = [
+  [/\bAssosiation\b/g, 'Association'],
+  [/\bExhibtion\b/g, 'Exhibition'],
+  [/\bNo\.(\d)/g, 'No. $1']
+];
+const fixTitleEn = (t: string): string => TITLE_EN_TYPOS.reduce((acc, [re, rep]) => acc.replace(re, rep), t.trim());
+
+let titleByNormKey: Map<string, string> | null = null;
+const lookupTitleEn = (raw: string): string | undefined => {
+  if (!titleByNormKey) {
+    titleByNormKey = new Map(
+      Object.entries(EXHIBITION_TITLE_EN_BY_FA).map(([k, v]) => [normalizeTitleKey(k), v])
+    );
+  }
+  return titleByNormKey.get(normalizeTitleKey(raw));
+};
+
 function normalizeTitleKey(title: string): string {
   return toLatinDigits(title)
     .replace(/[\u064b-\u065f\u0670\u200c\u200f]/g, '')
@@ -517,7 +613,7 @@ export function getExhibitionTitleEn(exhibition?: {
 } | null): string {
   if (!exhibition) return '';
   if (exhibition.titleEn && !/[\u0600-\u06FF]/.test(exhibition.titleEn)) {
-    return exhibition.titleEn.trim();
+    return fixTitleEn(exhibition.titleEn);
   }
   if (exhibition.eventId !== undefined && EXHIBITION_TITLE_EN_BY_ID[exhibition.eventId] !== undefined) {
     return EXHIBITION_TITLE_EN_BY_ID[exhibition.eventId];
@@ -526,9 +622,8 @@ export function getExhibitionTitleEn(exhibition?: {
   if (!raw) return 'Current Exhibition';
   if (!/[\u0600-\u06FF]/.test(raw)) return raw;
 
-  const key = normalizeTitleKey(raw);
-  if (EXHIBITION_TITLE_EN_BY_FA[key]) return EXHIBITION_TITLE_EN_BY_FA[key];
-  if (EXHIBITION_TITLE_EN_BY_FA[raw]) return EXHIBITION_TITLE_EN_BY_FA[raw];
+  const known = lookupTitleEn(raw);
+  if (known) return known;
 
   if (raw.startsWith('نمایشگاه آثار')) {
     const rest = raw.replace(/^نمایشگاه آثار\s*/, '').trim();
@@ -555,7 +650,7 @@ function formatSingleArtistPartEn(part: string): string {
   return transliteratePersianToLatin(part);
 }
 
-export function formatArtistNameEn(artist?: string | null, artistEn?: string | null): string {
+function formatArtistNameEnRaw(artist?: string | null, artistEn?: string | null): string {
   const cleanedFa = (artist || '').trim().replace(/[/\\]+$/, '').trim();
   const isCurated = cleanedFa.startsWith('گردآوری:');
   const bodyFa = isCurated ? cleanedFa.replace(/^گردآوری:\s*/, '').trim() : cleanedFa;
@@ -593,7 +688,8 @@ export function formatArtistNameEn(artist?: string | null, artistEn?: string | n
       .join(', ');
   }
 
-  if (cleanedFa === 'نمایشگاه انفرادی') return 'Solo Exhibition';
+  // Sources put «نمایشگاه انفرادی» in the artist field when the artist is unknown; it is not a name.
+  if (cleanedFa === 'نمایشگاه انفرادی') return '';
   if (cleanedFa === 'نمایشگاه گروهی') return 'Group Exhibition';
   if (cleanedFa.startsWith('نمایشگاه گروهی نقاشی')) return 'Group Painting Exhibition';
   if (cleanedFa.startsWith('نمایشگاه گروهی عکس')) return 'Group Photography Exhibition';
@@ -603,6 +699,24 @@ export function formatArtistNameEn(artist?: string | null, artistEn?: string | n
   const translated = faParts.map(formatSingleArtistPartEn).filter(Boolean);
   const joined = translated.join(', ');
   return isCurated ? `Curated by ${joined}` : joined;
+}
+
+/** English artist list, with blank slots filled and repeated names removed. */
+export function formatArtistNameEn(artist?: string | null, artistEn?: string | null): string {
+  const raw = formatArtistNameEnRaw(artist, artistEn);
+  const prefix = raw.startsWith('Curated by ') ? 'Curated by ' : '';
+  const seen = new Set<string>();
+  const names = raw
+    .slice(prefix.length)
+    .split(/\s*,\s*/)
+    .map((n) => n.replace(/\s+/g, ' ').trim())
+    .filter((n) => {
+      const k = n.toLowerCase();
+      if (!n || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  return prefix + names.join(', ');
 }
 
 export function getExhibitionMediumEn(

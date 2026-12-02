@@ -108,6 +108,7 @@ export const GALLERY_NAME_EN_BY_ID: Record<number, string> = {
   35: 'Shirin Gallery II',
   625: 'Naghsh-e Negar Gallery',
   871: 'Didar-Bazar Gallery',
+  1031: 'Emkan Gallery',
   1032: 'Dot Art Gallery',
   1033: 'Artchive',
   1034: 'Iris Contemporary Space'
@@ -215,9 +216,10 @@ export const GALLERY_ADDRESS_EN_BY_ID: Record<number, string> = {
   35: 'No. 5, 13th Alley, Sanai St., Karimkhan Zand Ave., Tehran',
   625: 'No. 10, Sepidar St., North Shahrdari Blvd., Gheysar Aminpour Crossroads, Saadat Abad, Tehran',
   871: 'No. 10, Mobini Alley, before Taleghani, South Mofatteh St., Haft-e Tir Sq., Tehran',
-  1032: 'Tehran, Iran',
-  1033: 'Tehran, Iran',
-  1034: 'Tehran, Iran'
+  1031: '1st Floor, No. 51, Ghaffari St., Fajr (Jam) St., Motahari Ave., Tehran',
+  1032: 'No. 409, corner of Bamshad Alley, Hafez St., Tehran',
+  1033: 'No. 1788, Shariati St., Tehran',
+  1034: 'No. 2, Khedri Alley, Sanai St., Tehran'
 };
 
 export const EXHIBITION_TITLE_EN_BY_ID: Record<number | string, string> = {
@@ -342,17 +344,32 @@ export const EXHIBITION_TITLE_EN_BY_FA: Record<string, string> = {
   'بازمانده': 'Survivor',
   'نمایش سالانه نقاشی و مجسمه': 'Annual Painting & Sculpture Exhibition',
   'جستجوی شماره ۱: تداعی': 'Search No. 1: Association',
-  'از نگاه من': 'From My Perspective'
+  'از نگاه من': 'From My Perspective',
+  'منطقه‌ی آزاد': 'Free Zone',
+  'منطقه آزاد': 'Free Zone',
+  'به انتخابِ افشین سعدی‌پور': 'Selected by Afshin Sadipour',
+  'به انتخاب افشین سعدی‌پور': 'Selected by Afshin Sadipour',
+  'چاق و زیبا': 'Fat and Beautiful'
 };
 
 export const ARTIST_NAME_EN_MAP: Record<string, string> = {
+  'شعیب گرگانی': 'Shoaib Gorgani',
+  'امین فتاحی': 'Amin Fattahi',
+  'سوده باقری تیرتاش': 'Soudeh Bagheri Tirtash',
+  'فرزاد مجیدی': 'Farzad Majidi',
+  'مرتضی باقری': 'Morteza Bagheri',
+  'حوریه رسولی': 'Hourieh Rasouli',
+  'شکر بهرامی': 'Shekar Bahrami',
+  'مرضیه یارعلی': 'Marzieh Yarali',
+  'صفا کسایی': 'Safa Kasaei',
+  'افشین سعدی‌پور': 'Afshin Sadipour',
   'منصور قندریز': 'Mansour Ghandriz',
   'سهراب سپهری': 'Sohrab Sepehri',
   'ابوالقاسم سعیدی': 'Abolghasem Saidi',
   'پریناز گودرزیان': 'Parinaz Goodarzian',
   'آوین فرهادی': 'Avin Farhadi',
   'فاتک موسوی': 'Fatek Mousavi',
-  'کیومرث کیاست': 'Kiumars Kiast',
+  'کیومرث کیاست': 'Kiomars Kiasat',
   'فرشید داوودی': 'Farshid Davoodi',
   'زهرا نوری‌زنوز': 'Zahra Nouri-Zonouz',
   'سیدرضا حسینی': 'Seyed Reza Hosseini',
@@ -579,7 +596,8 @@ export const MEDIUM_FA_TO_EN: Record<string, string> = {
   'کاریکاتور و مجسمه': 'Caricature & Sculpture',
   'نقاشی و چاپ دستی': 'Painting & Printmaking',
   'نقاشی و طراحی': 'Painting & Drawing',
-  'هنرهای تجسمی': 'Visual Arts'
+  'هنرهای تجسمی': 'Visual Arts',
+  'نقاشی و مجسمه': 'Painting & Sculpture'
 };
 
 export const ROAD_ROUTE_LABEL_EN_MAP: Record<string, string> = {

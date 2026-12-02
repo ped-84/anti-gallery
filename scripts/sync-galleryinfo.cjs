@@ -311,6 +311,16 @@ function getCityAndNeighborhood(address, name, lat = 35.715) {
   const city = 'Tehran';
   const cityFa = 'تهران';
 
+  // West Tehran (checked first: «بلوار شهرداری شمالی» etc. must not fall through to the north zone)
+  if (
+    t.includes('پونک') || t.includes('سعادت‌آباد') || t.includes('سعادت آباد') || t.includes('سعادت اباد') ||
+    t.includes('سعادتآباد') || t.includes('قیصر امین') || t.includes('شهرک غرب') ||
+    t.includes('جلال آل احمد') || t.includes('جهان‌آرا') || t.includes('مرزداران') || t.includes('صادقیه') ||
+    t.includes('ستارخان') || t.includes('اکباتان')
+  ) {
+    return { city, cityFa, neighborhood: 'West Tehran', neighborhoodFa: 'غرب تهران' };
+  }
+
   // Niavaran & North Tehran
   if (
     t.includes('نیاوران') || t.includes('فرمانیه') || t.includes('اندرزگو') || t.includes('پاسداران') ||
@@ -362,14 +372,6 @@ function getCityAndNeighborhood(address, name, lat = 35.715) {
     return { city, cityFa, neighborhood: 'Downtown, Enghelab & Amirabad', neighborhoodFa: 'مرکز، انقلاب و امیرآباد' };
   }
 
-  // West Tehran
-  if (
-    t.includes('پونک') || t.includes('سعادت‌آباد') || t.includes('سعادت آباد') || t.includes('شهرک غرب') ||
-    t.includes('جلال آل احمد') || t.includes('جهان‌آرا') || t.includes('مرزداران') || t.includes('صادقیه') ||
-    t.includes('ستارخان') || t.includes('اکباتان')
-  ) {
-    return { city, cityFa, neighborhood: 'West Tehran', neighborhoodFa: 'غرب تهران' };
-  }
 
   // Karimkhan & Center
   if (

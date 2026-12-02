@@ -7,7 +7,8 @@ import {
   formatGalleryAddress,
   formatArtistName,
   getExhibitionStatus,
-  formatHoursFa
+  formatHoursFa,
+  isLatestOpeningBatchThisWeek
 } from '../utils/persianUtils';
 import {
   getGalleryDisplayNameEn,
@@ -309,7 +310,9 @@ export const GalleryCard: React.FC<GalleryCardProps> = ({
                 <span className="truncate">{status.statusBadge}</span>
                 {status.badgeType === 'opening' && isOpeningThisWeek && (
                   <span className="bg-[#F76B1C] text-white px-1.5 py-px rounded-md text-2xs font-extrabold shrink-0">
-                    {isEn ? 'This Week' : 'این هفته'}
+                    {isLatestOpeningBatchThisWeek(maxOpeningScore)
+                      ? (isEn ? 'This Week' : 'این هفته')
+                      : (isEn ? 'New' : 'تازه')}
                   </span>
                 )}
                 {status.badgeType === 'closing-today' && (

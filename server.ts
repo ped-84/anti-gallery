@@ -517,7 +517,7 @@ app.get('/health', (req, res) => {
   res.json({
     status: 'ok',
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.184',
+    version: 'بتا V 1.185',
     serverRole: SERVER_ROLE, // 'primary' | 'mirror'
     adminEnabled: isAdminAllowed(),
     adminConfigured: ADMIN_CREDENTIALS_OK,
@@ -536,7 +536,7 @@ app.get('/health', (req, res) => {
 app.get('/api/config', (req, res) => {
   res.json({
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.184',
+    version: 'بتا V 1.185',
     serverRole: SERVER_ROLE,
     adminEnabled: isAdminAllowed(),
     isStandalone: isStandaloneMode(),
@@ -942,6 +942,7 @@ async function prewarmTopImages() {
 function localizeHtmlForEn(html: string): string {
   return html
     .replace('<html lang="fa" dir="rtl">', '<html lang="en" dir="ltr">')
+    .replace('<link rel="canonical" href="https://artgasht.com/" />', '<link rel="canonical" href="https://artgasht.com/en" />')
     .replace(
       '<title>آرت‌گشت | مسیریاب هوشمند گالری‌های هنری</title>',
       '<title>Art Gasht | Smart Art Gallery Route Planner</title>'
@@ -1042,12 +1043,15 @@ async function startServer() {
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
       const indexFile = path.join(distPath, 'index.html');
-      if (req.path === '/en' || req.path.startsWith('/en/')) {
-        const html = fs.readFileSync(indexFile, 'utf-8');
-        res.type('html').send(localizeHtmlForEn(html));
-        return;
-      }
-      res.sendFile(indexFile);
+      let html = fs.readFileSync(indexFile, 'utf-8');
+      if (req.path === '/en' || req.path.startsWith('/en/')) html = localizeHtmlForEn(html);
+      // One canonical URL per page (/, /en, /privacy, /en/privacy), so search engines keep FA and EN apart
+      const cleanPath = req.path.replace(/\/+$/, '') || '/';
+      html = html.replace(
+        /<link rel="canonical" href="[^"]*" \/>/,
+        `<link rel="canonical" href="https://artgasht.com${cleanPath === '/' ? '/' : cleanPath}" />`
+      );
+      res.type('html').send(html);
     };
 
     // Explicit handler for Google Play Trusted Web Activity (TWA) Digital Asset Links

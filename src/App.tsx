@@ -9,6 +9,7 @@ import {
   getShortCuratedTourTitle
 } from './data/curatedTours';
 import { optimizeGalleryRoute, calculateFixedRoute } from './utils/routeOptimizer';
+import { dedupeGalleries } from './utils/dedupeGalleries';
 import { useLocale } from './i18n/LocaleContext';
 import {
   toPersianDigits,
@@ -17,7 +18,8 @@ import {
   getGalleryDisplayName,
   parsePersianDateToScore,
   isThisWeekOpening,
-  isExhibitionExpired
+  isExhibitionExpired,
+  isLatestOpeningBatchThisWeek
 } from './utils/persianUtils';
 import {
   getGalleryDisplayNameEn,
@@ -187,7 +189,7 @@ export default function App() {
 
   // Filter for Tehran-only display per user instructions (non-Tehran preserved in DB for future expansion)
   const galleries = useMemo<Gallery[]>(() => {
-    const tehranList = allGalleries.filter((g) => {
+    const tehranList = dedupeGalleries(allGalleries).filter((g) => {
       const city = (g.city || '').toLowerCase();
       const cityFa = g.cityFa || '';
       const isTehran = city === 'tehran' || cityFa === 'تهران';
@@ -437,6 +439,8 @@ export default function App() {
       .filter((s) => s > 0);
     return scores.length > 0 ? Math.max(...scores) : 0;
   }, [galleries]);
+
+  const openingsAreThisWeek = useMemo(() => isLatestOpeningBatchThisWeek(maxOpeningScore), [maxOpeningScore]);
 
   const totalThisWeek = useMemo(() => {
     return galleries.filter((g) => isThisWeekOpening(g.activeExhibition?.openingDate, maxOpeningScore)).length;
@@ -1572,11 +1576,11 @@ export default function App() {
                   >
                     <Flame className={`w-4 h-4 shrink-0 hidden sm:block ${galleryFilterTab === 'this-week' ? 'text-[#F76B1C]' : 'text-amber-500'}`} />
                     {isEn ? (
-                      <span>This Week</span>
+                      <span>{openingsAreThisWeek ? 'This Week' : 'Latest Openings'}</span>
                     ) : (
                       <>
-                        <span className="hidden sm:inline">افتتاحیه‌های این هفته</span>
-                        <span className="sm:hidden">این هفته</span>
+                        <span className="hidden sm:inline">{openingsAreThisWeek ? 'افتتاحیه‌های این هفته' : 'آخرین افتتاحیه‌ها'}</span>
+                        <span className="sm:hidden">{openingsAreThisWeek ? 'این هفته' : 'تازه‌ها'}</span>
                       </>
                     )}
                     <span className="text-xs sm:text-sm font-bold font-sans opacity-80">
