@@ -1,3 +1,4 @@
+import mediumRules from '../data/mediumRules.json';
 /**
  * Persian number and string conversion utilities
  */
@@ -673,6 +674,62 @@ export const EVENT_MEDIUM_MAP: Record<number | string, string> = {
  * Detects the exhibition art medium or subject (نقاشی، عکاسی، مجسمه‌سازی، خوشنویسی، و غیره)
  * Accurately disambiguates media instead of defaulting to generic 'هنرهای تجسمی'
  */
+const MEDIUM_RULES = (mediumRules as { rules: { medium: string; patterns: string[] }[] }).rules.map((r) => ({
+  medium: r.medium,
+  res: r.patterns.map((p) => new RegExp(p, 'i'))
+}));
+const MEDIUM_COMBOS = (mediumRules as { combos: { media: string[]; label: string }[] }).combos;
+export const MEDIUM_UNKNOWN: string = (mediumRules as { unknown: string }).unknown;
+
+function normalizeMediumText(s?: string): string {
+  return ` ${(s || '')
+    .replace(/[ي]/g, 'ی')
+    .replace(/[ك]/g, 'ک')
+    .replace(/[\u200c\u200f\u200e]/g, ' ')
+    .replace(/[\u064b-\u065f\u0670]/g, '')
+    .replace(/\s+/g, ' ')
+    .toLowerCase()} `;
+}
+
+function mediaInText(text?: string): string[] {
+  let t = normalizeMediumText(text);
+  const found: string[] = [];
+  for (const rule of MEDIUM_RULES) {
+    if (rule.res.some((re) => re.test(t))) {
+      found.push(rule.medium);
+      if (rule.medium === 'نقاشی‌خط') t = t.replace(/نقاشی ?خط/g, ' ');
+    }
+  }
+  return found;
+}
+
+/** Same decision as scripts/medium-classifier.cjs (kept in sync by scripts/smoke-test.mjs). */
+export function classifyMediumFromText(title?: string, artist?: string, type?: string, titleEn?: string): string | null {
+  const score = new Map<string, number>();
+  const add = (text: string | undefined, w: number) => {
+    for (const m of mediaInText(text)) score.set(m, (score.get(m) || 0) + w);
+  };
+  add(title, 3);
+  add(titleEn, 3);
+  add(type, 2);
+  // artist line only when it describes the show («نمایشگاه گروهی نقاشی»); names hit by accident (فرشید → فرش)
+  if (/نمایشگاه|گروهی|آثار|exhibition/i.test(artist || '')) add(artist, 2);
+  const ranked = [...score.entries()].filter(([, v]) => v >= 2).sort((a, b) => b[1] - a[1]);
+  if (!ranked.length) return null;
+  if (ranked.length === 1) return ranked[0][0];
+  const [first, second] = ranked;
+  const combo = MEDIUM_COMBOS.find((c) => c.media.includes(first[0]) && c.media.includes(second[0]));
+  if (second[1] >= first[1] * 0.6) return combo ? combo.label : null;
+  return first[0];
+}
+
+/**
+ * Exhibition medium, best evidence first:
+ * 1. what the data says (admin choice, or the server classifier: title/type, the show's own page, poster vision)
+ * 2. verified per-event entries in EVENT_MEDIUM_MAP
+ * 3. keywords in title / type / artist line
+ * 4. «نامشخص» — never a guessed default
+ */
 export function getExhibitionMedium(
   title?: string,
   artist?: string,
@@ -680,62 +737,14 @@ export function getExhibitionMedium(
   eventId?: number | string,
   customMedium?: string
 ): string {
-  if (customMedium && customMedium.trim() && customMedium !== 'هنرهای تجسمی') {
-    return customMedium.trim();
-  }
+  const custom = (customMedium || '').trim();
+  if (custom && custom !== 'هنرهای تجسمی' && custom !== MEDIUM_UNKNOWN) return custom;
 
   if (eventId && EVENT_MEDIUM_MAP[eventId]) {
     return EVENT_MEDIUM_MAP[eventId];
   }
 
-  const combined = `${title || ''} ${artist || ''} ${type || ''}`.toLowerCase();
-
-  if (combined.includes('نقاش') && (combined.includes('مجسم') || combined.includes('حجم'))) {
-    return 'نقاشی و مجسمه';
-  }
-  if (combined.includes('نقاش') || combined.includes('رنگ روغن') || combined.includes('آبرنگ') || combined.includes('اکریلیک') || combined.includes('روی بوم') || combined.includes('روی پارچه')) {
-    return 'نقاشی';
-  }
-  if (combined.includes('عکس') || combined.includes('عکاس') || combined.includes('فوتوگراف') || combined.includes('photo') || combined.includes('فتوآرت') || combined.includes('فتومونتاژ') || combined.includes('بهمن جلالی') || combined.includes('علیرضا فانی') || combined.includes('تهمینه منزوی') || combined.includes('البرز کاظمی')) {
-    return 'عکاسی';
-  }
-  if (combined.includes('مجسم') || combined.includes('تندیس') || combined.includes('پاپیه‌ماشه')) {
-    return 'مجسمه‌سازی و حجم';
-  }
-  if (combined.includes('سرامیک') || combined.includes('سفال')) {
-    return 'سرامیک و حجم';
-  }
-  if (combined.includes('نقاشی‌خط') || combined.includes('نقاشی خط')) {
-    return 'نقاشی‌خط';
-  }
-  if (combined.includes('خوشنویس') || combined.includes('خطاط') || combined.includes('کالیگراف') || combined.includes('مرقع') || combined.includes('خط ')) {
-    return 'خوشنویسی و خط';
-  }
-  if (combined.includes('طراح') || combined.includes('فیگور') || combined.includes('اسکیس')) {
-    return 'طراحی و فیگور';
-  }
-  if (combined.includes('چاپ') || combined.includes('سیلک') || combined.includes('لیتوگراف')) {
-    return 'چاپ دستی';
-  }
-  if (combined.includes('چیدمان') || combined.includes('اینستالیشن') || combined.includes('کانسپچوال')) {
-    return 'چیدمان (اینستالیشن)';
-  }
-  if (combined.includes('ویدیو') || combined.includes('ویدئو') || combined.includes('چندرسان') || combined.includes('نیومدیا') || combined.includes('جایزه هنر معاصر')) {
-    return 'هنر معاصر و چندرسانه‌ای';
-  }
-  if (combined.includes('گنجینه') || combined.includes('موزه هنر')) {
-    return 'گنجینه و اسناد هنر';
-  }
-  if (combined.includes('گره') || combined.includes('فرش') || combined.includes('الیاف') || combined.includes('بافت') || combined.includes('منسوج')) {
-    return 'هنر الیاف و بافت';
-  }
-  if (combined.includes('زیور') || combined.includes('جواهر')) {
-    return 'زیورآلات و مجسمه پوشیدنی';
-  }
-  
-  // No signal in the data: say so honestly instead of guessing «نقاشی» (rule: never show made-up data).
-  // The admin panel can still set the exact medium per exhibition.
-  return 'هنرهای تجسمی';
+  return classifyMediumFromText(title, artist, type) || MEDIUM_UNKNOWN;
 }
 
 /**

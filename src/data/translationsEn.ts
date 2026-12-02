@@ -597,7 +597,11 @@ export const MEDIUM_FA_TO_EN: Record<string, string> = {
   'نقاشی و چاپ دستی': 'Painting & Printmaking',
   'نقاشی و طراحی': 'Painting & Drawing',
   'هنرهای تجسمی': 'Visual Arts',
-  'نقاشی و مجسمه': 'Painting & Sculpture'
+  'نقاشی و مجسمه': 'Painting & Sculpture',
+  'تصویرسازی': 'Illustration',
+  'کاریکاتور و کارتون': 'Cartoon & Caricature',
+  'کلاژ': 'Collage',
+  'نامشخص': 'Unspecified'
 };
 
 export const ROAD_ROUTE_LABEL_EN_MAP: Record<string, string> = {

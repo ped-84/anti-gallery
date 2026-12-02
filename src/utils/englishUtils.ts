@@ -731,7 +731,7 @@ export function getExhibitionMediumEn(
     return customMediumEn.trim();
   }
   const faMed = getExhibitionMedium(title, artist, type, eventId, customMedium);
-  return MEDIUM_FA_TO_EN[faMed] || 'Visual Arts';
+  return MEDIUM_FA_TO_EN[faMed] || transliteratePersianToLatin(faMed);
 }
 
 export function getRoadRouteLabelEn(label: string): string {
