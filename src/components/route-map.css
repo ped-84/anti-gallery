@@ -41,8 +41,8 @@
 
 .ag-overlay-root[dir="ltr"] .ag-card__show,
 .ag-overlay-root[dir="ltr"] .ag-card__show * {
-  font-family: 'Philosopher', 'Ubuntu', 'Shabnam FD', system-ui, -apple-system, sans-serif !important;
-  font-weight: 700 !important;
+  font-family: var(--en-title-font, 'Philosopher'), 'Ubuntu', 'Shabnam FD', system-ui, -apple-system, sans-serif !important;
+  font-weight: var(--en-title-weight, 700) !important;
 }
 
 .ag-overlay-root[dir="ltr"] .ag-card__show {
