@@ -2,6 +2,7 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { LocaleProvider } from './i18n/LocaleContext.tsx';
+import { initFontLab } from './utils/fontLab.ts';
 import './index.css';
 
 // Register PWA Service Worker with no-cache check & auto-refresh on new version
@@ -41,6 +42,7 @@ createRoot(document.getElementById('root')!).render(
 
 if (typeof window !== 'undefined') {
   (window as any).__artgasht_mounted = true;
+  initFontLab();
 
   // Gracefully transition & remove initial splash screen once app renders
   const splash = document.getElementById('splash-loader');

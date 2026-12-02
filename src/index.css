@@ -472,12 +472,18 @@ html[dir="ltr"] .font-mono {
 
 html[dir="ltr"] .font-exhibit,
 html[dir="ltr"] .font-exhibit * {
-  font-family: 'Philosopher', 'Ubuntu', 'Shabnam FD', system-ui, -apple-system, sans-serif !important;
-  font-weight: 700 !important;
+  font-family: var(--en-title-font, 'Philosopher'), 'Ubuntu', 'Shabnam FD', system-ui, -apple-system, sans-serif !important;
+  font-weight: var(--en-title-weight, 700) !important;
   line-height: 1.35;
   padding-block: 0.04em;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--en-title-ls, -0.01em);
 }
+
+/* Font lab (?fontlab on /en): temporary candidates for English exhibition titles */
+@font-face { font-family: 'LabSyne'; src: url('/fonts/lab/Syne-800.woff2') format('woff2'); font-weight: 800; font-display: swap; }
+@font-face { font-family: 'LabBricolage'; src: url('/fonts/lab/Bricolage-800.woff2') format('woff2'); font-weight: 800; font-display: swap; }
+@font-face { font-family: 'LabGloock'; src: url('/fonts/lab/Gloock-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'LabKaushan'; src: url('/fonts/lab/Kaushan-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 
 .clay-card {
   border-radius: 1.5rem;
