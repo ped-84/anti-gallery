@@ -185,7 +185,7 @@ async function askAnthropic(image, ex, apiKey) {
     },
     body
   });
-  if (res.status !== 200) return { ok: false, error: `anthropic ${res.status}` };
+  if (res.status !== 200) return { ok: false, error: `anthropic ${res.status} ${String(res.json?.error?.message || '').slice(0, 120)}`.trim() };
   const text = (res.json?.content || []).map((c) => c.text || '').join(' ');
   return { ok: true, medium: cleanVisionAnswer(text) };
 }
@@ -200,7 +200,7 @@ async function askGemini(image, ex, apiKey) {
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
     { headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }, body }
   );
-  if (res.status !== 200) return { ok: false, error: `gemini ${res.status}` };
+  if (res.status !== 200) return { ok: false, error: `gemini ${res.status} ${String(res.json?.error?.message || '').slice(0, 120)}`.trim() };
   const text = res.json?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join(' ');
   return { ok: true, medium: cleanVisionAnswer(text) };
 }
@@ -216,7 +216,9 @@ function visionProvider() {
   if (!providers.length) return null;
   const failing = new Set();
   const used = new Set();
+  const failures = [];
   return {
+    failures,
     get name() {
       return [...used].join('+') || providers.map((p) => p.name).join('>');
     },
@@ -231,7 +233,8 @@ function visionProvider() {
         }
         lastError = ans.error;
         // 4xx other than rate limits = bad key/model: stop using this provider this run
-        if (!/ 429$/.test(ans.error)) failing.add(p.name);
+        failures.push(ans.error);
+        if (!/ 429/.test(ans.error)) failing.add(p.name);
       }
       return { ok: false, error: lastError };
     }
@@ -287,7 +290,7 @@ async function classifyMediums(exhibitions, galleries, deps = {}) {
   const cache = deps.cache || {};
   const nextCache = {};
   const provider = visionProvider();
-  const stats = { admin: 0, text: 0, statement: 0, vision: 0, unknown: 0, visionCalls: 0, visionErrors: 0, statementsFetched: 0 };
+  const stats = { admin: 0, text: 0, statement: 0, vision: 0, unknown: 0, visionCalls: 0, visionErrors: 0, visionUnknown: 0, posterMissing: 0, statementsFetched: 0 };
 
   // Same exhibition can appear as several objects (allExhibitions, gallery.exhibitions, activeExhibition)
   const all = [];
@@ -360,6 +363,7 @@ async function classifyMediums(exhibitions, galleries, deps = {}) {
         stats.visionCalls++;
         try {
           const image = await deps.loadPoster(poster);
+          if (!image) stats.posterMissing++;
           if (image) {
             const ans = await provider.ask(image, ex);
             if (ans.ok) {
@@ -368,6 +372,8 @@ async function classifyMediums(exhibitions, galleries, deps = {}) {
               if (ans.medium) {
                 medium = ans.medium;
                 source = 'vision';
+              } else {
+                stats.visionUnknown++;
               }
             } else {
               stats.visionErrors++;
@@ -394,9 +400,10 @@ async function classifyMediums(exhibitions, galleries, deps = {}) {
     }
   }
 
+  if (provider && provider.failures.length) log.warn(`[Medium] Vision provider failures: ${[...new Set(provider.failures)].join(' | ')}`);
   log.log(
     `[Medium] admin ${stats.admin} · text ${stats.text} · statement ${stats.statement} · vision ${stats.vision} · unknown ${stats.unknown}` +
-      ` (statements fetched ${stats.statementsFetched}, vision ${provider ? `${provider.name}: ${stats.visionCalls} calls, ${stats.visionErrors} errors` : 'off: no API key'})`
+      ` (statements fetched ${stats.statementsFetched}, vision ${provider ? `${provider.name}: ${stats.visionCalls} calls, ${stats.visionErrors} errors, ${stats.visionUnknown} unknown answers, ${stats.posterMissing} posters unreadable` : 'off: no API key'})`
   );
   return { stats, cache: nextCache };
 }
