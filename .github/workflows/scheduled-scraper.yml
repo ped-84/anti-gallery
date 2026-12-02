@@ -40,6 +40,9 @@ jobs:
         run: npm ci --legacy-peer-deps
 
       - name: Run GalleryInfo Scraper
+        env:
+          GALLERYINFO_RELAY_URL: ${{ secrets.GALLERYINFO_RELAY_URL }}
+          GALLERYINFO_RELAY_TOKEN: ${{ secrets.GALLERYINFO_RELAY_TOKEN }}
         run: node scripts/sync-galleryinfo.cjs
 
       - name: Commit and push updated data to main if changed
