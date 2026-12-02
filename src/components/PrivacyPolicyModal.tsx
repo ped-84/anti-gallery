@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, ShieldCheck, MapPin, EyeOff, Lock, Server, Mail, CheckCircle2 } from 'lucide-react';
+import { useLocale } from '../i18n/LocaleContext';
 
 interface PrivacyPolicyModalProps {
   isOpen: boolean;
@@ -7,6 +8,7 @@ interface PrivacyPolicyModalProps {
 }
 
 export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, onClose }) => {
+  const { isEn, dir } = useLocale();
   if (!isOpen) return null;
 
   return (
@@ -17,7 +19,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
       <div
         className="w-full max-w-2xl max-h-[90vh] clay-card bg-white dark:bg-[#181d27] border border-[#E1E1E1] dark:border-stone-800 shadow-2xl rounded-3xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
-        dir="rtl"
+        dir={dir}
       >
         {/* Header */}
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[#E1E1E1] dark:border-stone-800 bg-[#f8fafc] dark:bg-[#131722]">
@@ -27,10 +29,12 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-bold text-[#1d2d4c] dark:text-white leading-tight">
-                سیاست حفظ حریم خصوصی آرت‌گشت
+                {isEn ? 'Art Gasht Privacy Policy' : 'سیاست حفظ حریم خصوصی آرت‌گشت'}
               </h2>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 font-medium">
-                تعهدنامه رسمی امنیت و حفظ حریم خصوصی کاربران (Google Play & Apple App Store Guidelines Compliance)
+                {isEn
+                  ? 'Official Security & Privacy Commitment (Google Play & Apple App Store Compliance)'
+                  : 'تعهدنامه رسمی امنیت و حفظ حریم خصوصی کاربران (Google Play & Apple App Store Guidelines Compliance)'}
               </p>
             </div>
           </div>
@@ -38,7 +42,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
             type="button"
             onClick={onClose}
             className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-500 dark:text-stone-300 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-            title="بستن"
+            title={isEn ? 'Close' : 'بستن'}
           >
             <X className="w-4 h-4" />
           </button>
@@ -51,10 +55,14 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
             <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
             <div>
               <p className="font-bold text-emerald-900 dark:text-emerald-200 text-xs sm:text-sm">
-                اصل بنیادین آرت‌گشت: حفظ ۱۰۰٪ ناشناسی و حریم خصوصی کاربر
+                {isEn
+                  ? 'Core Principle: 100% User Anonymity & Privacy'
+                  : 'اصل بنیادین آرت‌گشت: حفظ ۱۰۰٪ ناشناسی و حریم خصوصی کاربر'}
               </p>
               <p className="text-2xs sm:text-xs text-emerald-700 dark:text-emerald-300 mt-1">
-                آرت‌گشت هیچ‌گونه ثبت‌نام، شماره موبایل، ایمیل، یا ردپای مکانی از شما دریافت یا در هیچ پایگاه‌داده‌ای ذخیره نمی‌کند.
+                {isEn
+                  ? 'Art Gasht never collects sign-ups, phone numbers, emails, or location histories, and stores no personal data on any server.'
+                  : 'آرت‌گشت هیچ‌گونه ثبت‌نام، شماره موبایل، ایمیل، یا ردپای مکانی از شما دریافت یا در هیچ پایگاه‌داده‌ای ذخیره نمی‌کند.'}
               </p>
             </div>
           </div>
@@ -63,12 +71,22 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
           <section className="space-y-2">
             <h3 className="font-bold text-[#10335e] dark:text-[#93c5fd] flex items-center gap-2 text-sm sm:text-base">
               <MapPin className="w-4 h-4 text-[#F76B1C]" />
-              <span>۱. نحوه استفاده از دسترسی موقعیت مکانی (GPS)</span>
+              <span>{isEn ? '1. How Location Access (GPS) Is Used' : '۱. نحوه استفاده از دسترسی موقعیت مکانی (GPS)'}</span>
             </h3>
-            <p className="text-justify text-stone-600 dark:text-stone-300">
-              هنگامی که دکمه «مسیریابی از موقعیت من» را لمس می‌کنید، سیستم‌عامل دستگاه (اندروید/iOS) از شما اجازه دریافت مختصات فعلی‌تان را می‌خواهد.
-              این مختصات <strong>صرفاً و منحصراً در حافظه موقت پردازنده مرورگر دستگاه شما (Client-Side)</strong> برای محاسبه فاصله ریاضی تا نگارخانه‌ها و پیشنهاد نزدیک‌ترین نقطه شروع تور استفاده می‌شود.
-              <strong> هیچ نقطه‌ای از موقعیت یا مسیر حرکتی شما هرگز به سرورهای آرت‌گشت یا هیچ شخص ثالثی ارسال یا ثبت نمی‌شود.</strong>
+            <p className={`${isEn ? 'text-start' : 'text-justify'} text-stone-600 dark:text-stone-300`}>
+              {isEn ? (
+                <>
+                  When you enable GPS origin detection, your device requests permission to read your current coordinates.
+                  These coordinates are used <strong>strictly client-side inside your browser memory</strong> to calculate distances to galleries and optimize your route.
+                  <strong> Your location or route history is never transmitted to or stored on Art Gasht servers or any third party.</strong>
+                </>
+              ) : (
+                <>
+                  هنگامی که دکمه «مسیریابی از موقعیت من» را لمس می‌کنید، سیستم‌عامل دستگاه (اندروید/iOS) از شما اجازه دریافت مختصات فعلی‌تان را می‌خواهد.
+                  این مختصات <strong>صرفاً و منحصراً در حافظه موقت پردازنده مرورگر دستگاه شما (Client-Side)</strong> برای محاسبه فاصله ریاضی تا نگارخانه‌ها و پیشنهاد نزدیک‌ترین نقطه شروع تور استفاده می‌شود.
+                  <strong> هیچ نقطه‌ای از موقعیت یا مسیر حرکتی شما هرگز به سرورهای آرت‌گشت یا هیچ شخص ثالثی ارسال یا ثبت نمی‌شود.</strong>
+                </>
+              )}
             </p>
           </section>
 
@@ -76,10 +94,12 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
           <section className="space-y-2">
             <h3 className="font-bold text-[#10335e] dark:text-[#93c5fd] flex items-center gap-2 text-sm sm:text-base">
               <EyeOff className="w-4 h-4 text-[#F76B1C]" />
-              <span>۲. عدم جمع‌آوری اطلاعات هویتی و شخصی</span>
+              <span>{isEn ? '2. No Personal Identity Collection' : '۲. عدم جمع‌آوری اطلاعات هویتی و شخصی'}</span>
             </h3>
-            <p className="text-justify text-stone-600 dark:text-stone-300">
-              استفاده از تمام امکانات آرت‌گشت رایگان و بدون نیاز به ایجاد حساب کاربری است. ما به هیچ عنوان به مخاطبین، گالری تصاویر، پیامک‌ها، یا شناسه تبلیغاتی دستگاه (Advertising ID) دسترسی نداریم و تقاضای چنین دسترسی‌هایی نمی‌کنیم.
+            <p className={`${isEn ? 'text-start' : 'text-justify'} text-stone-600 dark:text-stone-300`}>
+              {isEn
+                ? 'All Art Gasht features are free to use without creating an account. We never access or request contacts, photos, SMS, or your device Advertising ID.'
+                : 'استفاده از تمام امکانات آرت‌گشت رایگان و بدون نیاز به ایجاد حساب کاربری است. ما به هیچ عنوان به مخاطبین، گالری تصاویر، پیامک‌ها، یا شناسه تبلیغاتی دستگاه (Advertising ID) دسترسی نداریم و تقاضای چنین دسترسی‌هایی نمی‌کنیم.'}
             </p>
           </section>
 
@@ -87,10 +107,12 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
           <section className="space-y-2">
             <h3 className="font-bold text-[#10335e] dark:text-[#93c5fd] flex items-center gap-2 text-sm sm:text-base">
               <Server className="w-4 h-4 text-[#F76B1C]" />
-              <span>۳. سرویس‌های نقشه و عدم وجود ردیاب‌های تجاری</span>
+              <span>{isEn ? '3. Map Services & Zero Ad Trackers' : '۳. سرویس‌های نقشه و عدم وجود ردیاب‌های تجاری'}</span>
             </h3>
-            <p className="text-justify text-stone-600 dark:text-stone-300">
-              برای نمایش تایل‌های نقشه شهری، از زیرساخت نقشه تعاملی نشان و در صورت درخواست مسیریابی رانندگی، پیوند به اپلیکیشن‌های بومی نقشه (نشان، بلد، گوگل مپ، ویز) استفاده می‌شود. هیچ ردیاب تبلیغاتی (مانند Google AdMob یا سرویس‌های بازاریابی شخص ثالث) در برنامه تعبیه نشده است.
+            <p className={`${isEn ? 'text-start' : 'text-justify'} text-stone-600 dark:text-stone-300`}>
+              {isEn
+                ? 'City map tiles are powered by Neshan interactive maps, with optional external hand-off links to Google Maps, Neshan, or Waze. No advertising SDKs or third-party marketing trackers are embedded.'
+                : 'برای نمایش تایل‌های نقشه شهری، از زیرساخت نقشه تعاملی نشان و در صورت درخواست مسیریابی رانندگی، پیوند به اپلیکیشن‌های بومی نقشه (نشان، بلد، گوگل مپ، ویز) استفاده می‌شود. هیچ ردیاب تبلیغاتی (مانند Google AdMob یا سرویس‌های بازاریابی شخص ثالث) در برنامه تعبیه نشده است.'}
             </p>
           </section>
 
@@ -98,10 +120,12 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
           <section className="space-y-2">
             <h3 className="font-bold text-[#10335e] dark:text-[#93c5fd] flex items-center gap-2 text-sm sm:text-base">
               <Lock className="w-4 h-4 text-[#F76B1C]" />
-              <span>۴. امنیت انتقال داده‌ها (Encryption in Transit)</span>
+              <span>{isEn ? '4. Encryption in Transit' : '۴. امنیت انتقال داده‌ها (Encryption in Transit)'}</span>
             </h3>
-            <p className="text-justify text-stone-600 dark:text-stone-300">
-              تمامی ترافیک شبکه برنامه با بالاترین استاندارد رمزنگاری امن SSL/TLS (نسخه TLS 1.3 با گواهی معتبر و سیاست‌های امنیتی HSTS) محافظت می‌شود تا از هرگونه استراق سمع یا تغییر داده در مسیر شبکه جلوگیری گردد.
+            <p className={`${isEn ? 'text-start' : 'text-justify'} text-stone-600 dark:text-stone-300`}>
+              {isEn
+                ? 'All network traffic is encrypted end-to-end using modern SSL/TLS (TLS 1.3) with strict HSTS policies to protect data integrity in transit.'
+                : 'تمامی ترافیک شبکه برنامه با بالاترین استاندارد رمزنگاری امن SSL/TLS (نسخه TLS 1.3 با گواهی معتبر و سیاست‌های امنیتی HSTS) محافظت می‌شود تا از هرگونه استراق سمع یا تغییر داده در مسیر شبکه جلوگیری گردد.'}
             </p>
           </section>
 
@@ -111,7 +135,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
               <Mail className="w-4 h-4 text-[#10335e] dark:text-[#60a5fa] shrink-0" />
               <div>
                 <p className="font-bold text-stone-800 dark:text-stone-200 text-xs">
-                  پشتیبانی و ارتباط با توسعه‌دهنده
+                  {isEn ? 'Support & Developer Contact' : 'پشتیبانی و ارتباط با توسعه‌دهنده'}
                 </p>
                 <p className="text-2xs text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums">
                   info@artgasht.com · ped.maleki@gmail.com
@@ -119,7 +143,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
               </div>
             </div>
             <span className="text-2xs font-bold text-stone-400 shrink-0">
-              آخرین بازبینی: نوامبر ۲۰۲۶
+              {isEn ? 'Updated: Nov 2026' : 'آخرین بازبینی: نوامبر ۲۰۲۶'}
             </span>
           </section>
         </div>
@@ -131,7 +155,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
             onClick={onClose}
             className="clay-button clay-base px-6 py-2 rounded-full text-xs sm:text-sm font-bold text-[#10335e] dark:text-[#93c5fd] hover:text-[#F76B1C] transition-colors cursor-pointer"
           >
-            متوجه شدم و موافقم
+            {isEn ? 'I Understand & Agree' : 'متوجه شدم و موافقم'}
           </button>
         </div>
       </div>

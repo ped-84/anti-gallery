@@ -1,13 +1,15 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { LocaleProvider } from './i18n/LocaleContext.tsx';
 import './index.css';
 
 // Register PWA Service Worker with no-cache check & auto-refresh on new version
 if ('serviceWorker' in navigator && typeof window !== 'undefined') {
   window.addEventListener('load', () => {
+    const swUrl = window.location.pathname.startsWith('/anti-gallery') ? './sw.js' : '/sw.js';
     navigator.serviceWorker
-      .register('./sw.js', { updateViaCache: 'none' })
+      .register(swUrl, { updateViaCache: 'none' })
       .then((reg) => {
         console.log('آرت‌گشت: PWA Service Worker فعال شد', reg.scope);
         // Force an immediate update check over network
@@ -31,7 +33,9 @@ if ('serviceWorker' in navigator && typeof window !== 'undefined') {
 
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
-    <App />
+    <LocaleProvider>
+      <App />
+    </LocaleProvider>
   </ErrorBoundary>
 );
 

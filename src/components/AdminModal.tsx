@@ -19,6 +19,16 @@ import {
 } from 'lucide-react';
 import { Gallery, Exhibition } from '../types/gallery';
 import { toPersianDigits } from '../utils/persianUtils';
+import {
+  getGalleryDisplayNameEn,
+  getExhibitionTitleEn,
+  formatArtistNameEn,
+  getExhibitionMediumEn,
+  getNeighborhoodEn,
+  parsePersianDateToGregorian,
+  transliteratePersianToLatin
+} from '../utils/englishUtils';
+import { useLocale } from '../i18n/LocaleContext';
 import { ClayDropdown } from './ClayDropdown';
 
 interface AdminModalProps {
@@ -33,27 +43,27 @@ interface AdminModalProps {
 }
 
 const MEDIUM_OPTIONS = [
-  { value: 'نقاشی', label: 'نقاشی' },
-  { value: 'عکاسی', label: 'عکاسی' },
-  { value: 'مجسمه‌سازی و حجم', label: 'مجسمه‌سازی و حجم' },
-  { value: 'خوشنویسی و خط', label: 'خوشنویسی و خط' },
-  { value: 'طراحی', label: 'طراحی' },
-  { value: 'چاپ دستی', label: 'چاپ دستی' },
-  { value: 'چیدمان (اینستالیشن)', label: 'چیدمان (اینستالیشن)' },
-  { value: 'هنر معاصر و چندرسانه‌ای', label: 'هنر معاصر و چندرسانه‌ای' },
-  { value: 'هنر الیاف و بافت', label: 'هنر الیاف و بافت' },
-  { value: 'گنجینه موزه', label: 'گنجینه موزه' },
-  { value: 'هنرهای تجسمی', label: 'هنرهای تجسمی (عمومی)' }
+  { value: 'نقاشی', labelFa: 'نقاشی', labelEn: 'Painting' },
+  { value: 'عکاسی', labelFa: 'عکاسی', labelEn: 'Photography' },
+  { value: 'مجسمه‌سازی و حجم', labelFa: 'مجسمه‌سازی و حجم', labelEn: 'Sculpture' },
+  { value: 'خوشنویسی و خط', labelFa: 'خوشنویسی و خط', labelEn: 'Calligraphy' },
+  { value: 'طراحی', labelFa: 'طراحی', labelEn: 'Drawing' },
+  { value: 'چاپ دستی', labelFa: 'چاپ دستی', labelEn: 'Printmaking' },
+  { value: 'چیدمان (اینستالیشن)', labelFa: 'چیدمان (اینستالیشن)', labelEn: 'Installation' },
+  { value: 'هنر معاصر و چندرسانه‌ای', labelFa: 'هنر معاصر و چندرسانه‌ای', labelEn: 'Contemporary / Mixed Media' },
+  { value: 'هنر الیاف و بافت', labelFa: 'هنر الیاف و بافت', labelEn: 'Textile Art' },
+  { value: 'گنجینه موزه', labelFa: 'گنجینه موزه', labelEn: 'Museum Collection' },
+  { value: 'هنرهای تجسمی', labelFa: 'هنرهای تجسمی (عمومی)', labelEn: 'Visual Arts (General)' }
 ];
 
 const NEIGHBORHOOD_OPTIONS = [
-  { value: 'نیاوران و شمال تهران', label: 'نیاوران و شمال تهران' },
-  { value: 'الهیه و فرشته', label: 'الهیه و فرشته' },
-  { value: 'ونک، میرداماد و ظفر', label: 'ونک، میرداماد و ظفر' },
-  { value: 'بهشتی و مطهری', label: 'بهشتی و مطهری' },
-  { value: 'کریم‌خان و مرکز', label: 'کریم‌خان و مرکز' },
-  { value: 'مرکز، انقلاب و امیرآباد', label: 'مرکز، انقلاب و امیرآباد' },
-  { value: 'غرب تهران', label: 'غرب تهران' }
+  { value: 'نیاوران و شمال تهران', labelFa: 'نیاوران و شمال تهران', labelEn: 'Niavaran & North Tehran' },
+  { value: 'الهیه و فرشته', labelFa: 'الهیه و فرشته', labelEn: 'Elahiyeh & Fereshteh' },
+  { value: 'ونک، میرداماد و ظفر', labelFa: 'ونک، میرداماد و ظفر', labelEn: 'Vanak, Mirdamad & Zafar' },
+  { value: 'بهشتی و مطهری', labelFa: 'بهشتی و مطهری', labelEn: 'Beheshti & Motahari' },
+  { value: 'کریم‌خان و مرکز', labelFa: 'کریم‌خان و مرکز', labelEn: 'Karimkhan & Center' },
+  { value: 'مرکز، انقلاب و امیرآباد', labelFa: 'مرکز، انقلاب و امیرآباد', labelEn: 'Enghelab & Amirabad' },
+  { value: 'غرب تهران', labelFa: 'غرب تهران', labelEn: 'West Tehran' }
 ];
 
 export const AdminModal: React.FC<AdminModalProps> = ({
@@ -66,6 +76,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   serverRole = 'primary',
   isStandalone = false
 }) => {
+  const { isEn, dir } = useLocale();
   // Token state: persist in sessionStorage
   const [authToken, setAuthToken] = useState<string | null>(() => {
     return sessionStorage.getItem('artgasht_admin_token') || null;
@@ -83,13 +94,17 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   // Form State
   const [formData, setFormData] = useState({
     name: '',
+    nameEn: '',
     title: '',
+    titleEn: '',
     artist: '',
+    artistEn: '',
     medium: 'نقاشی',
     openingDate: '',
     closingDate: '',
     neighborhood: 'کریم‌خان و مرکز',
     address: '',
+    addressEn: '',
     phone: '',
     hours: '۱۶ الی ۲۰',
     closedDays: 'شنبه‌ها',
@@ -107,9 +122,19 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     const q = searchQuery.toLowerCase();
     return galleries.filter((g) => {
       const name = (g.name || '').toLowerCase();
+      const nameEn = getGalleryDisplayNameEn(g).toLowerCase();
       const artist = (g.activeExhibition?.artist || '').toLowerCase();
+      const artistEn = formatArtistNameEn(g.activeExhibition?.artist, g.activeExhibition?.artistEn).toLowerCase();
       const title = (g.activeExhibition?.title || '').toLowerCase();
-      return name.includes(q) || artist.includes(q) || title.includes(q);
+      const titleEn = getExhibitionTitleEn(g.activeExhibition).toLowerCase();
+      return (
+        name.includes(q) ||
+        nameEn.includes(q) ||
+        artist.includes(q) ||
+        artistEn.includes(q) ||
+        title.includes(q) ||
+        titleEn.includes(q)
+      );
     });
   }, [galleries, searchQuery]);
 
@@ -143,10 +168,14 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         setAuthToken(data.token);
         setPassword('');
       } else {
-        setLoginError(data.error || 'رمز عبور مدیریت نادرست است');
+        setLoginError(data.error || (isEn ? 'Invalid admin password' : 'رمز عبور مدیریت نادرست است'));
       }
     } catch (err: any) {
-      setLoginError('ارتباط با سرور برقرار نشد. لطفاً از اتصال سرور مطمئن شوید.');
+      setLoginError(
+        isEn
+          ? 'Could not connect to server. Please check server availability.'
+          : 'ارتباط با سرور برقرار نشد. لطفاً از اتصال سرور مطمئن شوید.'
+      );
     } finally {
       setIsLoggingIn(false);
     }
@@ -163,7 +192,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const sessionExpired = (res: Response): boolean => {
     if (res.status !== 401) return false;
     handleLogout();
-    setLoginError('نشست مدیریت منقضی شد. لطفاً دوباره وارد شوید.');
+    setLoginError(isEn ? 'Admin session expired. Please sign in again.' : 'نشست مدیریت منقضی شد. لطفاً دوباره وارد شوید.');
     return true;
   };
 
@@ -176,13 +205,17 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     const ex = gallery.activeExhibition;
     setFormData({
       name: gallery.name || '',
+      nameEn: gallery.nameEn || '',
       title: ex?.title || '',
+      titleEn: ex?.titleEn || '',
       artist: ex?.artist || '',
+      artistEn: ex?.artistEn || '',
       medium: ex?.medium || 'نقاشی',
       openingDate: ex?.openingDate || '',
       closingDate: ex?.closingDate || '',
       neighborhood: gallery.neighborhoodFa || gallery.neighborhood || 'کریم‌خان و مرکز',
       address: gallery.addressFa || gallery.address || '',
+      addressEn: gallery.addressEn || '',
       phone: gallery.phone || '',
       hours: gallery.hoursFa || gallery.hours || '۱۶ الی ۲۰',
       closedDays: 'شنبه‌ها',
@@ -199,13 +232,17 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     setStatusMessage(null);
     setFormData({
       name: '',
+      nameEn: '',
       title: '',
+      titleEn: '',
       artist: '',
+      artistEn: '',
       medium: 'نقاشی',
       openingDate: 'جمعه جاری',
       closingDate: 'جمعه آینده',
       neighborhood: 'کریم‌خان و مرکز',
       address: 'تهران، ',
+      addressEn: 'Tehran, ',
       phone: '',
       hours: '۱۶ الی ۲۰',
       closedDays: 'شنبه‌ها',
@@ -221,7 +258,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     if (!file) return;
 
     if (!authToken) {
-      setStatusMessage({ text: 'لطفاً ابتدا وارد شوید', isError: true });
+      setStatusMessage({ text: isEn ? 'Please sign in first' : 'لطفاً ابتدا وارد شوید', isError: true });
       return;
     }
 
@@ -247,15 +284,20 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         const data = await res.json();
         if (res.ok && data.url) {
           setFormData((prev) => ({ ...prev, posterUrl: data.url }));
-          setStatusMessage({ text: 'تصویر پوستر با موفقیت روی سرور ذخیره شد' });
+          setStatusMessage({
+            text: isEn ? 'Poster image uploaded to server successfully' : 'تصویر پوستر با موفقیت روی سرور ذخیره شد'
+          });
         } else {
-          setStatusMessage({ text: data.error || 'خطا در آپلود تصویر', isError: true });
+          setStatusMessage({ text: data.error || (isEn ? 'Error uploading image' : 'خطا در آپلود تصویر'), isError: true });
         }
         setIsUploading(false);
       };
       reader.readAsDataURL(file);
     } catch (err: any) {
-      setStatusMessage({ text: 'خطا در پردازش فایل: ' + err.message, isError: true });
+      setStatusMessage({
+        text: (isEn ? 'Error reading file: ' : 'خطا در پردازش فایل: ') + err.message,
+        isError: true
+      });
       setIsUploading(false);
     }
   };
@@ -271,7 +313,9 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
     const exhibition: Exhibition = {
       title: formData.title || 'نمایشگاه گروهی',
+      ...(formData.titleEn.trim() ? { titleEn: formData.titleEn.trim() } : {}),
       artist: formData.artist,
+      ...(formData.artistEn.trim() ? { artistEn: formData.artistEn.trim() } : {}),
       medium: formData.medium,
       openingDate: formData.openingDate,
       closingDate: formData.closingDate,
@@ -282,12 +326,14 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     const payload: Partial<Gallery> = {
       name: formData.name,
       nameFa: formData.name,
+      ...(formData.nameEn.trim() ? { nameEn: formData.nameEn.trim() } : {}),
       city: 'tehran',
       cityFa: 'تهران',
       lat: parsedLat,
       lng: parsedLng,
       address: formData.address,
       addressFa: formData.address,
+      ...(formData.addressEn.trim() ? { addressEn: formData.addressEn.trim() } : {}),
       phone: formData.phone,
       hours: formData.hours,
       hoursFa: formData.hours,
@@ -315,9 +361,13 @@ export const AdminModal: React.FC<AdminModalProps> = ({
           const updated = [created, ...galleries];
           onGalleriesUpdated(updated);
           setIsCreatingNew(false);
-          setStatusMessage({ text: `نگارخانه "${created.name}" با موفقیت اضافه شد` });
+          setStatusMessage({
+            text: isEn
+              ? `Gallery "${getGalleryDisplayNameEn(created)}" added successfully`
+              : `نگارخانه "${created.name}" با موفقیت اضافه شد`
+          });
         } else {
-          setStatusMessage({ text: created.error || 'خطا در ثبت نگارخانه', isError: true });
+          setStatusMessage({ text: created.error || (isEn ? 'Error creating gallery' : 'خطا در ثبت نگارخانه'), isError: true });
         }
       } else if (editingGallery) {
         const res = await fetch(`/api/admin/galleries/${editingGallery.id}`, {
@@ -334,20 +384,30 @@ export const AdminModal: React.FC<AdminModalProps> = ({
           const updated = galleries.map((g) => (g.id === editingGallery.id ? updatedItem : g));
           onGalleriesUpdated(updated);
           setEditingGallery(null);
-          setStatusMessage({ text: `تغییرات نگارخانه "${updatedItem.name}" با موفقیت ذخیره شد` });
+          setStatusMessage({
+            text: isEn
+              ? `Changes saved for "${getGalleryDisplayNameEn(updatedItem)}"`
+              : `تغییرات نگارخانه "${updatedItem.name}" با موفقیت ذخیره شد`
+          });
         } else {
-          setStatusMessage({ text: updatedItem.error || 'خطا در ویرایش نگارخانه', isError: true });
+          setStatusMessage({ text: updatedItem.error || (isEn ? 'Error updating gallery' : 'خطا در ویرایش نگارخانه'), isError: true });
         }
       }
     } catch (err: any) {
-      setStatusMessage({ text: 'خطا در ذخیره داده‌ها: ' + err.message, isError: true });
+      setStatusMessage({
+        text: (isEn ? 'Error saving data: ' : 'خطا در ذخیره داده‌ها: ') + err.message,
+        isError: true
+      });
     }
   };
 
   // Delete Gallery
   const handleDelete = async (id: number, name: string) => {
     if (!authToken) return;
-    if (!window.confirm(`آیا از حذف نگارخانه "${name}" اطمینان دارید؟`)) return;
+    const confirmMsg = isEn
+      ? `Are you sure you want to delete gallery "${name}"?`
+      : `آیا از حذف نگارخانه "${name}" اطمینان دارید؟`;
+    if (!window.confirm(confirmMsg)) return;
 
     try {
       const res = await fetch(`/api/admin/galleries/${id}`, {
@@ -359,12 +419,15 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       if (res.ok) {
         const updated = galleries.filter((g) => g.id !== id);
         onGalleriesUpdated(updated);
-        setStatusMessage({ text: `نگارخانه "${name}" حذف شد` });
+        setStatusMessage({ text: isEn ? `Gallery "${name}" deleted` : `نگارخانه "${name}" حذف شد` });
       } else {
-        setStatusMessage({ text: data.error || 'خطا در حذف نگارخانه', isError: true });
+        setStatusMessage({ text: data.error || (isEn ? 'Error deleting gallery' : 'خطا در حذف نگارخانه'), isError: true });
       }
     } catch (err: any) {
-      setStatusMessage({ text: 'خطا در ارتباط با سرور: ' + err.message, isError: true });
+      setStatusMessage({
+        text: (isEn ? 'Server error: ' : 'خطا در ارتباط با سرور: ') + err.message,
+        isError: true
+      });
     }
   };
 
@@ -372,37 +435,40 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   if (!isOpen || !adminEnabled) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-sm overflow-y-auto">
+    <div dir={dir} className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-sm overflow-y-auto">
       <div className="clay-card clay-base w-full max-w-4xl max-h-[92vh] flex flex-col rounded-3xl overflow-hidden shadow-2xl border border-stone-200 dark:border-stone-800 transition-all my-auto">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between shrink-0 bg-stone-50/50 dark:bg-stone-900/50">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl clay-button clay-orange text-white flex items-center justify-center">
+        <div className="px-5 py-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between shrink-0 bg-stone-50/50 dark:bg-stone-900/50 gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl clay-button clay-orange text-white flex items-center justify-center shrink-0">
               <Lock className="w-5 h-5 stroke-[2.2]" />
             </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100">
-                سامانه مدیریت نمایشگاه‌ها و گالری‌ها
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 truncate">
+                {isEn ? 'Gallery & Exhibition Admin Panel' : 'سامانه مدیریت نمایشگاه‌ها و گالری‌ها'}
               </h2>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                ویرایش مستقیم پایگاه داده محلی بدون نیاز به بیلد یا کدنویسی مجدد
+              <p className="text-xs text-stone-500 dark:text-stone-400 truncate">
+                {isEn
+                  ? 'Manage local database records directly without rebuilding'
+                  : 'ویرایش مستقیم پایگاه داده محلی بدون نیاز به بیلد یا کدنویسی مجدد'}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {authToken && (
               <button
                 onClick={handleLogout}
-                title="خروج از حساب مدیریت"
-                className="clay-button clay-base px-2.5 py-1.5 text-xs text-stone-600 dark:text-stone-300 flex items-center gap-1.5 rounded-full cursor-pointer hover:text-red-500"
+                title={isEn ? 'Sign out of admin' : 'خروج از حساب مدیریت'}
+                className="clay-button clay-base px-2.5 py-1.5 text-xs text-stone-600 dark:text-stone-300 flex items-center gap-1.5 rounded-full cursor-pointer hover:text-red-500 whitespace-nowrap"
               >
-                <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">خروج</span>
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">{isEn ? 'Sign Out' : 'خروج'}</span>
               </button>
             )}
             <button
               onClick={onClose}
-              title="بستن پنجره"
+              title={isEn ? 'Close' : 'بستن پنجره'}
+              aria-label={isEn ? 'Close' : 'بستن پنجره'}
               className="clay-button clay-base w-8 h-8 flex items-center justify-center text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-100 rounded-full cursor-pointer"
             >
               <X className="w-4 h-4 stroke-[2.5]" />
@@ -433,22 +499,34 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 <div className="w-14 h-14 mx-auto mb-3 rounded-2xl clay-button clay-softblue text-[#10335e] dark:text-[#cde0f3] flex items-center justify-center">
                   <Lock className="w-7 h-7 stroke-[2.2]" />
                 </div>
-                <h3 className="text-base font-bold text-stone-900 dark:text-stone-100 mb-1">ورود به پنل مدیریت سرور</h3>
+                <h3 className="text-base font-bold text-stone-900 dark:text-stone-100 mb-1">
+                  {isEn ? 'Sign In to Server Admin' : 'ورود به پنل مدیریت سرور'}
+                </h3>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
-                  رمز عبور مدیریت تنظیم‌شده در متغیر محیطی <code className="font-ubuntu text-2xs bg-stone-200 dark:bg-stone-800 px-1.5 py-0.5 rounded">ADMIN_PASSWORD</code> را وارد کنید:
+                  {isEn ? (
+                    <>
+                      Enter the admin password configured in{' '}
+                      <code className="font-ubuntu text-2xs bg-stone-200 dark:bg-stone-800 px-1.5 py-0.5 rounded">ADMIN_PASSWORD</code>:
+                    </>
+                  ) : (
+                    <>
+                      رمز عبور مدیریت تنظیم‌شده در متغیر محیطی{' '}
+                      <code className="font-ubuntu text-2xs bg-stone-200 dark:bg-stone-800 px-1.5 py-0.5 rounded">ADMIN_PASSWORD</code> را وارد کنید:
+                    </>
+                  )}
                 </p>
               </div>
 
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
-                    رمز عبور مدیریت:
+                    {isEn ? 'Admin Password:' : 'رمز عبور مدیریت:'}
                   </label>
                   <input
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="رمز عبور..."
+                    placeholder={isEn ? 'Password...' : 'رمز عبور...'}
                     autoFocus
                     required
                     className="clay-input w-full px-4 py-2.5 rounded-xl text-sm bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 focus:outline-hidden focus:ring-2 focus:ring-amber-500"
@@ -465,20 +543,24 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 <button
                   type="submit"
                   disabled={isLoggingIn}
-                  className="clay-button clay-orange text-white w-full py-2.5 rounded-full font-bold text-sm cursor-pointer active:scale-98 transition-all flex items-center justify-center gap-2"
+                  className="clay-button clay-orange text-white w-full py-2.5 rounded-full font-bold text-sm cursor-pointer active:scale-98 transition-all flex items-center justify-center gap-2 whitespace-nowrap"
                 >
-                  {isLoggingIn ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
-                  <span>ورود به سامانه</span>
+                  {isLoggingIn ? <RefreshCw className="w-4 h-4 animate-spin shrink-0" /> : <Lock className="w-4 h-4 shrink-0" />}
+                  <span>{isEn ? 'Sign In' : 'ورود به سامانه'}</span>
                 </button>
               </form>
             </div>
           ) : editingGallery || isCreatingNew ? (
             /* Create / Edit Form */
             <form onSubmit={handleSave} className="space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
-                <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100 flex items-center gap-2">
-                  <Edit3 className="w-4 h-4 text-amber-500" />
-                  <span>{isCreatingNew ? 'افزودن نمایشگاه و نگارخانه جدید' : `ویرایش نگارخانه: ${formData.name}`}</span>
+              <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800 gap-2">
+                <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100 flex items-center gap-2 min-w-0 truncate">
+                  <Edit3 className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span className="truncate">
+                    {isCreatingNew
+                      ? (isEn ? 'Add New Gallery & Exhibition' : 'افزودن نمایشگاه و نگارخانه جدید')
+                      : (isEn ? `Edit Gallery: ${formData.nameEn || formData.name}` : `ویرایش نگارخانه: ${formData.name}`)}
+                  </span>
                 </h3>
                 <button
                   type="button"
@@ -486,9 +568,9 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                     setEditingGallery(null);
                     setIsCreatingNew(false);
                   }}
-                  className="text-xs text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 font-bold cursor-pointer"
+                  className="text-xs text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 font-bold cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  انصراف و بازگشت
+                  {isEn ? 'Cancel & Back' : 'انصراف و بازگشت'}
                 </button>
               </div>
 
@@ -496,54 +578,102 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 {/* Gallery Name */}
                 <div>
                   <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    نام نگارخانه: *
+                    {isEn ? 'Gallery Name (Persian / Primary): *' : 'نام نگارخانه: *'}
                   </label>
                   <input
                     type="text"
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="مثال: گالری اثر"
+                    placeholder={isEn ? 'e.g., Assar Art Gallery' : 'مثال: گالری اثر'}
                     className="clay-input w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700"
+                  />
+                </div>
+
+                {/* Gallery Name (EN) */}
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Gallery Name (English):' : 'نام انگلیسی نگارخانه:'}
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={formData.nameEn}
+                    onChange={(e) => setFormData({ ...formData, nameEn: e.target.value })}
+                    placeholder="Assar Art Gallery"
+                    className="clay-input w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 font-ubuntu"
                   />
                 </div>
 
                 {/* Exhibition Title */}
                 <div>
                   <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    عنوان نمایشگاه جاری:
+                    {isEn ? 'Current Exhibition Title (FA):' : 'عنوان نمایشگاه جاری:'}
                   </label>
                   <input
                     type="text"
                     value={formData.title}
                     onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    placeholder="مثال: بازتاب سکوت"
+                    placeholder={isEn ? 'Persian title...' : 'مثال: بازتاب سکوت'}
                     className="clay-input w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700"
+                  />
+                </div>
+
+                {/* Exhibition Title (EN) */}
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Current Exhibition Title (EN):' : 'عنوان انگلیسی نمایشگاه:'}
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={formData.titleEn}
+                    onChange={(e) => setFormData({ ...formData, titleEn: e.target.value })}
+                    placeholder="Reflection of Silence"
+                    className="clay-input w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 font-ubuntu"
                   />
                 </div>
 
                 {/* Artist Name */}
                 <div>
                   <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    نام هنرمند / کیوریتور:
+                    {isEn ? 'Artist / Curator (FA):' : 'نام هنرمند / کیوریتور:'}
                   </label>
                   <input
                     type="text"
                     value={formData.artist}
                     onChange={(e) => setFormData({ ...formData, artist: e.target.value })}
-                    placeholder="مثال: سهراب سپهری"
+                    placeholder={isEn ? 'Persian artist name...' : 'مثال: سهراب سپهری'}
                     className="clay-input w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700"
+                  />
+                </div>
+
+                {/* Artist Name (EN) */}
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Artist / Curator (EN):' : 'نام انگلیسی هنرمند:'}
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={formData.artistEn}
+                    onChange={(e) => setFormData({ ...formData, artistEn: e.target.value })}
+                    placeholder="Sohrab Sepehri"
+                    className="clay-input w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 font-ubuntu"
                   />
                 </div>
 
                 {/* Medium (ClayDropdown mandatory) */}
                 <div>
                   <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    مدیوم / تکنیک اثر:
+                    {isEn ? 'Medium / Discipline:' : 'مدیوم / تکنیک اثر:'}
                   </label>
                   <ClayDropdown
                     value={formData.medium}
-                    options={MEDIUM_OPTIONS}
+                    options={MEDIUM_OPTIONS.map((m) => ({
+                      value: m.value,
+                      label: isEn ? m.labelEn : m.labelFa
+                    }))}
                     onChange={(val) => setFormData({ ...formData, medium: val })}
                     className="w-full"
                   />
@@ -552,7 +682,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 {/* Opening Date */}
                 <div>
                   <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    تاریخ افتتاحیه:
+                    {isEn ? 'Opening Date (Jalali string):' : 'تاریخ افتتاحیه:'}
                   </label>
                   <input
                     type="text"
@@ -566,7 +696,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 {/* Closing Date */}
                 <div>
                   <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    تاریخ اختتامیه:
+                    {isEn ? 'Closing Date (Jalali string):' : 'تاریخ اختتامیه:'}
                   </label>
                   <input
                     type="text"
@@ -580,11 +710,14 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 {/* Neighborhood (ClayDropdown mandatory) */}
                 <div>
                   <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    محله تهران (۷ منطقه رسمی):
+                    {isEn ? 'Tehran District (7 Districts):' : 'محله تهران (۷ منطقه رسمی):'}
                   </label>
                   <ClayDropdown
                     value={formData.neighborhood}
-                    options={NEIGHBORHOOD_OPTIONS}
+                    options={NEIGHBORHOOD_OPTIONS.map((n) => ({
+                      value: n.value,
+                      label: isEn ? n.labelEn : n.labelFa
+                    }))}
                     onChange={(val) => setFormData({ ...formData, neighborhood: val })}
                     className="w-full"
                   />
@@ -593,13 +726,14 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 {/* Contact Phone */}
                 <div>
                   <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    تلفن تماس نگارخانه:
+                    {isEn ? 'Contact Phone:' : 'تلفن تماس نگارخانه:'}
                   </label>
                   <input
                     type="text"
+                    dir="ltr"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    placeholder="مثال: 02188821424"
+                    placeholder="02188821424"
                     className="clay-input w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 font-ubuntu"
                   />
                 </div>
@@ -607,13 +741,13 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 {/* Visiting Hours */}
                 <div>
                   <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                    ساعات بازدید:
+                    {isEn ? 'Visiting Hours:' : 'ساعات بازدید:'}
                   </label>
                   <input
                     type="text"
                     value={formData.hours}
                     onChange={(e) => setFormData({ ...formData, hours: e.target.value })}
-                    placeholder="مثال: ۱۶ الی ۲۰"
+                    placeholder={isEn ? '16:00 - 20:00 or ۱۶ الی ۲۰' : 'مثال: ۱۶ الی ۲۰'}
                     className="clay-input w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700"
                   />
                 </div>
@@ -622,10 +756,11 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                      عرض جغرافیایی (Lat):
+                      {isEn ? 'Latitude (Lat):' : 'عرض جغرافیایی (Lat):'}
                     </label>
                     <input
                       type="text"
+                      dir="ltr"
                       value={formData.lat}
                       onChange={(e) => setFormData({ ...formData, lat: e.target.value })}
                       placeholder="35.72"
@@ -634,10 +769,11 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                      طول جغرافیایی (Lng):
+                      {isEn ? 'Longitude (Lng):' : 'طول جغرافیایی (Lng):'}
                     </label>
                     <input
                       type="text"
+                      dir="ltr"
                       value={formData.lng}
                       onChange={(e) => setFormData({ ...formData, lng: e.target.value })}
                       placeholder="51.41"
@@ -647,31 +783,50 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 </div>
               </div>
 
-              {/* Full Address */}
-              <div>
-                <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
-                  نشانی کامل نگارخانه:
-                </label>
-                <textarea
-                  rows={2}
-                  value={formData.address}
-                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  placeholder="تهران، خیابان کریمخان زند، خیابان خردمند جنوبی..."
-                  className="clay-input w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 resize-none"
-                />
+              {/* Full Address (FA + EN) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Full Address (FA):' : 'نشانی کامل نگارخانه:'}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formData.address}
+                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                    placeholder="تهران، خیابان کریمخان زند، خیابان خردمند جنوبی..."
+                    className="clay-input w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 resize-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Full Address (EN):' : 'نشانی کامل انگلیسی:'}
+                  </label>
+                  <textarea
+                    rows={2}
+                    dir="ltr"
+                    value={formData.addressEn}
+                    onChange={(e) => setFormData({ ...formData, addressEn: e.target.value })}
+                    placeholder="Tehran, Karimkhan Zand Ave., S. Kheradmand St..."
+                    className="clay-input w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 resize-none font-ubuntu"
+                  />
+                </div>
               </div>
 
               {/* Poster Image File Upload */}
               <div className="clay-card clay-base p-4 rounded-2xl border border-stone-200 dark:border-stone-700 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <label className="text-xs font-bold text-stone-800 dark:text-stone-200 flex items-center gap-1.5">
-                    <ImageIcon className="w-4 h-4 text-amber-500" />
-                    <span>پوستر نمایشگاه (آپلود فایل به سرور محلی):</span>
+                    <ImageIcon className="w-4 h-4 text-amber-500 shrink-0" />
+                    <span>
+                      {isEn
+                        ? 'Exhibition Poster (Upload to local server):'
+                        : 'پوستر نمایشگاه (آپلود فایل به سرور محلی):'}
+                    </span>
                   </label>
                   {isUploading && (
-                    <span className="text-xs text-amber-600 flex items-center gap-1">
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      در حال ذخیره روی سرور...
+                    <span className="text-xs text-amber-600 flex items-center gap-1 whitespace-nowrap">
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
+                      {isEn ? 'Uploading…' : 'در حال ذخیره روی سرور...'}
                     </span>
                   )}
                 </div>
@@ -679,7 +834,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 <div className="flex flex-col sm:flex-row items-center gap-4">
                   <div className="w-24 h-24 rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700 flex items-center justify-center overflow-hidden shrink-0 bg-stone-100 dark:bg-stone-900">
                     {formData.posterUrl ? (
-                      <img src={formData.posterUrl} alt="پوستر" className="w-full h-full object-cover" />
+                      <img src={formData.posterUrl} alt={isEn ? 'Poster' : 'پوستر'} className="w-full h-full object-cover" />
                     ) : (
                       <ImageIcon className="w-8 h-8 text-stone-400" />
                     )}
@@ -689,13 +844,18 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                       type="file"
                       accept="image/*"
                       onChange={handleImageFileChange}
-                      className="block w-full text-xs text-stone-500 file:mr-0 file:ml-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-amber-500 file:text-white hover:file:bg-amber-600 cursor-pointer"
+                      className="block w-full text-xs text-stone-500 file:me-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-amber-500 file:text-white hover:file:bg-amber-600 cursor-pointer"
                     />
                     <input
                       type="text"
+                      dir="ltr"
                       value={formData.posterUrl}
                       onChange={(e) => setFormData({ ...formData, posterUrl: e.target.value })}
-                      placeholder="یا آدرس مستقیم تصویر (مثلاً /uploads/poster_123.jpg)"
+                      placeholder={
+                        isEn
+                          ? 'Or direct image URL (e.g., /uploads/poster_123.jpg)'
+                          : 'یا آدرس مستقیم تصویر (مثلاً /uploads/poster_123.jpg)'
+                      }
                       className="clay-input w-full px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 font-ubuntu"
                     />
                   </div>
@@ -710,15 +870,15 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                     setEditingGallery(null);
                     setIsCreatingNew(false);
                   }}
-                  className="clay-button clay-base px-4 py-2 text-xs font-bold text-stone-600 dark:text-stone-300 rounded-full cursor-pointer"
+                  className="clay-button clay-base px-4 py-2 text-xs font-bold text-stone-600 dark:text-stone-300 rounded-full cursor-pointer whitespace-nowrap"
                 >
-                  انصراف
+                  {isEn ? 'Cancel' : 'انصراف'}
                 </button>
                 <button
                   type="submit"
-                  className="clay-button clay-orange text-white px-6 py-2 text-xs font-bold rounded-full cursor-pointer active:scale-95 transition-all shadow-md"
+                  className="clay-button clay-orange text-white px-6 py-2 text-xs font-bold rounded-full cursor-pointer active:scale-95 transition-all shadow-md whitespace-nowrap"
                 >
-                  ذخیره تغییرات در دیتابیس سرور
+                  {isEn ? 'Save Changes to Server DB' : 'ذخیره تغییرات در دیتابیس سرور'}
                 </button>
               </div>
             </form>
@@ -728,34 +888,42 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               {/* Toolbar */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="relative w-full sm:w-72">
-                  <Search className="w-4 h-4 text-stone-400 absolute right-3 top-2.5" />
+                  <Search className="w-4 h-4 text-stone-400 absolute start-3 top-2.5" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="جستجو در نگارخانه‌ها یا هنرمندان..."
-                    className="clay-input w-full pr-9 pl-3 py-2 rounded-xl text-xs bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700"
+                    placeholder={isEn ? 'Search galleries or artists...' : 'جستجو در نگارخانه‌ها یا هنرمندان...'}
+                    className="clay-input w-full ps-9 pe-3 py-2 rounded-xl text-xs bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700"
                   />
                 </div>
 
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                  <span className="text-xs text-stone-500 font-medium">
-                    مجموع گالری‌ها: {toPersianDigits(galleries.length)}
+                  <span className="text-xs text-stone-500 font-medium whitespace-nowrap">
+                    {isEn ? `Total galleries: ${galleries.length}` : `مجموع گالری‌ها: ${toPersianDigits(galleries.length)}`}
                   </span>
                   <button
                     onClick={startCreate}
-                    className="clay-button clay-orange text-white px-3 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all shadow-xs"
+                    className="clay-button clay-orange text-white px-3 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all shadow-xs whitespace-nowrap"
                   >
-                    <Plus className="w-4 h-4 stroke-[2.5]" />
-                    <span>افزودن نمایشگاه جدید</span>
+                    <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
+                    <span>{isEn ? 'Add Exhibition' : 'افزودن نمایشگاه جدید'}</span>
                   </button>
                 </div>
               </div>
 
               {/* Galleries Table / List */}
-              <div className="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-[55vh] overflow-y-auto pe-1">
                 {filteredGalleries.map((gallery) => {
                   const ex = gallery.activeExhibition;
+                  const gName = isEn ? getGalleryDisplayNameEn(gallery) : gallery.name;
+                  const exTitle = ex ? (isEn ? getExhibitionTitleEn(ex) : ex.title) : '';
+                  const exArtist = ex ? (isEn ? formatArtistNameEn(ex.artist, ex.artistEn) : ex.artist) : '';
+                  const mediumBadge = ex
+                    ? (isEn
+                        ? getExhibitionMediumEn(ex.title, ex.artist, ex.type, ex.eventId, ex.medium, ex.mediumEn)
+                        : (ex.medium || 'نمایشگاه فعال'))
+                    : '';
                   return (
                     <div
                       key={gallery.id}
@@ -766,7 +934,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                           {ex?.poster || gallery.posterImage ? (
                             <img
                               src={ex?.poster || gallery.posterImage}
-                              alt={gallery.name}
+                              alt={gName}
                               className="w-full h-full object-cover"
                             />
                           ) : (
@@ -774,22 +942,40 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                           )}
                         </div>
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <h4 className="font-bold text-xs sm:text-sm text-stone-900 dark:text-stone-100 truncate">
-                              {gallery.name}
+                              {gName}
                             </h4>
                             {ex?.title && (
-                              <span className="text-2xs bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 px-2 py-0.5 rounded-full font-bold">
-                                {ex.medium || 'نمایشگاه فعال'}
+                              <span className="text-2xs bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 px-2 py-0.5 rounded-full font-bold whitespace-nowrap">
+                                {mediumBadge}
                               </span>
                             )}
                           </div>
                           <p className="text-xs text-stone-500 dark:text-stone-400 truncate mt-0.5">
-                            {ex?.title ? `«${ex.title}» اثر ${ex.artist || 'هنرمند'}` : 'بدون نمایشگاه جاری ثبت‌شده'}
+                            {ex?.title
+                              ? (isEn
+                                  ? `"${exTitle}" by ${exArtist || 'Artist'}`
+                                  : `«${exTitle}» اثر ${exArtist || 'هنرمند'}`)
+                              : (isEn ? 'No active exhibition recorded' : 'بدون نمایشگاه جاری ثبت‌شده')}
                           </p>
                           <div className="flex items-center gap-3 text-2xs text-stone-400 mt-1">
-                            <span>{gallery.neighborhoodFa || gallery.neighborhood || 'تهران'}</span>
-                            {ex?.openingDate && <span>· افتتاحیه: {toPersianDigits(ex.openingDate)}</span>}
+                            <span>
+                              {isEn
+                                ? getNeighborhoodEn(gallery.neighborhood, gallery.neighborhoodFa)
+                                : (gallery.neighborhoodFa || gallery.neighborhood || 'تهران')}
+                            </span>
+                            {ex?.openingDate && (
+                              <span>
+                                ·{' '}
+                                {isEn
+                                  ? `Opens: ${
+                                      parsePersianDateToGregorian(ex.openingDate)?.formattedWithWeekday ||
+                                      transliteratePersianToLatin(ex.openingDate)
+                                    }`
+                                  : `افتتاحیه: ${toPersianDigits(ex.openingDate)}`}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -797,15 +983,16 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                       <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
                         <button
                           onClick={() => startEdit(gallery)}
-                          title="ویرایش"
-                          className="clay-button clay-base px-2.5 py-1.5 rounded-full text-xs font-bold text-[#3D5B99] dark:text-[#A3C2E4] flex items-center gap-1 cursor-pointer active:scale-95"
+                          title={isEn ? 'Edit' : 'ویرایش'}
+                          className="clay-button clay-base px-2.5 py-1.5 rounded-full text-xs font-bold text-[#3D5B99] dark:text-[#A3C2E4] flex items-center gap-1 cursor-pointer active:scale-95 whitespace-nowrap"
                         >
-                          <Edit3 className="w-3.5 h-3.5" />
-                          <span>ویرایش</span>
+                          <Edit3 className="w-3.5 h-3.5 shrink-0" />
+                          <span>{isEn ? 'Edit' : 'ویرایش'}</span>
                         </button>
                         <button
-                          onClick={() => handleDelete(gallery.id, gallery.name)}
-                          title="حذف"
+                          onClick={() => handleDelete(gallery.id, gName)}
+                          title={isEn ? 'Delete' : 'حذف'}
+                          aria-label={isEn ? 'Delete' : 'حذف'}
                           className="clay-button clay-base px-2 py-1.5 rounded-full text-xs text-rose-500 hover:text-rose-700 flex items-center cursor-pointer active:scale-95"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

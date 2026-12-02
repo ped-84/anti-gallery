@@ -5,9 +5,11 @@ import {
   PERSIAN_CURATED_TOURS,
   PersianCuratedTour,
   CuratedTourFilterMode,
-  getCuratedToursByMode
+  getCuratedToursByMode,
+  getShortCuratedTourTitle
 } from './data/curatedTours';
 import { optimizeGalleryRoute, calculateFixedRoute } from './utils/routeOptimizer';
+import { useLocale } from './i18n/LocaleContext';
 import {
   toPersianDigits,
   TrafficCondition,
@@ -17,6 +19,13 @@ import {
   isThisWeekOpening,
   isExhibitionExpired
 } from './utils/persianUtils';
+import {
+  getGalleryDisplayNameEn,
+  formatGalleryAddressEn,
+  getExhibitionTitleEn,
+  formatArtistNameEn,
+  getNeighborhoodEn
+} from './utils/englishUtils';
 import { Header, APP_VERSION } from './components/Header';
 import { GalleryCard } from './components/GalleryCard';
 import { getTourColorTheme } from './utils/roadLayout';
@@ -46,6 +55,7 @@ import {
   Building2,
   Navigation,
   ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   Car,
   Footprints
@@ -72,6 +82,7 @@ function isLegacyDefaultList(ids: any): boolean {
 }
 
 export default function App() {
+  const { locale, isEn, dir } = useLocale();
   // All galleries in database (seeded from bundled rawGalleriesData, synced dynamically with server)
   const [allGalleries, setAllGalleries] = useState<Gallery[]>(() => rawGalleriesData as Gallery[]);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
@@ -447,17 +458,22 @@ export default function App() {
   }, [travelMode]);
 
   const currentCuratedTours = useMemo(() => {
-    return getCuratedToursByMode(galleries, curatedTourMode, travelMode);
-  }, [galleries, curatedTourMode, travelMode]);
+    return getCuratedToursByMode(galleries, curatedTourMode, travelMode, locale);
+  }, [galleries, curatedTourMode, travelMode, locale]);
 
   const neighborhoods = useMemo(() => {
-    const set = new Set<string>();
+    const byLabel = new Map<string, { value: string; label: string }>();
     galleries.forEach((g) => {
-      const neigh = g.neighborhoodFa || getPersianNeighborhood(g.neighborhood);
-      if (neigh) set.add(neigh);
+      const value = getPersianNeighborhood(g.neighborhood || g.neighborhoodFa || '');
+      const label = isEn ? getNeighborhoodEn(g.neighborhood, value) : value;
+      if (value && label && !byLabel.has(label)) {
+        byLabel.set(label, { value, label });
+      }
     });
-    return Array.from(set).sort();
-  }, [galleries]);
+    return Array.from(byLabel.values()).sort((a, b) =>
+      a.label.localeCompare(b.label, isEn ? 'en' : 'fa')
+    );
+  }, [galleries, isEn]);
 
   // Filtered and sorted galleries (Default: Sorted by latest exhibition / latest additions)
   const filteredGalleries = useMemo(() => {
@@ -480,23 +496,38 @@ export default function App() {
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const displayName = getGalleryDisplayName(gallery);
+        const displayNameEn = getGalleryDisplayNameEn(gallery);
         const matchesName =
           (gallery.nameFa || '').toLowerCase().includes(q) ||
           (gallery.name || '').toLowerCase().includes(q) ||
-          displayName.toLowerCase().includes(q);
-        const matchesAddr = (gallery.addressFa || gallery.address).toLowerCase().includes(q);
-        const matchesNeigh = (gallery.neighborhoodFa || getPersianNeighborhood(gallery.neighborhood)).toLowerCase().includes(q);
+          displayName.toLowerCase().includes(q) ||
+          displayNameEn.toLowerCase().includes(q);
+        const matchesAddr =
+          (gallery.addressFa || gallery.address).toLowerCase().includes(q) ||
+          formatGalleryAddressEn(gallery).toLowerCase().includes(q);
+        const neighFa = gallery.neighborhoodFa || getPersianNeighborhood(gallery.neighborhood);
+        const matchesNeigh =
+          neighFa.toLowerCase().includes(q) ||
+          getNeighborhoodEn(gallery.neighborhood, neighFa).toLowerCase().includes(q);
 
         const activeEx = gallery.activeExhibition;
         const matchesActiveEx = activeEx && (
           activeEx.title.toLowerCase().includes(q) ||
+          getExhibitionTitleEn(activeEx).toLowerCase().includes(q) ||
           (activeEx.artist || '').toLowerCase().includes(q) ||
+          formatArtistNameEn(activeEx.artist, activeEx.artistEn).toLowerCase().includes(q) ||
+          formatArtistNameEn(activeEx.artist).toLowerCase().includes(q) ||
           (activeEx.type || '').toLowerCase().includes(q) ||
           (activeEx.openingDate || '').toLowerCase().includes(q)
         );
 
         const matchesOtherExhibitions = gallery.exhibitions?.some(
-          (e) => e.title.toLowerCase().includes(q) || (e.artist || '').toLowerCase().includes(q)
+          (e) =>
+            e.title.toLowerCase().includes(q) ||
+            getExhibitionTitleEn(e).toLowerCase().includes(q) ||
+            (e.artist || '').toLowerCase().includes(q) ||
+            formatArtistNameEn(e.artist, e.artistEn).toLowerCase().includes(q) ||
+            formatArtistNameEn(e.artist).toLowerCase().includes(q)
         );
 
         if (!matchesName && !matchesAddr && !matchesNeigh && !matchesActiveEx && !matchesOtherExhibitions) {
@@ -505,7 +536,7 @@ export default function App() {
       }
 
       if (selectedNeighborhood !== 'All') {
-        const currentNeigh = gallery.neighborhoodFa || getPersianNeighborhood(gallery.neighborhood);
+        const currentNeigh = getPersianNeighborhood(gallery.neighborhood || gallery.neighborhoodFa || '');
         if (currentNeigh !== selectedNeighborhood) return false;
       }
 
@@ -515,7 +546,9 @@ export default function App() {
     // Default Sorting: Latest exhibition / newest event ID descending
     return filtered.sort((a, b) => {
       if (sortBy === 'name') {
-        return getGalleryDisplayName(a).localeCompare(getGalleryDisplayName(b), 'fa');
+        return isEn
+          ? getGalleryDisplayNameEn(a).localeCompare(getGalleryDisplayNameEn(b), 'en')
+          : getGalleryDisplayName(a).localeCompare(getGalleryDisplayName(b), 'fa');
       }
 
       const aEventId = a.activeExhibition?.eventId || (a.posterImage ? a.id : 0);
@@ -527,7 +560,7 @@ export default function App() {
 
       return b.id - a.id;
     });
-  }, [galleries, searchQuery, selectedNeighborhood, galleryFilterTab, maxOpeningScore, sortBy]);
+  }, [galleries, searchQuery, selectedNeighborhood, galleryFilterTab, maxOpeningScore, sortBy, isEn]);
 
   const [startGalleryId, setStartGalleryId] = useState<number | null>(() => {
     try {
@@ -557,7 +590,11 @@ export default function App() {
   const [isMapActive, setIsMapActive] = useState<boolean>(false);
   const [isPrivacyModalOpen, setIsPrivacyModalOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    return window.location.pathname === '/privacy' || window.location.hash.includes('privacy');
+    return (
+      window.location.pathname === '/privacy' ||
+      window.location.pathname === '/en/privacy' ||
+      window.location.hash.includes('privacy')
+    );
   });
 
   useEffect(() => {
@@ -618,7 +655,7 @@ export default function App() {
           setIsLocatingGps(false);
           const defaultOrigin: CustomOrigin = {
             type: 'gps',
-            name: 'موقعیت فعلی شما (GPS)',
+            name: isEn ? 'Your Location (GPS)' : 'موقعیت فعلی شما (GPS)',
             lat: pos.coords.latitude,
             lng: pos.coords.longitude
           };
@@ -649,8 +686,10 @@ export default function App() {
   const handleRequestGps = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       showToast(
-        'عدم پشتیبانی از موقعیت‌یاب',
-        'مرورگر شما از قابلیت دریافت خودکار موقعیت مکانی پشتیبانی نمی‌کند.',
+        isEn ? 'Geolocation Not Supported' : 'عدم پشتیبانی از موقعیت‌یاب',
+        isEn
+          ? 'Your browser does not support automatic location access.'
+          : 'مرورگر شما از قابلیت دریافت خودکار موقعیت مکانی پشتیبانی نمی‌کند.',
         'warning'
       );
       return;
@@ -661,7 +700,7 @@ export default function App() {
         setIsLocatingGps(false);
         const newOrigin: CustomOrigin = {
           type: 'gps',
-          name: 'موقعیت فعلی شما (GPS)',
+          name: isEn ? 'Your Location (GPS)' : 'موقعیت فعلی شما (GPS)',
           lat: pos.coords.latitude,
           lng: pos.coords.longitude
         };
@@ -679,8 +718,10 @@ export default function App() {
           newOrigin
         );
         showToast(
-          'موقعیت مکانی شما با موفقیت ثبت شد',
-          'مبدأ کل مسیر به موقعیت زنده فعلی شما تغییر کرد و برنامه سفر بر این اساس به‌روزرسانی شد.',
+          isEn ? 'Location Registered' : 'موقعیت مکانی شما با موفقیت ثبت شد',
+          isEn
+            ? 'Your route origin is now set to your live GPS location.'
+            : 'مبدأ کل مسیر به موقعیت زنده فعلی شما تغییر کرد و برنامه سفر بر این اساس به‌روزرسانی شد.',
           'success',
           3500
         );
@@ -689,8 +730,10 @@ export default function App() {
         setIsLocatingGps(false);
         console.warn('Geolocation error:', err.message);
         showToast(
-          'عدم دسترسی به موقعیت مکانی',
-          'امکان دریافت خودکار موقعیت مکانی وجود نداشت. لطفاً مجوز GPS را در مرورگر تأیید کرده یا محله خود را از منو انتخاب فرمایید.',
+          isEn ? 'Location Access Unavailable' : 'عدم دسترسی به موقعیت مکانی',
+          isEn
+            ? 'Could not retrieve your GPS position. Enable location permission or select a district.'
+            : 'امکان دریافت خودکار موقعیت مکانی وجود نداشت. لطفاً مجوز GPS را در مرورگر تأیید کرده یا محله خود را از منو انتخاب فرمایید.',
           'warning',
           5000
         );
@@ -770,7 +813,8 @@ export default function App() {
         startGalleryId: startId,
         endGalleryId: endId,
         startTime: startTimeMin,
-        dwellMinutes: savedDuration
+        dwellMinutes: savedDuration,
+        locale
       });
 
       if (requestId !== latestRequestIdRef.current) {
@@ -839,6 +883,8 @@ export default function App() {
 
           if (matchingGalleries.length === orderedIds.length) {
             calculateFixedRoute(matchingGalleries, {
+              mode: travelMode,
+              locale,
               customStart: originLocation && originLocation.lat !== 0 ? { name: originLocation.name, lat: originLocation.lat, lng: originLocation.lng } : undefined
             }).then((res) => {
               setRouteResult(res);
@@ -937,7 +983,8 @@ export default function App() {
         mode: routeResult.mode,
         isRoundTrip: routeResult.isRoundTrip,
         trafficCondition: routeResult.trafficCondition,
-        customStart: routeResult.originPoint
+        customStart: routeResult.originPoint,
+        locale
       });
       setRouteResult(newResult);
       setStartGalleryId(reversed[0].id);
@@ -962,7 +1009,8 @@ export default function App() {
         mode: routeResult.mode,
         isRoundTrip: routeResult.isRoundTrip,
         trafficCondition: routeResult.trafficCondition,
-        customStart: routeResult.originPoint
+        customStart: routeResult.originPoint,
+        locale
       });
       setRouteResult(newResult);
       setStartGalleryId(list[0].id);
@@ -999,8 +1047,10 @@ export default function App() {
       localStorage.removeItem(STORAGE_KEYS.END_ID);
     } catch {}
     showToast(
-      'برنامه سفر پاک شد',
-      'تمام نگارخانه‌ها از برنامه گشت شما خارج شدند.',
+      isEn ? 'Itinerary Cleared' : 'برنامه سفر پاک شد',
+      isEn
+        ? 'All galleries have been removed from your route.'
+        : 'تمام نگارخانه‌ها از برنامه گشت شما خارج شدند.',
       'info',
       3000
     );
@@ -1020,8 +1070,10 @@ export default function App() {
       setActiveCuratedRouteId(theme.routeId);
 
       showToast(
-        `گشت آماده «${tour.titleFa}» انتخاب شد`,
-        `${toPersianDigits(tour.galleryIds.length)} نگارخانه منتخب این مسیر به برنامه سفر شما افزوده شدند.`,
+        isEn ? `Curated Tour "${tour.title}" Selected` : `گشت آماده «${tour.titleFa}» انتخاب شد`,
+        isEn
+          ? `${tour.galleryIds.length} galleries from this route were added to your itinerary.`
+          : `${toPersianDigits(tour.galleryIds.length)} نگارخانه منتخب این مسیر به برنامه سفر شما افزوده شدند.`,
         'info',
         4000
       );
@@ -1042,7 +1094,7 @@ export default function App() {
         );
       }
     },
-    [travelMode, galleries, originLocation]
+    [travelMode, galleries, originLocation, isEn]
   );
 
   const handleTravelModeChange = useCallback(
@@ -1050,7 +1102,7 @@ export default function App() {
       setTravelMode(newMode);
 
       // Check whether current selected galleries correspond to any curated tour
-      const drivingTours = getCuratedToursByMode(galleries, curatedTourMode, 'driving');
+      const drivingTours = getCuratedToursByMode(galleries, curatedTourMode, 'driving', locale);
       const currentDrivingTour = drivingTours.find(
         (t) =>
           t.galleryIds.length > 0 &&
@@ -1059,7 +1111,7 @@ export default function App() {
       );
 
       if (newMode === 'walking') {
-        const walkingTours = getCuratedToursByMode(galleries, curatedTourMode, 'walking');
+        const walkingTours = getCuratedToursByMode(galleries, curatedTourMode, 'walking', locale);
 
         if (currentDrivingTour) {
           // Find matching walkable tour or subset (e.g. Elahiyeh 3 instead of 4)
@@ -1096,7 +1148,7 @@ export default function App() {
       } else {
         // Switching to driving mode
         // If current tour was a trimmed walking tour (e.g. Elahiyeh 3), restore full driving tour (Elahiyeh 4)
-        const walkingTours = getCuratedToursByMode(galleries, curatedTourMode, 'walking');
+        const walkingTours = getCuratedToursByMode(galleries, curatedTourMode, 'walking', locale);
         const currentWalkingTour = walkingTours.find(
           (t) =>
             t.galleryIds.length > 0 &&
@@ -1131,6 +1183,7 @@ export default function App() {
     [
       galleries,
       curatedTourMode,
+      locale,
       selectedGalleryIds,
       selectedGalleries.length,
       routeResult,
@@ -1163,8 +1216,10 @@ export default function App() {
     const count = res?.orderedGalleries.length || selectedGalleries.length;
 
     showToast(
-      'مسیریابی بهینه برای گشت شما انجام شد',
-      `مسیر بهینه برای ${toPersianDigits(count)} نگارخانه بر اساس ترافیک و کمترین مسافت محاسبه شد.`
+      isEn ? 'Optimal Route Calculated' : 'مسیریابی بهینه برای گشت شما انجام شد',
+      isEn
+        ? `Optimal path computed across ${count} ${count === 1 ? 'gallery' : 'galleries'} using traffic and shortest distance.`
+        : `مسیر بهینه برای ${toPersianDigits(count)} نگارخانه بر اساس ترافیک و کمترین مسافت محاسبه شد.`
     );
 
     setTimeout(() => {
@@ -1173,7 +1228,7 @@ export default function App() {
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }, 150);
-  }, [canOptimize, isOptimizing, runRouteOptimization, selectedGalleries.length, showToast, setMobileActiveTab]);
+  }, [canOptimize, isOptimizing, runRouteOptimization, selectedGalleries.length, showToast, setMobileActiveTab, isEn]);
 
   const handleGoToRouteSummary = useCallback(() => {
     if (selectedGalleries.length === 0) return;
@@ -1193,7 +1248,7 @@ export default function App() {
   }, [canOptimize, routeResult, selectedGalleries.length, handleOptimizeClick, setMobileActiveTab]);
 
   return (
-    <div className="min-h-screen bg-[#f3f5f8] dark:bg-[#12151e] text-stone-800 dark:text-stone-100 flex flex-col font-sans transition-colors duration-200 overflow-x-hidden">
+    <div dir={dir} className="min-h-screen bg-[#f3f5f8] dark:bg-[#12151e] text-stone-800 dark:text-stone-100 flex flex-col font-sans transition-colors duration-200 overflow-x-hidden">
       {/* Top Bar (Claymorphic with Stickdazzle Palette, Fully Responsive) */}
       <Header
         isDarkMode={isDarkMode}
@@ -1205,10 +1260,18 @@ export default function App() {
       {/* Operational Ribbon */}
       <div className="bg-[#e4ebf5] dark:bg-[#161a24] text-stone-700 dark:text-stone-300 py-2.5 sm:py-3 border-b border-[#E1E1E1] dark:border-stone-800">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-3 font-medium">
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-3 h-3 rounded-full bg-[#F76B1C] inline-block shadow-sm shrink-0"></span>
-            <span className="text-sm sm:text-base font-medium">
-              <strong>{toPersianDigits(totalWithPosters)} نمایشگاه جاری</strong> از میان {toPersianDigits(galleries.length)} نگارخانه فعال در تهران
+            <span className="text-sm sm:text-base font-medium truncate">
+              {isEn ? (
+                <>
+                  <strong>{totalWithPosters} Live Exhibitions</strong> across {galleries.length} Tehran galleries
+                </>
+              ) : (
+                <>
+                  <strong>{toPersianDigits(totalWithPosters)} نمایشگاه جاری</strong> از میان {toPersianDigits(galleries.length)} نگارخانه فعال در تهران
+                </>
+              )}
             </span>
           </div>
         </div>
@@ -1221,155 +1284,159 @@ export default function App() {
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div className="min-w-0">
               <h1 className="text-xl sm:text-2xl font-bold text-[#1d2d4c] dark:text-white leading-snug">
-                بهترین مسیر آرت‌گشت در تهران
+                {isEn ? 'Discover the Best Art Gallery Route in Tehran' : 'بهترین مسیر آرت‌گشت در تهران'}
               </h1>
               <p className="text-sm sm:text-md text-stone-600 dark:text-stone-300 mt-1.5 leading-relaxed">
-                گالری‌ها را با «افزودن به گشت» انتخاب کن یا یکی از گشت‌های آماده‌ی زیر را بزن؛ آرت‌گشت ترتیب بهینه را با ساعت کار گالری‌ها و ترافیک تهران پیدا می‌کند.
+                {isEn
+                  ? 'Tap "Add to Tour" on any gallery below or pick a curated route—Art Gasht optimizes the stop order around gallery hours and Tehran traffic.'
+                  : 'گالری‌ها را با «افزودن به گشت» انتخاب کن یا یکی از گشت‌های آماده‌ی زیر را بزن؛ آرت‌گشت ترتیب بهینه را با ساعت کار گالری‌ها و ترافیک تهران پیدا می‌کند.'}
               </p>
             </div>
             {/* گشت‌های آماده: قبلاً یک کارت جدا بالای همین کارت بود */}
             <button
               type="button"
               onClick={() => setIsCuratedModalOpen(true)}
-              className="clay-button clay-orange text-white px-4 py-2.5 text-sm font-bold flex items-center justify-center gap-2 rounded-full shadow-md hover:brightness-105 active:scale-95 transition-all shrink-0 cursor-pointer w-full sm:w-auto"
+              className="clay-button clay-orange text-white px-4 py-2.5 text-sm font-bold flex items-center justify-center gap-2 rounded-full shadow-md hover:brightness-105 active:scale-95 transition-all shrink-0 cursor-pointer w-full sm:w-auto whitespace-nowrap"
             >
               <Sparkles className="w-4 h-4 text-white stroke-[2.2] shrink-0" aria-hidden="true" />
-              <span>گشت‌های آماده روی نقشه</span>
+              <span>{isEn ? 'Curated Routes on Map' : 'گشت‌های آماده روی نقشه'}</span>
             </button>
           </div>
 
           {/* Quick Tour Presets */}
           <div className="mt-4 pt-3.5 border-t border-[#E1E1E1] dark:border-stone-800 flex items-center gap-2 flex-wrap">
             {/* Mode Switcher Pill (Authentic Claymorphic Segmented Control) */}
-            <div className="flex items-center p-1 rounded-full bg-[#eaedf4] dark:bg-[#121620] border border-[#d2d9e6] dark:border-[#262f40] shadow-inner text-xs sm:text-xs font-bold shrink-0 ml-1">
+            <div className="flex items-center p-1 rounded-full bg-[#eaedf4] dark:bg-[#121620] border border-[#d2d9e6] dark:border-[#262f40] shadow-inner text-xs sm:text-xs font-bold shrink-0 me-1">
               <button
                 type="button"
                 onClick={() => setCuratedTourMode('openings-only')}
-                className={`px-3.5 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   curatedTourMode === 'openings-only'
                     ? 'bg-white dark:bg-gradient-to-b dark:from-[#252e40] dark:to-[#1a2130] text-[#F76B1C] dark:text-white shadow-sm dark:shadow-md border border-black/5 dark:border-white/10'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
                 }`}
-                title="فقط تورهای گالری‌هایی که این هفته افتتاحیه دارند"
+                title={isEn ? 'Only tours of galleries opening this week' : 'فقط تورهای گالری‌هایی که این هفته افتتاحیه دارند'}
               >
                 <Flame className={`w-3.5 h-3.5 shrink-0 ${curatedTourMode === 'openings-only' ? 'text-[#F76B1C]' : 'text-stone-400 dark:text-stone-500'}`} />
-                <span>فقط افتتاحیه</span>
+                <span>{isEn ? 'Openings Only' : 'فقط افتتاحیه'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setCuratedTourMode('all-active')}
-                className={`px-3.5 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   curatedTourMode === 'all-active'
                     ? 'bg-white dark:bg-gradient-to-b dark:from-[#252e40] dark:to-[#1a2130] text-[#1856C7] dark:text-[#93c5fd] shadow-sm dark:shadow-md border border-black/5 dark:border-white/10'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
                 }`}
-                title="همه گالری‌های باز و فعالِ پیوسته در مسیر"
+                title={isEn ? 'All currently open and active exhibitions along the route' : 'همه گالری‌های باز و فعالِ پیوسته در مسیر'}
               >
                 <Sparkles className={`w-3.5 h-3.5 shrink-0 ${curatedTourMode === 'all-active' ? 'text-[#1856C7] dark:text-[#93c5fd]' : 'text-stone-400 dark:text-stone-500'}`} />
-                <span>همه فعال و باز</span>
+                <span>{isEn ? 'All Active' : 'همه فعال و باز'}</span>
               </button>
             </div>
 
             {/* Travel Mode Switcher Pill (با خودرو vs پیاده‌روی) */}
-            <div className="flex items-center p-1 rounded-full bg-[#eaedf4] dark:bg-[#121620] border border-[#d2d9e6] dark:border-[#262f40] shadow-inner text-xs sm:text-xs font-bold shrink-0 ml-1">
+            <div className="flex items-center p-1 rounded-full bg-[#eaedf4] dark:bg-[#121620] border border-[#d2d9e6] dark:border-[#262f40] shadow-inner text-xs sm:text-xs font-bold shrink-0 me-1">
               <button
                 type="button"
                 onClick={() => handleTravelModeChange('driving')}
-                className={`px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   travelMode === 'driving'
                     ? 'bg-white dark:bg-gradient-to-b dark:from-[#252e40] dark:to-[#1a2130] text-[#3D5B99] dark:text-[#A3C2E4] shadow-sm dark:shadow-md border border-black/5 dark:border-white/10'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
                 }`}
-                title="مسیریابی سواره و نمایش تمام گشت‌های محله‌ای"
+                title={isEn ? 'Driving routes showing all Tehran district tours' : 'مسیریابی سواره و نمایش تمام گشت‌های محله‌ای'}
               >
                 <Car className="w-3.5 h-3.5 shrink-0 text-[#3D5B99]" />
-                <span>با خودرو</span>
+                <span>{isEn ? 'Drive' : 'با خودرو'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleTravelModeChange('walking')}
-                className={`px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   travelMode === 'walking'
                     ? 'bg-white dark:bg-gradient-to-b dark:from-[#252e40] dark:to-[#1a2130] text-[#F76B1C] dark:text-[#ff9d66] shadow-sm dark:shadow-md border border-black/5 dark:border-white/10'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
                 }`}
-                title="فقط گشت‌های کاملاً پیاده با فواصل کوتاه و بدون عبور از بزرگراه"
+                title={isEn ? 'Strictly walkable tours with short hops and no highway crossings' : 'فقط گشت‌های کاملاً پیاده با فواصل کوتاه و بدون عبور از بزرگراه'}
               >
                 <Footprints className="w-3.5 h-3.5 shrink-0 text-[#F76B1C]" />
-                <span>پیاده‌روی</span>
+                <span>{isEn ? 'Walk' : 'پیاده‌روی'}</span>
               </button>
             </div>
 
-            <span className="text-stone-300 dark:text-stone-700 hidden sm:inline">|</span>
+            {currentCuratedTours.length > 0 && (
+              <span className="text-stone-300 dark:text-stone-700 hidden sm:inline">|</span>
+            )}
 
             {/* Tour buttons for current mode */}
-            {currentCuratedTours.map((tour) => {
-              const theme = getTourColorTheme(tour.id + ' ' + tour.titleFa + ' ' + tour.neighborhoodFa);
-              const isSelected =
-                tour.galleryIds.length > 0 &&
-                tour.galleryIds.length === selectedGalleryIds.length &&
-                tour.galleryIds.every((id) => selectedGalleryIds.includes(id));
+            {currentCuratedTours.length > 0 ? (
+              currentCuratedTours.map((tour) => {
+                const theme = getTourColorTheme(tour.id + ' ' + tour.titleFa + ' ' + tour.neighborhoodFa);
+                const isSelected =
+                  tour.galleryIds.length > 0 &&
+                  tour.galleryIds.length === selectedGalleryIds.length &&
+                  tour.galleryIds.every((id) => selectedGalleryIds.includes(id));
+                const shortLabel = getShortCuratedTourTitle(tour, isEn);
 
-              return (
-                <button
-                  key={tour.id}
-                  type="button"
-                  onClick={() => handleSelectCuratedTour(tour)}
-                  style={
-                    isSelected
-                      ? {
-                          backgroundColor: theme.activeBg,
-                          color: theme.activeText,
-                          borderColor: theme.activeBorder,
-                          boxShadow: `0 4px 14px -2px ${theme.activeGlow}`
-                        }
-                      : isDarkMode
-                      ? {
-                          backgroundColor: theme.bgDark,
-                          color: theme.textDark,
-                          borderColor: theme.borderDark
-                        }
-                      : {
-                          backgroundColor: theme.bg,
-                          color: theme.text,
-                          borderColor: theme.border
-                        }
-                  }
-                  className="clay-button text-xs sm:text-sm px-3.5 py-1.5 font-bold transition-all hover:scale-105 active:scale-95 flex items-center gap-1.5 rounded-full border outline-none focus:outline-none cursor-pointer"
-                  title={`${tour.titleFa} (${toPersianDigits(tour.galleryIds.length)} گالری - فاصله ایستگاه‌ها زیر ${toPersianDigits(tour.maxHopKm || 1.5)} کم)`}
-                >
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0 transition-transform"
-                    style={{
-                      backgroundColor: isSelected ? theme.activeDot : theme.dot
-                    }}
-                  />
-                  <span>
-                    {tour.titleFa
-                      .replace('معاصر کریم‌خان', 'کریم‌خان')
-                      .replace('موزه معاصر و پارک لاله', 'پارک لاله و کشاورز')
-                      .replace('گذر افتتاحیه‌های ', '')
-                      .replace('مدار افتتاحیه‌های ', '')
-                      .replace('مسیر هنری ', '')
-                      .replace('گشت افتتاحیه‌های ', '')
-                      .replace('محور افتتاحیه‌های ', '')
-                      .replace('گذر هنر ', '')
-                      .replace('محور هنر ', '')
-                      .replace('محور ', '')
-                      .replace('گشت طلایی ', '')
-                      .replace('مدار هنری ', '')
-                      .replace('مسیر تاریخی ', '')
-                      .replace('مثلث ', '')}
-                  </span>
-                  <span
-                    className="text-xs font-bold font-sans"
-                    style={{ opacity: isSelected ? 0.9 : 0.7 }}
+                return (
+                  <button
+                    key={tour.id}
+                    type="button"
+                    onClick={() => handleSelectCuratedTour(tour)}
+                    style={
+                      isSelected
+                        ? {
+                            backgroundColor: theme.activeBg,
+                            color: theme.activeText,
+                            borderColor: theme.activeBorder,
+                            boxShadow: `0 4px 14px -2px ${theme.activeGlow}`
+                          }
+                        : isDarkMode
+                        ? {
+                            backgroundColor: theme.bgDark,
+                            color: theme.textDark,
+                            borderColor: theme.borderDark
+                          }
+                        : {
+                            backgroundColor: theme.bg,
+                            color: theme.text,
+                            borderColor: theme.border
+                          }
+                    }
+                    className="clay-button text-xs sm:text-sm px-3.5 py-1.5 font-bold transition-all hover:scale-105 active:scale-95 flex items-center gap-1.5 rounded-full border outline-none focus:outline-none cursor-pointer whitespace-nowrap"
+                    title={
+                      isEn
+                        ? `${tour.title} (${tour.galleryIds.length} galleries · hops under ${tour.maxHopKm || 1.5} km)`
+                        : `${tour.titleFa} (${toPersianDigits(tour.galleryIds.length)} گالری - فاصله ایستگاه‌ها زیر ${toPersianDigits(tour.maxHopKm || 1.5)} کم)`
+                    }
                   >
-                    <bdi>({toPersianDigits(tour.galleryIds.length)})</bdi>
-                  </span>
-                </button>
-              );
-            })}
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0 transition-transform"
+                      style={{
+                        backgroundColor: isSelected ? theme.activeDot : theme.dot
+                      }}
+                    />
+                    <span>{shortLabel}</span>
+                    <span
+                      className="text-xs font-bold font-sans"
+                      style={{ opacity: isSelected ? 0.9 : 0.7 }}
+                    >
+                      <bdi>({isEn ? tour.galleryIds.length : toPersianDigits(tour.galleryIds.length)})</bdi>
+                    </span>
+                  </button>
+                );
+              })
+            ) : (
+              <button
+                type="button"
+                onClick={() => setCuratedTourMode('all-active')}
+                className="clay-button text-xs sm:text-sm px-3.5 py-1.5 font-bold transition-all hover:scale-105 active:scale-95 flex items-center gap-1.5 rounded-full border border-[#1856C7]/25 dark:border-[#93c5fd]/25 text-[#1856C7] dark:text-[#93c5fd] bg-blue-50/70 dark:bg-[#1a2232]/70 cursor-pointer whitespace-nowrap"
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>{isEn ? 'Show All Active Exhibition Tours' : 'نمایش مسیرهای همه نمایشگاه‌های فعال'}</span>
+              </button>
+            )}
           </div>
         </section>
 
@@ -1385,7 +1452,11 @@ export default function App() {
             }`}
           >
             <Palette className="w-4 h-4 shrink-0" />
-            <span className="whitespace-nowrap">فهرست نمایشگاه‌ها <bdi className="font-sans">({toPersianDigits(filteredGalleries.length)})</bdi></span>
+            <span className="whitespace-nowrap">
+              {isEn
+                ? `Exhibitions (${filteredGalleries.length})`
+                : <>فهرست نمایشگاه‌ها <bdi className="font-sans">({toPersianDigits(filteredGalleries.length)})</bdi></>}
+            </span>
           </button>
           <button
             type="button"
@@ -1397,7 +1468,11 @@ export default function App() {
             }`}
           >
             <MapIcon className="w-4 h-4 shrink-0" />
-            <span className="whitespace-nowrap">نقشه و مسیر <bdi className="font-sans">({toPersianDigits(selectedGalleries.length)})</bdi></span>
+            <span className="whitespace-nowrap">
+              {isEn
+                ? `Map & Route (${selectedGalleries.length})`
+                : <>نقشه و مسیر <bdi className="font-sans">({toPersianDigits(selectedGalleries.length)})</bdi></>}
+            </span>
           </button>
         </div>
 
@@ -1409,7 +1484,9 @@ export default function App() {
                 fallback={
                   <div className="w-full h-full bg-[#f4f7fb] dark:bg-[#121620] animate-pulse flex flex-col items-center justify-center gap-2 text-stone-400">
                     <MapIcon className="w-7 h-7 text-[#10335e] dark:text-[#60a5fa] animate-bounce" />
-                    <span className="text-xs font-bold text-[#10335e] dark:text-stone-300">در حال بارگذاری نقشه تعاملی تهران...</span>
+                    <span className="text-xs font-bold text-[#10335e] dark:text-stone-300">
+                      {isEn ? 'Loading interactive Tehran map...' : 'در حال بارگذاری نقشه تعاملی تهران...'}
+                    </span>
                   </div>
                 }
               >
@@ -1434,10 +1511,16 @@ export default function App() {
                   <MapIcon className="w-6 h-6 text-[#10335e] dark:text-[#60a5fa]" />
                 </div>
                 <span className="text-xs font-bold text-[#10335e] dark:text-stone-200">
-                  نقشه تعاملی گالری‌های تهران
+                  {isEn ? 'Interactive Map of Tehran Galleries' : 'نقشه تعاملی گالری‌های تهران'}
                 </span>
                 <span className="text-2xs text-stone-400">
-                  {isDesktop ? 'جهت بارگذاری سریع نقشه کلیک کنید یا صفحه را پیمایش نمایید' : 'نقشه در تب «نقشه و مسیر» فعال می‌شود'}
+                  {isEn
+                    ? isDesktop
+                      ? 'Click or scroll to load the interactive map'
+                      : 'Map activates on the Map & Route tab'
+                    : isDesktop
+                    ? 'جهت بارگذاری سریع نقشه کلیک کنید یا صفحه را پیمایش نمایید'
+                    : 'نقشه در تب «نقشه و مسیر» فعال می‌شود'}
                 </span>
               </div>
             )}
@@ -1446,26 +1529,30 @@ export default function App() {
 
         {/* 2-COLUMN SECTION BELOW MAP: Catalog & Route Panel */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-          {/* RIGHT COLUMN: Gallery Directory, Search & Cards (7 cols on lg in RTL) */}
+          {/* START COLUMN: Gallery Directory, Search & Cards (7 cols on lg) */}
           <section className={`lg:col-span-7 flex flex-col space-y-4 sm:space-y-5 ${mobileActiveTab === 'map' ? 'hidden lg:flex' : 'flex'}`}>
             {/* Filter & Search Toolbar */}
             <div className="clay-card p-3.5 sm:p-4.5 bg-white dark:bg-[#181d27] border border-[#E1E1E1] dark:border-stone-800 space-y-3">
               {/* Search input with clay inset */}
               <div className="relative">
-                <Search className="w-5 h-5 text-[#10335e] absolute right-4 top-1/2 -translate-y-1/2" />
+                <Search className="w-5 h-5 text-[#10335e] dark:text-[#A3C2E4] absolute start-4 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
-                  placeholder="جستجوی نام هنرمند (مثلاً داریوش حسینی)، عنوان نمایشگاه، نگارخانه..."
+                  placeholder={
+                    isEn
+                      ? 'Search artist, show, or gallery...'
+                      : 'جستجوی نام هنرمند (مثلاً داریوش حسینی)، عنوان نمایشگاه، نگارخانه...'
+                  }
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="clay-input clay-track w-full pr-12 pl-4 py-3 bg-[#f6f8fb] dark:bg-[#141822] text-base placeholder:text-stone-400 focus:outline-none text-[#1d2d4c] dark:text-white transition-all font-medium border border-[#E1E1E1]/50 rounded-2xl"
+                  className="clay-input clay-track w-full ps-12 pe-16 py-3 bg-[#f6f8fb] dark:bg-[#141822] text-sm sm:text-base placeholder:text-stone-400 focus:outline-none text-[#1d2d4c] dark:text-white transition-all font-medium border border-[#E1E1E1]/50 rounded-2xl"
                 />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-[#F76B1C] hover:text-[#de5508] font-bold"
+                    className="absolute end-3 top-1/2 -translate-y-1/2 text-sm text-[#F76B1C] hover:text-[#de5508] font-bold whitespace-nowrap cursor-pointer"
                   >
-                    پاک کردن
+                    {isEn ? 'Clear' : 'پاک کردن'}
                   </button>
                 )}
               </div>
@@ -1477,44 +1564,74 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setGalleryFilterTab('this-week')}
-                    className={`flex-1 py-2 sm:py-2.5 px-2 rounded-full font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap text-sm text-center ${
+                    className={`flex-1 py-2 sm:py-2.5 px-1.5 sm:px-2 rounded-full font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap text-xs sm:text-sm text-center ${
                       galleryFilterTab === 'this-week'
                         ? 'clay-button clay-base text-[#F76B1C] shadow-sm'
                         : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
                     }`}
                   >
                     <Flame className={`w-4 h-4 shrink-0 hidden sm:block ${galleryFilterTab === 'this-week' ? 'text-[#F76B1C]' : 'text-amber-500'}`} />
-                    <span className="hidden sm:inline">افتتاحیه‌های این هفته</span>
-                    <span className="sm:hidden">این هفته</span>
-                    <span className="text-xs sm:text-sm font-bold font-sans opacity-80"><bdi>({toPersianDigits(totalThisWeek)})</bdi></span>
+                    {isEn ? (
+                      <span>This Week</span>
+                    ) : (
+                      <>
+                        <span className="hidden sm:inline">افتتاحیه‌های این هفته</span>
+                        <span className="sm:hidden">این هفته</span>
+                      </>
+                    )}
+                    <span className="text-xs sm:text-sm font-bold font-sans opacity-80">
+                      <bdi>({isEn ? totalThisWeek : toPersianDigits(totalThisWeek)})</bdi>
+                    </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setGalleryFilterTab('all-active')}
-                    className={`flex-1 py-2 sm:py-2.5 px-2 rounded-full font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap text-sm text-center ${
+                    className={`flex-1 py-2 sm:py-2.5 px-1.5 sm:px-2 rounded-full font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap text-xs sm:text-sm text-center ${
                       galleryFilterTab === 'all-active'
                         ? 'clay-button clay-base text-[#10335e] dark:text-[#A3C2E4] shadow-sm'
                         : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
                     }`}
                   >
                     <Palette className="w-4 h-4 shrink-0 hidden sm:block" />
-                    <span className="hidden sm:inline">نمایشگاه‌های جاری</span>
-                    <span className="sm:hidden">جاری</span>
-                    <span className="text-xs sm:text-sm font-bold font-sans opacity-80"><bdi>({toPersianDigits(totalWithPosters)})</bdi></span>
+                    {isEn ? (
+                      <>
+                        <span className="hidden sm:inline">Active Shows</span>
+                        <span className="sm:hidden">Active</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="hidden sm:inline">نمایشگاه‌های جاری</span>
+                        <span className="sm:hidden">جاری</span>
+                      </>
+                    )}
+                    <span className="text-xs sm:text-sm font-bold font-sans opacity-80">
+                      <bdi>({isEn ? totalWithPosters : toPersianDigits(totalWithPosters)})</bdi>
+                    </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setGalleryFilterTab('all')}
-                    className={`flex-1 py-2 sm:py-2.5 px-2 rounded-full font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap text-sm text-center ${
+                    className={`flex-1 py-2 sm:py-2.5 px-1.5 sm:px-2 rounded-full font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap text-xs sm:text-sm text-center ${
                       galleryFilterTab === 'all'
                         ? 'clay-button clay-base text-[#10335e] dark:text-[#A3C2E4] shadow-sm'
                         : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
                     }`}
                   >
                     <Grid className="w-4 h-4 shrink-0 hidden sm:block" />
-                    <span className="hidden sm:inline">همه نگارخانه‌ها</span>
-                    <span className="sm:hidden">همه</span>
-                    <span className="text-xs sm:text-sm font-bold font-sans opacity-80"><bdi>({toPersianDigits(galleries.length)})</bdi></span>
+                    {isEn ? (
+                      <>
+                        <span className="hidden sm:inline">All Galleries</span>
+                        <span className="sm:hidden">All</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="hidden sm:inline">همه نگارخانه‌ها</span>
+                        <span className="sm:hidden">همه</span>
+                      </>
+                    )}
+                    <span className="text-xs sm:text-sm font-bold font-sans opacity-80">
+                      <bdi>({isEn ? galleries.length : toPersianDigits(galleries.length)})</bdi>
+                    </span>
                   </button>
                 </div>
 
@@ -1524,10 +1641,17 @@ export default function App() {
                   <ClayDropdown
                     value={sortBy}
                     onChange={(val) => setSortBy(val as 'latest' | 'name')}
-                    options={[
-                      { value: 'latest', label: 'ترتیب: جدیدترین رویدادها (پیش‌فرض)' },
-                      { value: 'name', label: 'ترتیب: بر اساس نام نگارخانه' }
-                    ]}
+                    options={
+                      isEn
+                        ? [
+                            { value: 'latest', label: 'Sort: Latest Shows' },
+                            { value: 'name', label: 'Sort: Gallery Name (A–Z)' }
+                          ]
+                        : [
+                            { value: 'latest', label: 'ترتیب: جدیدترین رویدادها (پیش‌فرض)' },
+                            { value: 'name', label: 'ترتیب: بر اساس نام نگارخانه' }
+                          ]
+                    }
                     prefix={<ArrowUpDown className="w-4 h-4" />}
                     className="w-full"
                   />
@@ -1537,8 +1661,11 @@ export default function App() {
                     value={selectedNeighborhood}
                     onChange={(val) => setSelectedNeighborhood(val)}
                     options={[
-                      { value: 'All', label: 'محدوده: تمام محله‌های تهران' },
-                      ...neighborhoods.map((neigh) => ({ value: neigh, label: neigh }))
+                      {
+                        value: 'All',
+                        label: isEn ? 'District: All Tehran' : 'محدوده: تمام محله‌های تهران'
+                      },
+                      ...neighborhoods.map((neigh) => ({ value: neigh.value, label: neigh.label }))
                     ]}
                     prefix={<MapPin className="w-4 h-4" />}
                     className="w-full"
@@ -1549,25 +1676,53 @@ export default function App() {
 
             {/* Catalog Header Info */}
             <div className="flex items-center justify-between text-sm sm:text-base text-[#10335e] dark:text-[#A3C2E4] px-1 font-bold gap-2">
-              <span>
-                نمایش <strong>{toPersianDigits(filteredGalleries.length)}</strong> نگارخانه
+              <span className="whitespace-nowrap">
+                {isEn ? (
+                  <>
+                    Showing <strong>{filteredGalleries.length}</strong> {filteredGalleries.length === 1 ? 'gallery' : 'galleries'}
+                  </>
+                ) : (
+                  <>
+                    نمایش <strong>{toPersianDigits(filteredGalleries.length)}</strong> نگارخانه
+                  </>
+                )}
               </span>
               {selectedGalleries.length > 0 ? (
                 <button
                   type="button"
                   onClick={handleGoToRouteSummary}
-                  className="clay-button clay-base text-xs sm:text-sm px-3 sm:px-3.5 py-1.5 font-bold text-[#1856C7] dark:text-[#60a5fa] hover:text-[#F76B1C] dark:hover:text-[#F76B1C] rounded-full border border-[#E1E1E1] dark:border-stone-700 flex items-center gap-1.5 sm:gap-2 transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-2xs group shrink-0"
-                  title="مشاهده فهرست و توالی توقف‌ها در مسیر بهینه"
+                  className="clay-button clay-base text-xs sm:text-sm px-3 sm:px-3.5 py-1.5 font-bold text-[#1856C7] dark:text-[#60a5fa] hover:text-[#F76B1C] dark:hover:text-[#F76B1C] rounded-full border border-[#E1E1E1] dark:border-stone-700 flex items-center gap-1.5 sm:gap-2 transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-2xs group shrink-0 whitespace-nowrap"
+                  title={isEn ? 'View itinerary stops and sequence' : 'مشاهده فهرست و توالی توقف‌ها در مسیر بهینه'}
                 >
                   <span className="w-2 h-2 rounded-full bg-[#F76B1C] animate-pulse shrink-0" />
                   <span>
-                    <strong>{toPersianDigits(selectedGalleries.length)}</strong> گالری در برنامه بازدید شما
+                    {isEn ? (
+                      <>
+                        <strong>{selectedGalleries.length}</strong> in tour
+                      </>
+                    ) : (
+                      <>
+                        <strong>{toPersianDigits(selectedGalleries.length)}</strong> گالری در برنامه بازدید شما
+                      </>
+                    )}
                   </span>
-                  <ArrowLeft className="w-3.5 h-3.5 text-[#F76B1C] shrink-0 transition-transform group-hover:-translate-x-1" />
+                  {isEn ? (
+                    <ArrowRight className="w-3.5 h-3.5 text-[#F76B1C] shrink-0 transition-transform group-hover:translate-x-1" />
+                  ) : (
+                    <ArrowLeft className="w-3.5 h-3.5 text-[#F76B1C] shrink-0 transition-transform group-hover:-translate-x-1" />
+                  )}
                 </button>
               ) : (
-                <span className="text-stone-400 dark:text-stone-500 text-xs sm:text-sm font-medium">
-                  <strong>{toPersianDigits(0)}</strong> گالری در برنامه بازدید شما
+                <span className="text-stone-400 dark:text-stone-500 text-xs sm:text-sm font-medium whitespace-nowrap">
+                  {isEn ? (
+                    <>
+                      <strong>0</strong> selected in tour
+                    </>
+                  ) : (
+                    <>
+                      <strong>{toPersianDigits(0)}</strong> گالری در برنامه بازدید شما
+                    </>
+                  )}
                 </span>
               )}
             </div>
@@ -1583,6 +1738,7 @@ export default function App() {
                   orderNumber={galleryOrderMap.get(gallery.id)}
                   colorTheme={STICKDAZZLE_THEMES[idx % STICKDAZZLE_THEMES.length]}
                   isOpeningThisWeek={isThisWeekOpening(gallery.activeExhibition?.openingDate, maxOpeningScore)}
+                  maxOpeningScore={maxOpeningScore}
                   onToggle={handleToggleGallery}
                   onSelectDetails={(g) => setActiveModalGallery(g)}
                 />
@@ -1593,12 +1749,22 @@ export default function App() {
               <div className="clay-card p-8 text-center bg-white dark:bg-[#181d27] text-stone-500 space-y-3 border border-[#E1E1E1] dark:border-stone-800">
                 <MapPin className="w-10 h-10 text-stone-300 dark:text-stone-600 mx-auto stroke-1" />
                 <p className="text-base font-bold text-stone-800 dark:text-stone-200">
-                  {searchQuery.trim()
-                    ? <>برای «<bdi>{searchQuery.trim()}</bdi>» نمایشگاهی پیدا نشد</>
-                    : 'با این فیلتر نمایشگاهی پیدا نشد'}
+                  {isEn ? (
+                    searchQuery.trim()
+                      ? <>No exhibitions found for &ldquo;<bdi>{searchQuery.trim()}</bdi>&rdquo;</>
+                      : 'No exhibitions match this filter'
+                  ) : (
+                    searchQuery.trim()
+                      ? <>برای «<bdi>{searchQuery.trim()}</bdi>» نمایشگاهی پیدا نشد</>
+                      : 'با این فیلتر نمایشگاهی پیدا نشد'
+                  )}
                 </p>
                 <p className="text-sm text-stone-500 dark:text-stone-400">
-                  {searchQuery.trim()
+                  {isEn
+                    ? searchQuery.trim()
+                      ? 'Try another spelling for the artist or gallery, or clear the filters.'
+                      : 'Change the district or schedule filter, or view all galleries.'
+                    : searchQuery.trim()
                     ? 'املای دیگری از نام هنرمند یا گالری را امتحان کن، یا فیلترها را بردار.'
                     : 'فیلتر محله یا زمان را عوض کن، یا همه را ببین.'}
                 </p>
@@ -1608,16 +1774,16 @@ export default function App() {
                     setSelectedNeighborhood('All');
                     setGalleryFilterTab('all');
                   }}
-                  className="clay-button clay-softblue px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 mt-2 text-[#10335e]"
+                  className="clay-button clay-softblue px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 mt-2 text-[#10335e] whitespace-nowrap cursor-pointer"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>نمایش همه نگارخانه‌ها</span>
+                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isEn ? 'Show All Galleries' : 'نمایش همه نگارخانه‌ها'}</span>
                 </button>
               </div>
             )}
           </section>
 
-          {/* LEFT COLUMN: Route Summary Panel (5 cols on lg in RTL, sticky on desktop) */}
+          {/* END COLUMN: Route Summary Panel (5 cols on lg, sticky on desktop) */}
           <section
             id="route-summary-section"
             className={`lg:col-span-5 flex flex-col space-y-4 sm:space-y-5 lg:sticky lg:top-24 scroll-mt-24 sm:scroll-mt-28 ${
@@ -1626,7 +1792,11 @@ export default function App() {
           >
             {/* Route Summary Panel */}
             <div className="flex-1 flex flex-col min-h-[500px]">
-              <Suspense fallback={<div className="p-8 text-center text-stone-400 font-medium">در حال بارگذاری برنامه بازدید...</div>}>
+              <Suspense fallback={
+                <div className="p-8 text-center text-stone-400 font-medium">
+                  {isEn ? 'Loading route itinerary...' : 'در حال بارگذاری برنامه بازدید...'}
+                </div>
+              }>
                 <RouteSummaryPanel
                   routeResult={routeResult}
                   selectedGalleries={selectedGalleries}
@@ -1673,7 +1843,7 @@ export default function App() {
 
         {/* Floating Route Optimization Bar (Bottom-center, thumb-friendly, replaces header button) */}
         <aside
-          aria-label="نوار مسیریابی سریع"
+          aria-label={isEn ? 'Quick route bar' : 'نوار مسیریابی سریع'}
           className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 max-w-lg w-[calc(100%-2rem)] sm:w-auto transition-all duration-300"
           style={{ bottom: 'max(1rem, calc(env(safe-area-inset-bottom, 0px) + 0.75rem))' }}
         >
@@ -1682,20 +1852,33 @@ export default function App() {
               type="button"
               onClick={handleGoToRouteSummary}
               disabled={selectedGalleries.length === 0}
-              className={`flex items-center gap-2 px-1 sm:px-2 min-w-0 text-right transition-all ${
+              className={`flex items-center gap-2 px-1 sm:px-2 min-w-0 text-start transition-all ${
                 selectedGalleries.length > 0 ? 'cursor-pointer hover:opacity-80 active:scale-95' : 'cursor-default'
               }`}
-              title={selectedGalleries.length > 0 ? "مشاهده فهرست و توالی توقف‌ها" : undefined}
+              title={
+                selectedGalleries.length > 0
+                  ? (isEn ? 'View itinerary stops and sequence' : 'مشاهده فهرست و توالی توقف‌ها')
+                  : undefined
+              }
             >
               <span
                 className={`w-2.5 h-2.5 rounded-full shrink-0 transition-colors ${
                   canOptimize ? 'bg-[#F76B1C] animate-pulse' : 'bg-stone-300 dark:bg-stone-600'
                 }`}
               />
-              <span className="text-xs sm:text-sm font-bold text-[#1c2944] dark:text-stone-200 truncate">
-                {selectedGalleries.length === 0
-                  ? 'گشت هنوز خالی است'
-                  : `${toPersianDigits(selectedGalleries.length)} گالری در مسیر`}
+              <span className="text-xs sm:text-sm font-bold text-[#1c2944] dark:text-stone-200 truncate whitespace-nowrap">
+                {selectedGalleries.length === 0 ? (
+                  isEn ? 'Tour is empty' : 'گشت هنوز خالی است'
+                ) : isEn ? (
+                  <>
+                    <span className="sm:hidden">{selectedGalleries.length} selected</span>
+                    <span className="hidden sm:inline">
+                      {selectedGalleries.length} {selectedGalleries.length === 1 ? 'gallery' : 'galleries'} in tour
+                    </span>
+                  </>
+                ) : (
+                  `${toPersianDigits(selectedGalleries.length)} گالری در مسیر`
+                )}
               </span>
             </button>
 
@@ -1704,8 +1887,8 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleClearAll}
-                  title="پاک کردن انتخاب‌ها"
-                  aria-label="پاک کردن همه‌ی گالری‌های انتخاب‌شده"
+                  title={isEn ? 'Clear selection' : 'پاک کردن انتخاب‌ها'}
+                  aria-label={isEn ? 'Clear all selected galleries' : 'پاک کردن همه‌ی گالری‌های انتخاب‌شده'}
                   className="clay-button clay-base p-2 text-stone-500 hover:text-rose-500 rounded-full transition-all active:scale-95 cursor-pointer shrink-0"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
@@ -1716,23 +1899,34 @@ export default function App() {
                 type="button"
                 onClick={handleOptimizeClick}
                 disabled={!canOptimize || isOptimizing}
-                className={`clay-button px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 rounded-full transition-all cursor-pointer ${
+                className={`clay-button px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   canOptimize
                     ? 'clay-orange text-white shadow-md hover:brightness-105 active:scale-95'
                     : 'clay-base text-stone-400 dark:text-stone-600 cursor-not-allowed opacity-75'
                 }`}
               >
                 <Navigation
-                  className={`w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2] ${
+                  className={`w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2] shrink-0 ${
                     isOptimizing ? 'animate-spin' : ''
                   }`}
                 />
                 <span>
-                  {isOptimizing
-                    ? 'در حال مسیریابی…'
-                    : canOptimize
-                    ? `مسیریابی بهینه (${toPersianDigits(selectedGalleries.length)})`
-                    : `حداقل ${toPersianDigits(minRequired)} گالری`}
+                  {isOptimizing ? (
+                    isEn ? 'Optimizing…' : 'در حال مسیریابی…'
+                  ) : canOptimize ? (
+                    isEn ? (
+                      <>
+                        <span className="sm:hidden">Optimize ({selectedGalleries.length})</span>
+                        <span className="hidden sm:inline">Optimize Route ({selectedGalleries.length})</span>
+                      </>
+                    ) : (
+                      `مسیریابی بهینه (${toPersianDigits(selectedGalleries.length)})`
+                    )
+                  ) : isEn ? (
+                    `Min ${minRequired} ${minRequired === 1 ? 'gallery' : 'galleries'}`
+                  ) : (
+                    `حداقل ${toPersianDigits(minRequired)} گالری`
+                  )}
                 </span>
               </button>
             </div>
@@ -1742,42 +1936,42 @@ export default function App() {
 
       {/* Footer (with version badge migrated from header) */}
       <footer className="bg-[#e4ebf5] dark:bg-[#10141c] text-stone-600 dark:text-stone-400 border-t border-[#E1E1E1] dark:border-stone-800 py-6 sm:py-8 px-4 sm:px-6 lg:px-8 mt-12 pb-24 sm:pb-8 text-xs font-medium">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-right">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-start">
           <div className="flex items-center gap-2 flex-wrap justify-center sm:justify-start">
             <img
-              src="./icons/brand-logo-icon.svg?v=1.161"
-              alt="آرت‌گشت"
+              src="./icons/brand-logo-icon.svg?v=1.183"
+              alt={isEn ? 'Art Gasht' : 'آرت‌گشت'}
               width="18"
               height="18"
               decoding="async"
               className="w-4.5 h-4.5 object-contain shrink-0 block dark:hidden"
             />
             <img
-              src="./icons/brand-logo-icon-dark.svg?v=1.161"
-              alt="آرت‌گشت"
+              src="./icons/brand-logo-icon-dark.svg?v=1.183"
+              alt={isEn ? 'Art Gasht' : 'آرت‌گشت'}
               width="18"
               height="18"
               decoding="async"
               className="w-4.5 h-4.5 object-contain shrink-0 hidden dark:block"
             />
-            <span className="font-bold text-[#1d2d4c] dark:text-white text-sm">
-              آرت‌گشت
+            <span className="font-bold text-[#1d2d4c] dark:text-white text-sm whitespace-nowrap">
+              {isEn ? 'Art Gasht' : 'آرت‌گشت'}
             </span>
             <span className="text-stone-400">·</span>
-            <span>مسیریاب هوشمند گالری‌های هنری</span>
+            <span>{isEn ? 'Smart Gallery Route Planner' : 'مسیریاب هوشمند گالری‌های هنری'}</span>
           </div>
 
           <div className="flex items-center gap-3 shrink-0 flex-wrap justify-center">
             <button
               type="button"
               onClick={() => setIsPrivacyModalOpen(true)}
-              className="text-stone-500 hover:text-[#10335e] dark:hover:text-[#93c5fd] transition-colors underline underline-offset-4 decoration-stone-300 dark:decoration-stone-600 cursor-pointer text-xs"
+              className="text-stone-500 hover:text-[#10335e] dark:hover:text-[#93c5fd] transition-colors underline underline-offset-4 decoration-stone-300 dark:decoration-stone-600 cursor-pointer text-xs whitespace-nowrap"
             >
-              سیاست حریم خصوصی
+              {isEn ? 'Privacy Policy' : 'سیاست حریم خصوصی'}
             </button>
             <span className="text-stone-300 dark:text-stone-700">|</span>
-            <span className="px-2.5 py-1 text-2xs font-bold rounded-full bg-[#F76B1C]/15 text-[#F76B1C] border border-[#F76B1C]/30 leading-snug font-ubuntu shadow-xs">
-              {APP_VERSION}
+            <span className="px-2.5 py-1 text-2xs font-bold rounded-full bg-[#F76B1C]/15 text-[#F76B1C] border border-[#F76B1C]/30 leading-snug font-ubuntu shadow-xs whitespace-nowrap">
+              {isEn ? APP_VERSION.replace('بتا', 'Beta') : APP_VERSION}
             </span>
           </div>
         </div>
@@ -1842,6 +2036,7 @@ export default function App() {
             onClose={() => setActiveModalGallery(null)}
             onToggle={handleToggleGallery}
             onSetStart={handleSetStartGallery}
+            maxOpeningScore={maxOpeningScore}
           />
         )}
 
@@ -1868,8 +2063,18 @@ export default function App() {
             isOpen={isPrivacyModalOpen}
             onClose={() => {
               setIsPrivacyModalOpen(false);
-              if (window.location.pathname === '/privacy' || window.location.hash.includes('privacy')) {
-                window.history.replaceState(null, '', window.location.pathname === '/privacy' ? '/' : window.location.pathname + window.location.search);
+              if (
+                window.location.pathname === '/privacy' ||
+                window.location.pathname === '/en/privacy' ||
+                window.location.hash.includes('privacy')
+              ) {
+                const targetUrl =
+                  window.location.pathname === '/en/privacy'
+                    ? '/en'
+                    : window.location.pathname === '/privacy'
+                    ? '/'
+                    : window.location.pathname + window.location.search;
+                window.history.replaceState(null, '', targetUrl);
               }
             }}
           />

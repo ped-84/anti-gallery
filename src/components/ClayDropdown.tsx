@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
+import { useLocale } from '../i18n/LocaleContext';
 
 export interface DropdownOption {
   value: string;
@@ -19,7 +20,7 @@ interface ClayDropdownProps {
   menuClassName?: string;
   placeholder?: string;
   size?: 'sm' | 'md';
-  align?: 'left' | 'right';
+  align?: 'start' | 'end' | 'left' | 'right';
 }
 
 export const ClayDropdown: React.FC<ClayDropdownProps> = ({
@@ -31,13 +32,15 @@ export const ClayDropdown: React.FC<ClayDropdownProps> = ({
   className = '',
   buttonClassName = '',
   menuClassName = '',
-  placeholder = 'انتخاب کنید',
+  placeholder,
   size = 'md',
-  align = 'right'
+  align = 'start'
 }) => {
+  const { isEn } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const resolvedPlaceholder = placeholder ?? (isEn ? 'Select' : 'انتخاب کنید');
   const selectedOption = options.find((opt) => opt.value === value);
 
   // Close when clicking outside
@@ -70,6 +73,14 @@ export const ClayDropdown: React.FC<ClayDropdownProps> = ({
   }, [isOpen]);
 
   const isSmall = size === 'sm';
+  const menuAlignClass =
+    align === 'end'
+      ? 'end-0 start-auto'
+      : align === 'start'
+      ? 'start-0 end-auto'
+      : align === 'left'
+      ? 'left-0 right-auto'
+      : 'right-0 left-auto';
 
   return (
     <div ref={containerRef} className={`relative inline-block ${className}`}>
@@ -85,8 +96,8 @@ export const ClayDropdown: React.FC<ClayDropdownProps> = ({
         onClick={() => setIsOpen(!isOpen)}
         className={`clay-button clay-base text-stone-800 dark:text-white flex items-center justify-between gap-2 border border-[#E1E1E1] dark:border-stone-700 hover:border-[#3D5B99]/40 transition-all select-none focus:outline-none shadow-xs ${
           isSmall
-            ? 'min-w-[130px] sm:min-w-[150px] min-h-[38px] sm:min-h-[40px] py-1.5 sm:py-2 pr-3 pl-8 text-xs font-bold rounded-full'
-            : 'w-full min-w-[150px] sm:min-w-[180px] min-h-[46px] sm:min-h-[48px] py-2.5 sm:py-3 pr-4 pl-10 text-xs sm:text-sm font-bold rounded-full'
+            ? 'min-w-[130px] sm:min-w-[150px] min-h-[38px] sm:min-h-[40px] py-1.5 sm:py-2 ps-3 pe-8 text-xs font-bold rounded-full'
+            : 'w-full min-w-[150px] sm:min-w-[180px] min-h-[46px] sm:min-h-[48px] py-2.5 sm:py-3 ps-4 pe-10 text-xs sm:text-sm font-bold rounded-full'
         } ${buttonClassName}`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
@@ -94,7 +105,7 @@ export const ClayDropdown: React.FC<ClayDropdownProps> = ({
         <div className="flex items-center gap-2 truncate">
           {prefix && <span className="text-[#3D5B99] dark:text-[#A3C2E4] shrink-0">{prefix}</span>}
           <span className="truncate">
-            {selectedOption ? selectedOption.label : placeholder}
+            {selectedOption ? selectedOption.label : resolvedPlaceholder}
           </span>
           {selectedOption?.badge && (
             <span
@@ -110,7 +121,7 @@ export const ClayDropdown: React.FC<ClayDropdownProps> = ({
         {/* ChevronDown */}
         <ChevronDown
           className={`${
-            isSmall ? 'w-3.5 h-3.5 left-2.5' : 'w-4 h-4 sm:w-5 sm:h-5 left-3.5'
+            isSmall ? 'w-3.5 h-3.5 end-2.5' : 'w-4 h-4 sm:w-5 sm:h-5 end-3.5'
           } text-[#3D5B99] dark:text-[#A3C2E4] absolute top-1/2 -translate-y-1/2 transition-transform duration-200 shrink-0 ${
             isOpen ? 'rotate-180 text-[#F76B1C]' : ''
           }`}
@@ -120,9 +131,7 @@ export const ClayDropdown: React.FC<ClayDropdownProps> = ({
       {/* Popover Menu with Clay Shadow & Smooth Styling */}
       {isOpen && (
         <div
-          className={`absolute top-full mt-1.5 z-50 min-w-full sm:min-w-[200px] max-h-60 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#181d27]/95 backdrop-blur-md border border-[#E1E1E1] dark:border-stone-700 shadow-xl p-1.5 space-y-1 animate-in fade-in-0 zoom-in-95 duration-150 ${
-            align === 'left' ? 'left-0 right-auto' : 'right-0 left-auto'
-          } ${menuClassName}`}
+          className={`absolute top-full mt-1.5 z-50 min-w-full sm:min-w-[200px] max-h-60 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#181d27]/95 backdrop-blur-md border border-[#E1E1E1] dark:border-stone-700 shadow-xl p-1.5 space-y-1 animate-in fade-in-0 zoom-in-95 duration-150 ${menuAlignClass} ${menuClassName}`}
         >
           {options.map((opt) => {
             const isSelected = opt.value === value;
@@ -134,7 +143,7 @@ export const ClayDropdown: React.FC<ClayDropdownProps> = ({
                   onChange(opt.value);
                   setIsOpen(false);
                 }}
-                className={`w-full text-right flex items-center justify-between gap-2 transition-all ${
+                className={`w-full text-start flex items-center justify-between gap-2 transition-all ${
                   isSmall ? 'py-1.5 px-2.5 text-xs rounded-lg' : 'py-2 px-3 text-xs sm:text-sm rounded-xl'
                 } font-bold ${
                   isSelected
@@ -163,7 +172,7 @@ export const ClayDropdown: React.FC<ClayDropdownProps> = ({
                 </div>
 
                 {isSelected && (
-                  <Check className="w-3.5 h-3.5 text-[#3D5B99] dark:text-[#A3C2E4] shrink-0 mr-1" />
+                  <Check className="w-3.5 h-3.5 text-[#3D5B99] dark:text-[#A3C2E4] shrink-0 ms-1" />
                 )}
               </button>
             );

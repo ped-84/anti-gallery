@@ -36,7 +36,7 @@ artgasht.com, www.artgasht.com {
 
     # Service Worker & HTML (Never cache HTML or Service Worker)
     @html_sw {
-        path / /index.html /sw.js /manifest.json
+        path / /en /en/ /privacy /en/privacy /index.html /sw.js /manifest.json
     }
     header @html_sw {
         Cache-Control "no-cache, no-store, must-revalidate"

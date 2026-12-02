@@ -162,7 +162,26 @@ function parseChannelPage(html, fallbackYear = currentPersianYear()) {
     // Persian part ends where the English copy starts.
     const enIdx = text.search(/\bPresents?:|\bpresents?:/);
     const fa = enIdx > 0 ? text.slice(0, enIdx) : text;
+    const enSection = enIdx > 0 ? text.slice(enIdx) : '';
     const faLines = fa.split('\n');
+
+    // Parse optional English title & artist from the Telegram English section
+    let parsedTitleEn = '';
+    let parsedArtistEn = '';
+    if (enSection) {
+      const enLines = enSection
+        .split('\n')
+        .map((l) => l.replace(/⟦[GE]\|\d+\|([^⟧]*)⟧/g, '$1').replace(/⟦M\|[^⟧]+⟧/g, '').trim())
+        .filter((l) => l && !/^(?:Presents?:|presents?:)$/i.test(l) && !/📍|⏰|Opening|Visiting/i.test(l) && !/[\u0600-\u06FF]/.test(l));
+      if (enLines.length > 0) {
+        const quoted = enLines[0].match(/"([^"]+)"/);
+        parsedTitleEn = (quoted ? quoted[1] : enLines[0]).replace(/^Presents?:\s*/i, '').trim();
+      }
+      if (enLines.length > 1) {
+        const cand = enLines[1].replace(/^(?:Solo|Group)\s+exhibition\s+(?:by|of)\s+/i, '').trim();
+        if (cand && !/\d{4}/.test(cand)) parsedArtistEn = cand;
+      }
+    }
 
     const addressLine = faLines.find((l) => l.includes('📍')) || '';
     const mapMatch = text.match(/⟦M\|([^⟧]+)⟧/);
@@ -210,7 +229,9 @@ function parseChannelPage(html, fallbackYear = currentPersianYear()) {
         GalleryId: gallery.id,
         GalleryName: gallery.text,
         Title: cleanTitle(titleLine),
+        TitleEn: events.length === 0 ? parsedTitleEn : '',
         Names: artist,
+        NamesEn: events.length === 0 ? parsedArtistEn : '',
         SD: range.start.d, SM: range.start.m, SMN: MONTHS[range.start.m - 1], SY: range.start.y,
         SDE: range.end.d, SME: range.end.m, SMNE: MONTHS[range.end.m - 1], SYE: range.end.y,
         StartT: hours ? hours.start : '',

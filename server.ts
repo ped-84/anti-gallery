@@ -335,12 +335,34 @@ function getNeshanKey(host: string = ''): string {
 // Default: Scraper is enabled by default on Primary, disabled only if SCRAPER_ENABLED=false
 const SCRAPER_ENABLED = process.env.SCRAPER_ENABLED !== 'false' && SERVER_ROLE !== 'mirror';
 
+function getInitialActiveExhibitionsCount(): number {
+  const exList = readJsonArray(EXHIBITIONS_FILE);
+  if (exList && exList.length > 0) {
+    return exList.filter((x: any) => !x?.isExpired).length;
+  }
+  const galleries = readJsonArray(GALLERIES_FILE);
+  if (galleries) {
+    return galleries.filter((g: any) => g?.activeExhibition && !g.activeExhibition.isExpired).length;
+  }
+  return 0;
+}
+
+function getInitialSyncReport(): { source?: string; at?: string } {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'sync-report.json'), 'utf-8')) || {};
+  } catch {
+    return {};
+  }
+}
+
+const initialReport = getInitialSyncReport();
+
 let syncState = {
-  lastSyncTime: new Date().toISOString(),
+  lastSyncTime: initialReport.at || new Date().toISOString(),
   lastSyncStatus: SCRAPER_ENABLED ? 'موفق (داده‌های فعال بارگذاری شدند)' : 'غیرفعال (طبق پیکربندی سرور)',
   isSyncing: false,
-  lastSource: '' as string, // 'galleryinfo' | 'telegram' | 'bridge' (from data/sync-report.json)
-  activeExhibitionsCount: 33,
+  lastSource: (initialReport.source || '') as string, // 'galleryinfo' | 'telegram' | 'darz' | 'telegram+darz' | 'bridge'
+  activeExhibitionsCount: getInitialActiveExhibitionsCount(),
   scheduleDescription: SCRAPER_ENABLED
     ? 'پنجشنبه شب هر ۳۰ دقیقه · جمعه صبح تا ظهر هر ۱۵ دقیقه · چهارشنبه و پنجشنبه روز هر ۱ ساعت'
     : 'کران‌جاب اسکرپر در این سرور غیرفعال است'
@@ -386,7 +408,10 @@ function getTehranSyncIntervalMs(): number {
 const SYNC_REPORT_FILE = path.join(DATA_DIR, 'sync-report.json');
 const SOURCE_LABELS: Record<string, string> = {
   galleryinfo: 'گالری‌اینفو',
+  'galleryinfo-relay': 'گالری‌اینفو (مستقیم از رله ایران)',
   telegram: 'کانال تلگرام گالری‌اینفو (سایت گالری‌اینفو از خارج ایران در دسترس نیست)',
+  darz: 'درز آرت (دارای نمایشگاه‌های جاری و افتتاحیه‌های هفته)',
+  'telegram+darz': 'تلگرام گالری‌اینفو + درز آرت (جایگزین خودکار)',
   bridge: 'ارسال از گوشی (پل گالری‌اینفو)'
 };
 
@@ -436,7 +461,7 @@ async function syncExhibitions(options: { eventsFile?: string } = {}): Promise<{
       if (fs.existsSync(EXHIBITIONS_FILE)) {
         try {
           const exList = JSON.parse(fs.readFileSync(EXHIBITIONS_FILE, 'utf-8'));
-          if (Array.isArray(exList)) activeCount = exList.length;
+          if (Array.isArray(exList)) activeCount = exList.filter((x: any) => !x?.isExpired).length;
         } catch {}
       }
       const report = readSyncReport();
@@ -492,7 +517,7 @@ app.get('/health', (req, res) => {
   res.json({
     status: 'ok',
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.181',
+    version: 'بتا V 1.183',
     serverRole: SERVER_ROLE, // 'primary' | 'mirror'
     adminEnabled: isAdminAllowed(),
     adminConfigured: ADMIN_CREDENTIALS_OK,
@@ -511,7 +536,7 @@ app.get('/health', (req, res) => {
 app.get('/api/config', (req, res) => {
   res.json({
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.181',
+    version: 'بتا V 1.183',
     serverRole: SERVER_ROLE,
     adminEnabled: isAdminAllowed(),
     isStandalone: isStandaloneMode(),
@@ -526,6 +551,14 @@ app.get(['/admin', '/admin/'], (req, res) => {
     return res.status(404).send('Not Found');
   }
   res.redirect('/#/admin');
+});
+
+app.get(['/en/admin', '/en/admin/'], (req, res) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  if (!isAdminAllowed()) {
+    return res.status(404).send('Not Found');
+  }
+  res.redirect('/en#/admin');
 });
 
 // Security & SEO: Ensure all admin API endpoints send noindex robots headers
@@ -793,10 +826,47 @@ app.post('/api/admin/galleryinfo-import', express.urlencoded({ extended: false, 
   }
 });
 
-// Proxy external galleryinfo.ir images with persistent disk cache & immutable Cache-Control
+const GALLERYINFO_RELAY_URL = (process.env.GALLERYINFO_RELAY_URL || '').trim().replace(/\/+$/, '');
+const GALLERYINFO_RELAY_TOKEN = (process.env.GALLERYINFO_RELAY_TOKEN || '').trim();
+
+function fetchUpstreamImage(targetUrl: string): Promise<Response> {
+  const isGalleryInfo = targetUrl.startsWith('https://galleryinfo.ir/') || targetUrl.startsWith('http://galleryinfo.ir/');
+  const headers: Record<string, string> = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+  };
+  if (isGalleryInfo && GALLERYINFO_RELAY_URL) {
+    const u = new URL(targetUrl);
+    if (GALLERYINFO_RELAY_TOKEN) {
+      headers['X-Relay-Token'] = GALLERYINFO_RELAY_TOKEN;
+    }
+    return fetch(`${GALLERYINFO_RELAY_URL}/?path=${encodeURIComponent(u.pathname)}`, {
+      headers,
+      signal: AbortSignal.timeout(10000)
+    });
+  }
+  if (isGalleryInfo) {
+    headers['Referer'] = 'https://galleryinfo.ir/';
+  }
+  return fetch(targetUrl, {
+    headers,
+    signal: AbortSignal.timeout(6000)
+  });
+}
+
+function isAllowedProxyImageUrl(targetUrl: string): boolean {
+  if (!targetUrl || typeof targetUrl !== 'string') return false;
+  return (
+    targetUrl.startsWith('https://galleryinfo.ir/') ||
+    targetUrl.startsWith('http://galleryinfo.ir/') ||
+    targetUrl.startsWith('https://darz-public.s3.ir-thr-at1.arvanstorage.ir/') ||
+    targetUrl.startsWith('https://darz.art/pub/')
+  );
+}
+
+// Proxy external gallery posters with persistent disk cache & immutable Cache-Control
 app.get('/api/image-proxy', async (req, res) => {
   const targetUrl = req.query.url as string;
-  if (!targetUrl || (!targetUrl.startsWith('https://galleryinfo.ir/') && !targetUrl.startsWith('http://galleryinfo.ir/'))) {
+  if (!isAllowedProxyImageUrl(targetUrl)) {
     return res.status(400).send('Invalid image URL');
   }
 
@@ -814,12 +884,7 @@ app.get('/api/image-proxy', async (req, res) => {
   }
 
   try {
-    const upstreamRes = await fetch(targetUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Referer': 'https://galleryinfo.ir/'
-      }
-    });
+    const upstreamRes = await fetchUpstreamImage(targetUrl);
     if (!upstreamRes.ok) {
       return res.status(upstreamRes.status).send('Upstream image error');
     }
@@ -854,18 +919,13 @@ async function prewarmTopImages() {
       if (urlsToWarm.length >= 25) break;
     }
     for (const url of urlsToWarm) {
-      if (!url.includes('galleryinfo.ir/')) continue;
+      if (!isAllowedProxyImageUrl(url)) continue;
       const hash = crypto.createHash('sha256').update(url).digest('hex').slice(0, 24);
       const ext = path.extname(url.split('?')[0]) || '.jpg';
       const cachedFilePath = path.join(IMAGE_CACHE_DIR, `${hash}${ext}`);
       if (!fs.existsSync(cachedFilePath)) {
         try {
-          const resp = await fetch(url, {
-            headers: {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-              'Referer': 'https://galleryinfo.ir/'
-            }
-          });
+          const resp = await fetchUpstreamImage(url);
           if (resp.ok) {
             const buf = Buffer.from(await resp.arrayBuffer());
             fs.writeFileSync(cachedFilePath, buf);
@@ -879,9 +939,82 @@ async function prewarmTopImages() {
   }
 }
 
+function localizeHtmlForEn(html: string): string {
+  return html
+    .replace('<html lang="fa" dir="rtl">', '<html lang="en" dir="ltr">')
+    .replace(
+      '<title>آرت‌گشت | مسیریاب هوشمند گالری‌های هنری</title>',
+      '<title>Art Gasht | Smart Art Gallery Route Planner</title>'
+    )
+    .replace(
+      'content="برنامه‌ریزی و بهینه‌سازی بهترین مسیر بازدید از گالری‌های هنری با نقشه دقیق و تخمین ترافیک تهران"',
+      'content="Plan and optimize the best Tehran art gallery route with opening hours, live map, and traffic estimates."'
+    )
+    .replace(
+      '<meta name="application-name" content="آرت‌گشت" />',
+      '<meta name="application-name" content="Art Gasht" />'
+    )
+    .replace(
+      '<meta name="apple-mobile-web-app-title" content="آرت‌گشت" />',
+      '<meta name="apple-mobile-web-app-title" content="Art Gasht" />'
+    )
+    .replace(
+      'content="آرت‌گشت | مسیریاب هوشمند گالری‌های هنری"',
+      'content="Art Gasht | Smart Art Gallery Route Planner"'
+    )
+    .replace(
+      'content="برنامه‌ریزی و بهینه‌سازی بهترین مسیر بازدید از گالری‌های هنری با نقشه دقیق و تخمین ترافیک تهران"',
+      'content="Plan and optimize the best Tehran art gallery route with opening hours, live map, and traffic estimates."'
+    )
+    .replace(/direction: rtl;/g, 'direction: ltr;')
+    .replace(/text-align: right;/g, 'text-align: left;')
+    .replace(/مسیریاب هوشمند گالری‌های هنری/g, 'Smart Art Gallery Route Planner')
+    .replace(/بارگذاری بیش از حد طول کشید/g, 'Loading is taking longer than expected')
+    .replace(/بارگذاری مجدد و پاک‌سازی حافظه موقت/g, 'Reload & Clear Cache')
+    .replace('مسیرهای پیشنهادی تهران', 'Curated Tehran Routes')
+    .replace(
+      'مسیرهای منتخب و پیوسته برای گالری‌گردی بهینه با کمترین زمان و فاصله در محله‌های هنری تهران',
+      'Curated continuous art walks with minimal travel distance across Tehran gallery hubs.'
+    )
+    .replace('بهترین مسیر آرت‌گشت در تهران', 'Best Art Gallery Route in Tehran')
+    .replace(
+      'گالری‌های مورد نظر خود را انتخاب کنید تا بهترین مسیر با احتساب ترافیک تهران به شما پیشنهاد شود.',
+      'Select your favorite galleries to get an optimized itinerary with opening hours and traffic estimates.'
+    );
+}
+
 // Full-Stack Server Initialization (Vite in dev, static dist in prod)
 async function startServer() {
   const isDev = process.env.NODE_ENV !== 'production';
+
+  // Normalize /en/ trailing slash -> /en (check req.path directly so Express non-strict routing never loops /en -> /en)
+  app.use((req, res, next) => {
+    if (req.method === 'GET' && req.path === '/en/') {
+      const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+      res.redirect(302, `/en${qs}`);
+      return;
+    }
+    next();
+  });
+
+  // Rewrite /en/<asset> (e.g. when visiting /en/privacy) so relative ./asset paths always resolve
+  app.use((req, _res, next) => {
+    if (req.url.startsWith('/en/')) {
+      const rest = req.url.slice(3);
+      const cleanPath = rest.split('?')[0];
+      if (
+        cleanPath.startsWith('/assets/') ||
+        cleanPath.startsWith('/icons/') ||
+        cleanPath.startsWith('/fonts/') ||
+        cleanPath.startsWith('/screenshots/') ||
+        cleanPath.startsWith('/.well-known/') ||
+        /\.[a-z0-9]{2,5}$/i.test(cleanPath)
+      ) {
+        req.url = rest;
+      }
+    }
+    next();
+  });
 
   if (isDev) {
     const { createServer: createViteServer } = await import('vite');
@@ -889,10 +1022,33 @@ async function startServer() {
       server: { middlewareMode: true },
       appType: 'spa'
     });
+
+    app.get(['/en', '/en/privacy', '/en/privacy/', '/en/admin', '/en/admin/'], async (req, res, next) => {
+      try {
+        const rawHtml = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf-8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+        res.status(200).set({ 'Content-Type': 'text/html' }).end(localizeHtmlForEn(transformed));
+      } catch (e) {
+        next(e);
+      }
+    });
+
     app.use(vite.middlewares);
     console.log('[Server] Vite middleware mounted for development');
   } else {
     const distPath = path.join(__dirname, 'dist');
+    const sendSpaHtml = (req: express.Request, res: express.Response) => {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+      const indexFile = path.join(distPath, 'index.html');
+      if (req.path === '/en' || req.path.startsWith('/en/')) {
+        const html = fs.readFileSync(indexFile, 'utf-8');
+        res.type('html').send(localizeHtmlForEn(html));
+        return;
+      }
+      res.sendFile(indexFile);
+    };
 
     // Explicit handler for Google Play Trusted Web Activity (TWA) Digital Asset Links
     app.get('/.well-known/assetlinks.json', (_req, res) => {
@@ -926,10 +1082,9 @@ async function startServer() {
       });
     });
 
-    // Privacy Policy direct URL for Google Play & CafeBazaar store listing
-    app.get(['/privacy', '/privacy/'], (_req, res) => {
-      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-      res.sendFile(path.join(distPath, 'index.html'));
+    // Privacy Policy & English routes
+    app.get(['/privacy', '/privacy/', '/en', '/en/privacy', '/en/privacy/', '/en/admin', '/en/admin/'], (req, res) => {
+      sendSpaHtml(req, res);
     });
 
     // Serve static files with proper caching headers (and dotfiles allowed for .well-known)
@@ -960,10 +1115,7 @@ async function startServer() {
         res.status(404).type('text/plain').send('Not found');
         return;
       }
-      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-      res.setHeader('Pragma', 'no-cache');
-      res.setHeader('Expires', '0');
-      res.sendFile(path.join(distPath, 'index.html'));
+      sendSpaHtml(req, res);
     });
   }
 

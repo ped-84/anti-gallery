@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { CheckCircle2, Info, AlertTriangle, AlertCircle, X } from 'lucide-react';
+import { useLocale } from '../i18n/LocaleContext';
 
 export type ToastType = 'success' | 'info' | 'warning' | 'error';
 
@@ -24,6 +25,7 @@ export const ToastNotification: React.FC<ToastNotificationProps> = ({
   toast,
   onClose
 }) => {
+  const { isEn, dir } = useLocale();
   const {
     title,
     subtitle,
@@ -80,30 +82,30 @@ export const ToastNotification: React.FC<ToastNotificationProps> = ({
   let iconComponent = <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]" />;
   let iconBadgeBg = 'bg-gradient-to-br from-[#FF7A29] to-[#E55909] text-white shadow-md shadow-[#F76B1C]/35 ring-2 ring-white/30 dark:ring-white/15';
   let progressBarColor = 'bg-[#F76B1C]';
-  let sideAccentBorder = 'border-r-4 border-r-[#F76B1C]';
+  let sideAccentBorder = 'border-s-4 border-s-[#F76B1C]';
 
   if (type === 'info') {
     iconComponent = <Info className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]" />;
     iconBadgeBg = 'bg-gradient-to-br from-[#4A6EB5] to-[#3D5B99] text-white shadow-md shadow-[#3D5B99]/35 ring-2 ring-white/30 dark:ring-white/15';
     progressBarColor = 'bg-[#3D5B99]';
-    sideAccentBorder = 'border-r-4 border-r-[#3D5B99]';
+    sideAccentBorder = 'border-s-4 border-s-[#3D5B99]';
   } else if (type === 'warning') {
     iconComponent = <AlertTriangle className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]" />;
     iconBadgeBg = 'bg-gradient-to-br from-amber-500 to-amber-600 text-white shadow-md shadow-amber-500/35 ring-2 ring-white/30 dark:ring-white/15';
     progressBarColor = 'bg-amber-500';
-    sideAccentBorder = 'border-r-4 border-r-amber-500';
+    sideAccentBorder = 'border-s-4 border-s-amber-500';
   } else if (type === 'error') {
     iconComponent = <AlertCircle className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]" />;
     iconBadgeBg = 'bg-gradient-to-br from-rose-500 to-rose-600 text-white shadow-md shadow-rose-500/35 ring-2 ring-white/30 dark:ring-white/15';
     progressBarColor = 'bg-rose-500';
-    sideAccentBorder = 'border-r-4 border-r-rose-500';
+    sideAccentBorder = 'border-s-4 border-s-rose-500';
   }
 
   return (
     <div
       role="status"
       aria-live="polite"
-      dir="rtl"
+      dir={dir}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       className="fixed bottom-[5.75rem] sm:bottom-auto sm:top-6 left-1/2 -translate-x-1/2 z-[120] w-[calc(100%-24px)] sm:w-auto sm:min-w-[460px] sm:max-w-[580px] pointer-events-auto select-none transition-all"
@@ -129,7 +131,7 @@ export const ToastNotification: React.FC<ToastNotificationProps> = ({
         </div>
 
         {/* Text Content: Title & Subtitle with wide, comfortable layout */}
-        <div className="flex-1 min-w-0 pt-0.5 text-right">
+        <div className="flex-1 min-w-0 pt-0.5 text-start">
           <h4 className="font-black text-[#102a4e] dark:text-white text-sm sm:text-md leading-snug">
             {title}
           </h4>
@@ -154,8 +156,8 @@ export const ToastNotification: React.FC<ToastNotificationProps> = ({
           type="button"
           onClick={onClose}
           className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-stone-100 hover:bg-stone-200 dark:bg-stone-800/90 dark:hover:bg-stone-700 text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-100 flex items-center justify-center transition-all shrink-0 cursor-pointer shadow-xs active:scale-95"
-          title="بستن اعلان"
-          aria-label="بستن اعلان"
+          title={isEn ? 'Dismiss notification' : 'بستن اعلان'}
+          aria-label={isEn ? 'Dismiss notification' : 'بستن اعلان'}
         >
           <X className="w-4 h-4 stroke-[2.5]" />
         </button>

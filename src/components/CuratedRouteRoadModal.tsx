@@ -13,6 +13,8 @@ import {
 } from '../utils/roadLayout';
 import { X, Navigation, Compass, Car, Footprints } from 'lucide-react';
 import { RoadWalker } from './RoadWalker';
+import { useLocale } from '../i18n/LocaleContext';
+import { getRoadRouteLabelEn } from '../utils/englishUtils';
 import './route-map.css';
 
 const MAP_W = ROAD_CONSTANTS.MAP_W;
@@ -41,6 +43,7 @@ export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
   initialRouteId,
   travelMode = 'driving'
 }) => {
+  const { locale, isEn, dir } = useLocale();
   const [selectedRouteIdx, setSelectedRouteIdx] = useState<number>(0);
   const [curatedMode, setCuratedMode] = useState<'driving' | 'walking'>(travelMode);
 
@@ -53,18 +56,27 @@ export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
 
   // Dynamically resolve curated routes strictly based on active opening exhibitions and mode
   const validRoutes = useMemo(() => {
-    return getCuratedRoadRoutes(allGalleries, curatedMode);
-  }, [allGalleries, curatedMode]);
+    return getCuratedRoadRoutes(allGalleries, curatedMode, 'openings-only', locale);
+  }, [allGalleries, curatedMode, locale]);
 
   const activeRouteIdx = Math.max(0, Math.min(selectedRouteIdx, Math.max(0, validRoutes.length - 1)));
   // حالت تیره از کلاس روی <html> خوانده می‌شود (هوک نیست؛ مودال با هر باز شدن دوباره رندر می‌شود)
   const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
-  const currentRoute: RoadRoute = validRoutes[activeRouteIdx] || CURATED_ROAD_ROUTES[0];
+  const fallbackRoute: RoadRoute = isEn
+    ? { ...CURATED_ROAD_ROUTES[0], label: getRoadRouteLabelEn(CURATED_ROAD_ROUTES[0].label) }
+    : CURATED_ROAD_ROUTES[0];
+  const currentRoute: RoadRoute = validRoutes[activeRouteIdx] || fallbackRoute;
 
   // Sync with initialRouteId whenever modal opens or route id changes
   useEffect(() => {
     if (isOpen && initialRouteId) {
-      const idx = validRoutes.findIndex((r) => r.id === initialRouteId);
+      const idx = validRoutes.findIndex(
+        (r) =>
+          r.id === initialRouteId ||
+          r.id === `walk-${initialRouteId}` ||
+          (initialRouteId === 'lolagar-enghelab' && r.id.includes('lolagar')) ||
+          r.id.endsWith(initialRouteId)
+      );
       if (idx !== -1) {
         setSelectedRouteIdx(idx);
       }
@@ -108,8 +120,8 @@ export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
 
   // Compute dynamic road layout (road height, Bezier curves, pins, and distance bubbles)
   const layout = useMemo(() => {
-    return computeRoadLayout(currentRoute, allGalleries, curatedMode);
-  }, [currentRoute, allGalleries, curatedMode]);
+    return computeRoadLayout(currentRoute, allGalleries, curatedMode, locale);
+  }, [currentRoute, allGalleries, curatedMode, locale]);
 
   if (!isOpen) return null;
 
@@ -130,6 +142,7 @@ export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
       className="fixed inset-0 z-[1000] flex items-start sm:items-center justify-center p-2.5 sm:p-4 bg-stone-950/80 backdrop-blur-md animate-fade-in font-sans overflow-y-auto"
     >
       <div
+        dir={dir}
         onClick={(e) => e.stopPropagation()}
         className="ag-overlay-root relative w-full max-w-[520px] flex flex-col gap-3.5 my-auto items-center"
       >
@@ -139,16 +152,18 @@ export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-4 left-4 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 flex items-center justify-center transition-colors shadow-2xs z-20 cursor-pointer"
-            title="بستن پنجره (ESC)"
+            className="absolute top-4 end-4 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 flex items-center justify-center transition-colors shadow-2xs z-20 cursor-pointer"
+            title={isEn ? 'Close (ESC)' : 'بستن پنجره (ESC)'}
           >
             <X className="w-5 h-5" />
           </button>
 
           <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 pl-12">
-              <span className="ag-eyebrow">مسیرهای پیشنهادی آرت‌گشت</span>
-              {/* Segmented Mode Switcher: با خودرو / پیاده‌روی */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pe-12">
+              <span className="ag-eyebrow">
+                {isEn ? 'Curated Art Gasht Routes' : 'مسیرهای پیشنهادی آرت‌گشت'}
+              </span>
+              {/* Segmented Mode Switcher: Driving / Walking */}
               <div className="inline-flex items-center p-1 bg-stone-100 dark:bg-stone-900 rounded-full border border-stone-200/80 dark:border-stone-700 shadow-2xs">
                 <button
                   type="button"
@@ -156,14 +171,14 @@ export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
                     setCuratedMode('driving');
                     setSelectedRouteIdx(0);
                   }}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black transition-all cursor-pointer whitespace-nowrap ${
                     curatedMode === 'driving'
                       ? 'bg-white dark:bg-[#232a3a] text-stone-900 dark:text-white shadow-xs'
                       : 'text-stone-500 dark:text-stone-400 hover:text-stone-700 dark:hover:text-stone-200'
                   }`}
                 >
                   <Car className="w-3.5 h-3.5 text-blue-600" />
-                  <span>با خودرو</span>
+                  <span>{isEn ? 'Driving' : 'با خودرو'}</span>
                 </button>
                 <button
                   type="button"
@@ -171,14 +186,14 @@ export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
                     setCuratedMode('walking');
                     setSelectedRouteIdx(0);
                   }}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black transition-all cursor-pointer whitespace-nowrap ${
                     curatedMode === 'walking'
                       ? 'bg-white dark:bg-[#232a3a] text-stone-900 dark:text-white shadow-xs'
                       : 'text-stone-500 dark:text-stone-400 hover:text-stone-700 dark:hover:text-stone-200'
                   }`}
                 >
                   <Footprints className="w-3.5 h-3.5 text-amber-600" />
-                  <span>پیاده‌روی</span>
+                  <span>{isEn ? 'Walking' : 'پیاده‌روی'}</span>
                 </button>
               </div>
             </div>
@@ -231,8 +246,8 @@ export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
                   onClick={() => setSelectedRouteIdx(idx)}
                 >
                   <span className="ag-tab__dot" />
-                  <span>
-                    {r.label} ({toPersianDigits(r.galleryIds.length)})
+                  <span className="whitespace-nowrap">
+                    {r.label} ({isEn ? r.galleryIds.length : toPersianDigits(r.galleryIds.length)})
                   </span>
                 </button>
               );
@@ -291,7 +306,7 @@ export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
               height={layout.mapH}
               viewBox={`0 0 ${MAP_W} ${layout.mapH}`}
               className="ag-svg"
-              aria-label={`مسیر ${currentRoute.label}`}
+              aria-label={isEn ? `Route ${currentRoute.label}` : `مسیر ${currentRoute.label}`}
             >
               <path d={layout.pathD} className="ag-road ag-road--rim" />
               <path d={layout.pathD} className="ag-road ag-road--curb" />
@@ -428,7 +443,7 @@ export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectGalleryDetails(s.gallery)}
-                  aria-label={`مشاهده مشخصات ${s.name} - نمایشگاه ${s.show}`}
+                  aria-label={isEn ? `View details for ${s.name} — ${s.show}` : `مشاهده مشخصات ${s.name} - نمایشگاه ${s.show}`}
                   className={`ag-card${s.isStart || s.isEnd ? ' ag-card--tagged' : ''}`}
                   style={{
                     left: `${s.card.x}px`,
@@ -440,7 +455,7 @@ export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
                   {s.isStart && (
                     <span className="ag-tag ag-tag--start">
                       <span className="ag-tag__dot" />
-                      <span>مبدأ گشت</span>
+                      <span>{isEn ? 'Start' : 'مبدأ گشت'}</span>
                     </span>
                   )}
                   {s.isEnd && (
@@ -459,15 +474,19 @@ export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
                         <path d="M5 21V4" />
                         <path d="M5 4h11l-2 4 2 4H5" />
                       </svg>
-                      <span>مقصد نهایی</span>
+                      <span>{isEn ? 'Finish' : 'مقصد نهایی'}</span>
                     </span>
                   )}
                   <div className="ag-card__name" title={s.name}>
                     {s.name}
                   </div>
-                  <span className="ag-card__show">{s.show}</span>
+                  <span className="ag-card__show">
+                    <span className="ag-card__show-clamp">{s.show}</span>
+                  </span>
                   {s.showArtist && (
-                    <div className="ag-card__artist">آثار: {s.artist}</div>
+                    <div className="ag-card__artist">
+                      {isEn ? `By: ${s.artist}` : `آثار: ${s.artist}`}
+                    </div>
                   )}
                 </button>
               </React.Fragment>
@@ -513,8 +532,8 @@ export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
               {currentRoute.label}
             </span>
             <span className="text-stone-400">·</span>
-            <span className="text-stone-500 font-bold shrink-0">
-              {toPersianDigits(layout.n)} توقف
+            <span className="text-stone-500 font-bold shrink-0 whitespace-nowrap">
+              {isEn ? `${layout.n} stops` : `${toPersianDigits(layout.n)} توقف`}
             </span>
           </div>
 
@@ -528,10 +547,10 @@ export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
               backgroundColor: road,
               color: '#ffffff'
             }}
-            className="clay-button px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-black text-white flex items-center gap-2 rounded-full shadow-md hover:brightness-105 active:scale-95 transition-all shrink-0 cursor-pointer"
+            className="clay-button px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-black text-white flex items-center gap-2 rounded-full shadow-md hover:brightness-105 active:scale-95 transition-all shrink-0 cursor-pointer whitespace-nowrap"
           >
             <Navigation className="w-4 h-4 stroke-[2.2]" />
-            <span>شروع این گشت</span>
+            <span>{isEn ? 'Start Tour' : 'شروع این گشت'}</span>
           </button>
         </div>
       </div>

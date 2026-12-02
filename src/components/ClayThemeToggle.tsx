@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLocale } from '../i18n/LocaleContext';
 
 interface ClayThemeToggleProps {
   isDarkMode: boolean;
@@ -11,13 +12,21 @@ export const ClayThemeToggle: React.FC<ClayThemeToggleProps> = ({
   onToggle,
   className = ''
 }) => {
+  const { isEn } = useLocale();
+  const label = isEn
+    ? (isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode')
+    : (isDarkMode ? 'تغییر به تم روشن' : 'تغییر به تم تاریک');
+  const title = isEn
+    ? (isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode')
+    : (isDarkMode ? 'تغییر به حالت روز' : 'تغییر به حالت شب');
+
   return (
     <button
       type="button"
       role="switch"
       aria-checked={isDarkMode}
-      aria-label={isDarkMode ? 'تغییر به تم روشن' : 'تغییر به تم تاریک'}
-      title={isDarkMode ? 'تغییر به حالت روز' : 'تغییر به حالت شب'}
+      aria-label={label}
+      title={title}
       onClick={onToggle}
       className={`clay-theme-toggle ${className}`}
     >

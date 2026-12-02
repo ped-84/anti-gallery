@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Download, X, Compass, Share2, PlusSquare, CheckCircle2, MoreVertical, Smartphone } from 'lucide-react';
+import { Download, X, Share2, PlusSquare, MoreVertical } from 'lucide-react';
 import { ToastNotification } from './ToastNotification';
+import { useLocale } from '../i18n/LocaleContext';
 
 interface PwaInstallPromptProps {
   onInstallStateChange?: (canInstall: boolean) => void;
@@ -11,6 +12,7 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
   onInstallStateChange,
   externalTrigger
 }) => {
+  const { isEn, dir } = useLocale();
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showBanner, setShowBanner] = useState<boolean>(false);
   const [showIosModal, setShowIosModal] = useState<boolean>(false);
@@ -73,7 +75,7 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
     };
   }, [isStandalone, onInstallStateChange]);
 
-  // 2. React to external trigger (e.g. Header "نصب اپ" button click)
+  // 2. React to external trigger (e.g. Header Install button click)
   useEffect(() => {
     if (!externalTrigger) return;
 
@@ -124,8 +126,10 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
     return (
       <ToastNotification
         toast={{
-          title: 'اپلیکیشن آرت‌گشت با موفقیت نصب شد!',
-          subtitle: 'اکنون می‌توانید بدون نیاز به مرورگر و به‌صورت تمام‌صفحه از صفحه اصلی گوشی به آرت‌گشت دسترسی داشته باشید.',
+          title: isEn ? 'Art Gasht app installed!' : 'اپلیکیشن آرت‌گشت با موفقیت نصب شد!',
+          subtitle: isEn
+            ? 'You can now launch Art Gasht directly from your home screen in full-screen mode.'
+            : 'اکنون می‌توانید بدون نیاز به مرورگر و به‌صورت تمام‌صفحه از صفحه اصلی گوشی به آرت‌گشت دسترسی داشته باشید.',
           type: 'success',
           duration: 4500
         }}
@@ -134,19 +138,24 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
     );
   }
 
+  const brandAlt = isEn ? 'Art Gasht' : 'آرت‌گشت';
+
   return (
     <>
       {/* A. Bottom Automatic Slide-up Install Banner (Android & Mobile) */}
       {showBanner && (
-        <div className="fixed bottom-4 sm:bottom-6 left-3 right-3 sm:left-auto sm:right-6 sm:w-[420px] z-50 animate-in fade-in slide-in-from-bottom-5 duration-300">
+        <div
+          dir={dir}
+          className="fixed bottom-4 sm:bottom-6 start-3 end-3 sm:end-auto sm:start-6 sm:w-[420px] z-50 animate-in fade-in slide-in-from-bottom-5 duration-300"
+        >
           <div className="clay-card p-4 sm:p-5 bg-white/95 dark:bg-[#1a2130]/95 backdrop-blur-xl border border-[#3D5B99]/30 dark:border-stone-700 shadow-2xl rounded-2xl flex flex-col gap-3.5">
             {/* Top row: Icon, text & close */}
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 bg-[#131722] border border-stone-700/60 flex items-center justify-center shrink-0 rounded-2xl shadow-md p-2">
                   <img
-                    src="./icons/brand-logo-icon-dark.svg?v=1.181"
-                    alt="آرت‌گشت"
+                    src="./icons/brand-logo-icon-dark.svg?v=1.183"
+                    alt={brandAlt}
                     width="24"
                     height="24"
                     className="w-full h-full object-contain"
@@ -154,10 +163,12 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
                 </div>
                 <div>
                   <h2 className="text-sm sm:text-base font-black text-[#1c2944] dark:text-white leading-tight">
-                    نصب اپلیکیشن آرت‌گشت
+                    {isEn ? 'Install Art Gasht App' : 'نصب اپلیکیشن آرت‌گشت'}
                   </h2>
                   <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 mt-1 leading-relaxed font-medium">
-                    برای دسترسی سریع، تمام‌صفحه و بدون نوار آدرس، اپلیکیشن را روی گوشی خود نصب کنید.
+                    {isEn
+                      ? 'Add Art Gasht to your home screen for quick, full-screen access.'
+                      : 'برای دسترسی سریع، تمام‌صفحه و بدون نوار آدرس، اپلیکیشن را روی گوشی خود نصب کنید.'}
                   </p>
                 </div>
               </div>
@@ -165,7 +176,7 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
                 type="button"
                 onClick={dismissBanner}
                 className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-500 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-                title="بستن"
+                title={isEn ? 'Close' : 'بستن'}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -178,7 +189,7 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
                 onClick={dismissBanner}
                 className="px-3.5 py-2 text-xs sm:text-sm font-bold text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 rounded-full transition-colors cursor-pointer"
               >
-                بعداً
+                {isEn ? 'Later' : 'بعداً'}
               </button>
               <button
                 type="button"
@@ -186,7 +197,7 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
                 className="clay-button clay-orange text-white px-4 py-2.5 text-xs sm:text-sm font-bold flex items-center gap-1.5 rounded-full shadow-md hover:brightness-105 active:scale-95 transition-all cursor-pointer"
               >
                 <Download className="w-4 h-4 stroke-[2.2]" />
-                <span>نصب اپلیکیشن</span>
+                <span>{isEn ? 'Install App' : 'نصب اپلیکیشن'}</span>
               </button>
             </div>
           </div>
@@ -195,7 +206,11 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
 
       {/* B. iOS Safari Installation Instruction Modal */}
       {showIosModal && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+        <div
+          dir={dir}
+          onClick={() => setShowIosModal(false)}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+        >
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-sm clay-card p-5 bg-white dark:bg-[#1a2130] rounded-3xl border border-stone-200 dark:border-stone-800 shadow-2xl flex flex-col gap-4 animate-in slide-in-from-bottom duration-300"
@@ -204,15 +219,15 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 bg-[#131722] border border-stone-700/60 flex items-center justify-center rounded-xl shadow-xs overflow-hidden p-1.5">
                   <img
-                    src="./icons/brand-logo-icon-dark.svg?v=1.181"
-                    alt="آرت‌گشت"
+                    src="./icons/brand-logo-icon-dark.svg?v=1.183"
+                    alt={brandAlt}
                     width="20"
                     height="20"
                     className="w-full h-full object-contain"
                   />
                 </div>
                 <h2 className="text-sm sm:text-base font-black text-[#1c2944] dark:text-white">
-                  نصب روی آیفون (iOS)
+                  {isEn ? 'Install on iPhone (iOS)' : 'نصب روی آیفون (iOS)'}
                 </h2>
               </div>
               <button
@@ -226,29 +241,29 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
             <div className="space-y-3 text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed font-medium">
               <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200 dark:border-stone-700">
                 <div className="w-6 h-6 rounded-lg bg-[#3D5B99]/15 text-[#3D5B99] dark:text-[#A3C2E4] flex items-center justify-center shrink-0 font-bold text-xs sm:text-sm">
-                  ۱
+                  {isEn ? '1' : '۱'}
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span>در نوار پایین مرورگر سافاری روی آیکون</span>
+                  <span>{isEn ? 'Tap the' : 'در نوار پایین مرورگر سافاری روی آیکون'}</span>
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-stone-200 dark:bg-stone-700 font-bold text-xs">
                     <Share2 className="w-3.5 h-3.5" />
                     Share
                   </span>
-                  <span>بزنید.</span>
+                  <span>{isEn ? 'button in Safari’s bottom bar.' : 'بزنید.'}</span>
                 </div>
               </div>
 
               <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200 dark:border-stone-700">
                 <div className="w-6 h-6 rounded-lg bg-[#F76B1C]/15 text-[#F76B1C] flex items-center justify-center shrink-0 font-bold text-xs sm:text-sm">
-                  ۲
+                  {isEn ? '2' : '۲'}
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span>به پایین اسکرول کرده و گزینه</span>
+                  <span>{isEn ? 'Scroll down and choose' : 'به پایین اسکرول کرده و گزینه'}</span>
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-stone-200 dark:bg-stone-700 font-bold text-xs">
                     <PlusSquare className="w-3.5 h-3.5" />
                     Add to Home Screen
                   </span>
-                  <span>را انتخاب کنید.</span>
+                  {!isEn && <span>را انتخاب کنید.</span>}
                 </div>
               </div>
             </div>
@@ -258,7 +273,7 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
               onClick={() => setShowIosModal(false)}
               className="clay-button clay-base w-full py-2.5 text-xs sm:text-sm font-bold text-[#3D5B99] dark:text-[#A3C2E4] rounded-full hover:brightness-105 active:scale-95 transition-all mt-1"
             >
-              متوجه شدم
+              {isEn ? 'Got It' : 'متوجه شدم'}
             </button>
           </div>
         </div>
@@ -266,7 +281,11 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
 
       {/* C. Android Chrome Installation Instruction Modal (Fallback when beforeinstallprompt is suppressed) */}
       {showAndroidModal && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+        <div
+          dir={dir}
+          onClick={() => setShowAndroidModal(false)}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+        >
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-sm clay-card p-5 bg-white dark:bg-[#1a2130] rounded-3xl border border-stone-200 dark:border-stone-800 shadow-2xl flex flex-col gap-4 animate-in slide-in-from-bottom duration-300"
@@ -275,68 +294,74 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 bg-[#131722] border border-stone-700/60 flex items-center justify-center rounded-xl shadow-xs overflow-hidden p-1.5">
                   <img
-                    src="./icons/brand-logo-icon-dark.svg?v=1.181"
-                    alt="آرت‌گشت"
+                    src="./icons/brand-logo-icon-dark.svg?v=1.183"
+                    alt={brandAlt}
                     width="20"
                     height="20"
                     className="w-full h-full object-contain"
                   />
                 </div>
                 <h2 className="text-sm sm:text-base font-black text-[#1c2944] dark:text-white">
-                  نصب مستقیم در اندروید
+                  {isEn ? 'Install via Browser Menu' : 'نصب مستقیم در اندروید'}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAndroidModal(false)}
                 className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 text-stone-500 flex items-center justify-center cursor-pointer"
-                title="بستن"
+                title={isEn ? 'Close' : 'بستن'}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed font-medium">
-              به دلیل اینکه اپلیکیشن قبلاً حذف شده، کروم پنجره خودکار را موقتاً محدود کرده است. برای نصب مجدد کافیست:
+              {isEn
+                ? 'If the automatic install prompt isn’t shown, you can install Art Gasht directly from your browser menu:'
+                : 'به دلیل اینکه اپلیکیشن قبلاً حذف شده، کروم پنجره خودکار را موقتاً محدود کرده است. برای نصب مجدد کافیست:'}
             </p>
 
             <div className="space-y-2.5 text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed font-medium">
               <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200 dark:border-stone-700">
                 <div className="w-6 h-6 rounded-lg bg-[#3D5B99]/15 text-[#3D5B99] dark:text-[#A3C2E4] flex items-center justify-center shrink-0 font-bold text-xs sm:text-sm">
-                  ۱
+                  {isEn ? '1' : '۱'}
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span>در بالای مرورگر کروم روی</span>
+                  <span>{isEn ? 'Open Chrome’s top-right' : 'در بالای مرورگر کروم روی'}</span>
                   <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-stone-200 dark:bg-stone-700 font-bold text-xs">
                     <MoreVertical className="w-3.5 h-3.5" />
-                    منوی سه‌نقطه
+                    {isEn ? 'Menu' : 'منوی سه‌نقطه'}
                   </span>
-                  <span>(بالا سمت راست) بزنید.</span>
+                  <span>{isEn ? 'icon.' : '(بالا سمت راست) بزنید.'}</span>
                 </div>
               </div>
 
               <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200 dark:border-stone-700">
                 <div className="w-6 h-6 rounded-lg bg-[#F76B1C]/15 text-[#F76B1C] flex items-center justify-center shrink-0 font-bold text-xs sm:text-sm">
-                  ۲
+                  {isEn ? '2' : '۲'}
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span>گزینه</span>
+                  <span>{isEn ? 'Select' : 'گزینه'}</span>
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-stone-200 dark:bg-stone-700 font-bold text-xs text-[#F76B1C]">
                     <Download className="w-3.5 h-3.5 stroke-[2.2]" />
-                    نصب برنامه (Install app)
+                    {isEn ? 'Install app' : 'نصب برنامه (Install app)'}
                   </span>
-                  <span>یا «افزودن به صفحه اصلی» را انتخاب کنید.</span>
+                  <span>{isEn ? 'or “Add to Home screen”.' : 'یا «افزودن به صفحه اصلی» را انتخاب کنید.'}</span>
                 </div>
               </div>
 
               <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200 dark:border-stone-700">
                 <div className="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 font-bold text-xs sm:text-sm">
-                  ۳
+                  {isEn ? '3' : '۳'}
                 </div>
                 <div className="flex items-center gap-1 flex-wrap">
-                  <span>روی</span>
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400">«نصب» (Install)</span>
-                  <span>تأیید نمایید تا نسخه تیره با موفقیت نصب شود.</span>
+                  <span>{isEn ? 'Confirm' : 'روی'}</span>
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                    {isEn ? '“Install”' : '«نصب» (Install)'}
+                  </span>
+                  <span>
+                    {isEn ? 'to add Art Gasht to your home screen.' : 'تأیید نمایید تا نسخه تیره با موفقیت نصب شود.'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -346,7 +371,7 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
               onClick={() => setShowAndroidModal(false)}
               className="clay-button clay-orange text-white w-full py-2.5 text-xs sm:text-sm font-bold rounded-full hover:brightness-105 active:scale-95 transition-all mt-1 cursor-pointer"
             >
-              متوجه شدم
+              {isEn ? 'Got It' : 'متوجه شدم'}
             </button>
           </div>
         </div>
