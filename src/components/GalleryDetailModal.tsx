@@ -14,6 +14,8 @@ import {
   getExhibitionMediumEn,
   formatGalleryAddressEn,
   formatArtistNameEn,
+  formatPhoneEn,
+  phoneHrefE164,
   getExhibitionStatusEn,
   formatHoursEn,
   getExhibitionTitleEn,
@@ -516,11 +518,11 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
                     {isEn ? 'Phone:' : 'تلفن:'}
                   </span>
                   <a
-                    href={`tel:${gallery.phone}`}
+                    href={`tel:${phoneHrefE164(gallery.phone)}`}
                     dir="ltr"
                     className="text-[#F76B1C] font-bold hover:underline tabular-nums text-sm sm:text-base"
                   >
-                    {isEn ? toLatinDigits(gallery.phone) : toPersianDigits(gallery.phone)}
+                    {isEn ? formatPhoneEn(gallery.phone) : toPersianDigits(gallery.phone)}
                   </a>
                 </div>
               )}

@@ -984,25 +984,40 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                     })()}
 
                     {/* Transit Leg Info: Clean Centered Travel Pill */}
-                    {leg && (
-                      <div className="my-2.5 flex items-center justify-center">
-                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f1f4fa] dark:bg-[#151a24] text-xs sm:text-sm text-stone-600 dark:text-stone-300 border border-stone-200/70 dark:border-stone-800 shadow-2xs tabular-nums whitespace-nowrap">
-                          {mode === 'walking' ? (
-                            <Footprints className="w-4 h-4 text-[#F76B1C] shrink-0" />
-                          ) : (
-                            <Car className="w-4 h-4 text-[#3D5B99] shrink-0" />
-                          )}
-                          <span className="font-bold text-[#1d2d4c] dark:text-white">
-                            {isEn
-                              ? `~${leg.durationWithTrafficMin || leg.durationMin} min ${isLast && routeResult.isRoundTrip ? 'return to start' : mode === 'walking' ? 'walk' : 'drive'}`
-                              : `حدود ${toPersianDigits(leg.durationWithTrafficMin || leg.durationMin)} دقیقه ${isLast && routeResult.isRoundTrip ? 'بازگشت به مبدأ' : mode === 'walking' ? 'پیاده' : 'رانندگی'}`}
-                          </span>
-                          <span className="font-medium text-stone-500 dark:text-stone-400">
-                            ({fmtDist(leg.distanceKm)})
-                          </span>
+                    {leg && (() => {
+                      // A hop of a few hundred metres is walked even on a driving tour.
+                      const isReturn = isLast && routeResult.isRoundTrip;
+                      const walkHop = !isReturn && mode !== 'walking' && leg.distanceKm < 0.3;
+                      const sameBuilding = walkHop && leg.distanceKm < 0.05;
+                      const minutes = walkHop
+                        ? Math.max(1, Math.round((leg.distanceKm / 4.5) * 60))
+                        : leg.durationWithTrafficMin || leg.durationMin;
+                      const showFoot = mode === 'walking' || walkHop;
+                      const label = isEn
+                        ? sameBuilding
+                          ? 'Same building, a few steps'
+                          : `~${minutes} min ${isReturn ? 'return to start' : showFoot ? 'walk' : 'drive'}`
+                        : sameBuilding
+                        ? 'همین ساختمان، چند قدم'
+                        : `حدود ${toPersianDigits(minutes)} دقیقه ${isReturn ? 'بازگشت به مبدأ' : showFoot ? 'پیاده' : 'رانندگی'}`;
+                      return (
+                        <div className="my-2.5 flex items-center justify-center">
+                          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f1f4fa] dark:bg-[#151a24] text-xs sm:text-sm text-stone-600 dark:text-stone-300 border border-stone-200/70 dark:border-stone-800 shadow-2xs tabular-nums whitespace-nowrap">
+                            {showFoot ? (
+                              <Footprints className="w-4 h-4 text-[#F76B1C] shrink-0" />
+                            ) : (
+                              <Car className="w-4 h-4 text-[#3D5B99] shrink-0" />
+                            )}
+                            <span className="font-bold text-[#1d2d4c] dark:text-white">{label}</span>
+                            {!sameBuilding && (
+                              <span className="font-medium text-stone-500 dark:text-stone-400">
+                                ({fmtDist(leg.distanceKm)})
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      );
+                    })()}
                   </div>
                 );
               })}

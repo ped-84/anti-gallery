@@ -3,6 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 const telegram = require('./telegram-source.cjs');
 const darz = require('./darz-source.cjs');
+const mediumClassifier = require('./medium-classifier.cjs');
 
 // Paths
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -311,6 +312,16 @@ function getCityAndNeighborhood(address, name, lat = 35.715) {
   const city = 'Tehran';
   const cityFa = 'تهران';
 
+  // West Tehran (checked first: «بلوار شهرداری شمالی» etc. must not fall through to the north zone)
+  if (
+    t.includes('پونک') || t.includes('سعادت‌آباد') || t.includes('سعادت آباد') || t.includes('سعادت اباد') ||
+    t.includes('سعادتآباد') || t.includes('قیصر امین') || t.includes('شهرک غرب') ||
+    t.includes('جلال آل احمد') || t.includes('جهان‌آرا') || t.includes('مرزداران') || t.includes('صادقیه') ||
+    t.includes('ستارخان') || t.includes('اکباتان')
+  ) {
+    return { city, cityFa, neighborhood: 'West Tehran', neighborhoodFa: 'غرب تهران' };
+  }
+
   // Niavaran & North Tehran
   if (
     t.includes('نیاوران') || t.includes('فرمانیه') || t.includes('اندرزگو') || t.includes('پاسداران') ||
@@ -362,14 +373,6 @@ function getCityAndNeighborhood(address, name, lat = 35.715) {
     return { city, cityFa, neighborhood: 'Downtown, Enghelab & Amirabad', neighborhoodFa: 'مرکز، انقلاب و امیرآباد' };
   }
 
-  // West Tehran
-  if (
-    t.includes('پونک') || t.includes('سعادت‌آباد') || t.includes('سعادت آباد') || t.includes('شهرک غرب') ||
-    t.includes('جلال آل احمد') || t.includes('جهان‌آرا') || t.includes('مرزداران') || t.includes('صادقیه') ||
-    t.includes('ستارخان') || t.includes('اکباتان')
-  ) {
-    return { city, cityFa, neighborhood: 'West Tehran', neighborhoodFa: 'غرب تهران' };
-  }
 
   // Karimkhan & Center
   if (
@@ -525,6 +528,13 @@ async function main() {
   } else {
     galleries = srcGalleries;
   }
+
+  // Medium results (admin choices, statements, vision answers) from before this run rebuilds the
+  // exhibition objects; without this every sync wiped them.
+  const previousMediums = mediumClassifier.snapshotPrevious(galleries, [
+    ...((process.env.DATA_DIR && readJsonArraySafe(PERSISTENT_EXHIBITIONS)) || []),
+    ...(readJsonArraySafe(SRC_EXHIBITIONS) || [])
+  ]);
 
   // 2. Get all current events. Sources, in order:
   //    --events-file <path>  events sent from a browser in Iran (phone bridge, /api/admin/galleryinfo-import)
@@ -706,6 +716,13 @@ async function main() {
       }
     }
 
+    // Any category/medium-like text the upstream API sends (field names are not documented, so look
+    // for them) is kept for the medium detector.
+    const sourceTags = Object.entries(e || {})
+      .filter(([k, v]) => /media|medium|categ|field|tech|genre|kind/i.test(k) && typeof v === 'string' && /[\u0600-\u06FF]/.test(v) && v.length <= 60)
+      .map(([, v]) => v.trim())
+      .filter(Boolean);
+
     const exObj = {
       eventId: e.Id,
       galleryId: e.GalleryId,
@@ -714,6 +731,7 @@ async function main() {
       artist: artist,
       ...(e.NamesEn ? { artistEn: String(e.NamesEn).trim() } : {}),
       type: e._type || ((artist.includes('گروهی') || title.includes('گروهی')) ? 'نمایشگاه گروهی' : 'نمایشگاه انفرادی'),
+      ...(sourceTags.length ? { sourceTags: sourceTags.join('، ') } : {}),
       openingDate,
       fullDateRange: dateRangeStr,
       closingDate: endStr,
@@ -926,6 +944,54 @@ async function main() {
   const photoById = new Map((tgEvents || []).filter((t) => t && t._photo).map((t) => [t.Id, t._photo]));
   const postersCached = await cachePosters(allExhibitionsFa, photoById);
 
+  // Medium: admin > title/type/artist text > the show's own page > poster vision > «نامشخص»
+  let mediumStats = null;
+  try {
+    const deadHosts = new Set();
+    const fetchStatementHtml = async (url) => {
+      let host = '';
+      try { host = new URL(url).hostname; } catch { return null; }
+      if (deadHosts.has(host)) return null;
+      try {
+        const target = buildGalleryInfoTarget(url, { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' });
+        const res = await fetch(target.url, { headers: target.headers, signal: AbortSignal.timeout(6000) });
+        if (!res.ok) return null;
+        return await res.text();
+      } catch {
+        deadHosts.add(host); // unreachable from this server (e.g. galleryinfo.ir without relay): stop trying this run
+        return null;
+      }
+    };
+    const fetchBuffer = async (url) => {
+      try {
+        const target = buildGalleryInfoTarget(url);
+        const res = await fetch(target.url, { headers: target.headers, signal: AbortSignal.timeout(8000) });
+        if (!res.ok) return null;
+        return Buffer.from(await res.arrayBuffer());
+      } catch {
+        return null;
+      }
+    };
+    const MEDIUM_CACHE = path.join(DATA_DIR, 'medium-cache.json');
+    let mediumCache = {};
+    try { mediumCache = JSON.parse(fs.readFileSync(MEDIUM_CACHE, 'utf-8')) || {}; } catch {}
+    const out = await mediumClassifier.classifyMediums(allExhibitionsFa, galleries, {
+      previous: previousMediums,
+      cache: mediumCache,
+      fetchStatementHtml,
+      loadPoster: mediumClassifier.makePosterLoader({
+        cachePathFor: imageCachePath,
+        publicDir: path.join(ROOT_DIR, 'public'),
+        fetchBuffer
+      })
+    });
+    mediumStats = out.stats;
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    writeJsonAtomic(MEDIUM_CACHE, out.cache);
+  } catch (err) {
+    console.warn('[Medium] Classification skipped:', err.message);
+  }
+
   // Save to persistent database (temp file + rename, so a crash never leaves a half-written file)
   writeJsonAtomic(PERSISTENT_GALLERIES, galleries);
   writeJsonAtomic(PERSISTENT_EXHIBITIONS, allExhibitionsFa);
@@ -943,6 +1009,7 @@ async function main() {
     count: allExhibitionsFa.length,
     galleries: galleries.length,
     postersCached,
+    medium: mediumStats,
     upstreamError: upstreamError ? upstreamError.message : null
   });
 

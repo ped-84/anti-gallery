@@ -1,0 +1,250 @@
+{
+  "_comment": "Shared by the server classifier (scripts/medium-classifier.cjs) and the client (src/utils/persianUtils.ts). Text is normalised first: Arabic ي/ك to Persian, ZWNJ to space, lower case. Patterns are JS regex sources. Order matters only for ties.",
+  "unknown": "نامشخص",
+  "rules": [
+    {
+      "medium": "نقاشی‌خط",
+      "patterns": [
+        "نقاشی ?خط",
+        "naghashi ?khat",
+        "calligraphy painting"
+      ]
+    },
+    {
+      "medium": "خوشنویسی و خط",
+      "patterns": [
+        "خوشنویس",
+        "خطاط",
+        "کالیگراف",
+        "calligraph",
+        "مرقع",
+        "نستعلیق",
+        "قطعات خط",
+        "سیاه ?مشق"
+      ]
+    },
+    {
+      "medium": "عکاسی",
+      "patterns": [
+        "عکاس",
+        "عکس(?!ا?لعمل)",
+        "فوتوگراف",
+        "photograph",
+        "\\bphoto",
+        "cyanotype",
+        "سیانوتایپ",
+        "چاپ نقره",
+        "camera",
+        "(?:^|\\s)دوربین"
+      ]
+    },
+    {
+      "medium": "مجسمه‌سازی و حجم",
+      "patterns": [
+        "مجسمه",
+        "تندیس",
+        "پیکره",
+        "sculpt",
+        "پاپیه ?ماشه",
+        "(?:^|\\s)حجم(?:\\s|$|ها)",
+        "statue"
+      ]
+    },
+    {
+      "medium": "سرامیک و حجم",
+      "patterns": [
+        "سرامیک",
+        "سفال",
+        "ceramic",
+        "pottery",
+        "porcelain"
+      ]
+    },
+    {
+      "medium": "چاپ دستی",
+      "patterns": [
+        "چاپ دستی",
+        "سیلک ?اسکرین",
+        "لیتوگراف",
+        "حکاکی",
+        "اچینگ",
+        "گراور",
+        "لینوکات",
+        "چاپ چوبی",
+        "مونوتایپ",
+        "printmak",
+        "etching",
+        "woodcut",
+        "linocut",
+        "lithograph",
+        "monotype",
+        "silkscreen",
+        "screen ?print"
+      ]
+    },
+    {
+      "medium": "چیدمان (اینستالیشن)",
+      "patterns": [
+        "چیدمان",
+        "اینستالیشن",
+        "installation",
+        "سایت ?اسپسیفیک",
+        "site.specific"
+      ]
+    },
+    {
+      "medium": "هنر معاصر و چندرسانه‌ای",
+      "patterns": [
+        "ویدیو",
+        "ویدئو",
+        "video",
+        "چندرسانه",
+        "نیو ?مدیا",
+        "new media",
+        "پرفورمنس",
+        "performance",
+        "هنر دیجیتال",
+        "digital art",
+        "sound art",
+        "هنر صوتی"
+      ]
+    },
+    {
+      "medium": "هنر الیاف و بافت",
+      "patterns": [
+        "هنر الیاف",
+        "(?:^|\\s)الیاف",
+        "فایبر",
+        "بافته",
+        "(?:^|\\s)فرش(?:\\s|$|ها|ی\\s)",
+        "(?:^|\\s)گلیم",
+        "منسوج",
+        "textile",
+        "tapestry",
+        "fiber art",
+        "fibre art",
+        "embroider",
+        "سوزن ?دوزی",
+        "قلاب ?بافی"
+      ]
+    },
+    {
+      "medium": "زیورآلات و مجسمه پوشیدنی",
+      "patterns": [
+        "زیورآلات",
+        "(?:^|\\s)جواهر",
+        "jewel"
+      ]
+    },
+    {
+      "medium": "تصویرسازی",
+      "patterns": [
+        "تصویرساز",
+        "illustrat"
+      ]
+    },
+    {
+      "medium": "کاریکاتور و کارتون",
+      "patterns": [
+        "کاریکاتور",
+        "(?:^|\\s)کارتون",
+        "cartoon",
+        "caricature",
+        "کمیک",
+        "comic"
+      ]
+    },
+    {
+      "medium": "کلاژ",
+      "patterns": [
+        "کلاژ",
+        "collage"
+      ]
+    },
+    {
+      "medium": "طراحی",
+      "patterns": [
+        "طراحی(?! گرافیک| لباس| صنعتی| داخلی)",
+        "\\bdrawing",
+        "اسکیس",
+        "sketch",
+        "(?:^|\\s)کنته",
+        "(?:^|\\s)زغال",
+        "charcoal",
+        "graphite",
+        "(?:^|\\s)مداد"
+      ]
+    },
+    {
+      "medium": "نقاشی",
+      "patterns": [
+        "نقاشی",
+        "نقاش(?:\\s|$)",
+        "painting",
+        "painter",
+        "رنگ ?روغن",
+        "oil on",
+        "آبرنگ",
+        "water ?colou?r",
+        "اکریلیک",
+        "acrylic",
+        "گواش",
+        "gouache",
+        "روی بوم",
+        "on canvas",
+        "پاستل",
+        "pastel",
+        "مینیاتور",
+        "نگارگری",
+        "miniature",
+        "تمپرا",
+        "tempera",
+        "انکاستیک"
+      ]
+    }
+  ],
+  "combos": [
+    {
+      "media": [
+        "نقاشی",
+        "مجسمه‌سازی و حجم"
+      ],
+      "label": "نقاشی و مجسمه"
+    },
+    {
+      "media": [
+        "نقاشی",
+        "طراحی"
+      ],
+      "label": "نقاشی و طراحی"
+    },
+    {
+      "media": [
+        "نقاشی",
+        "چاپ دستی"
+      ],
+      "label": "نقاشی و چاپ دستی"
+    },
+    {
+      "media": [
+        "نقاشی",
+        "کلاژ"
+      ],
+      "label": "نقاشی و کلاژ"
+    },
+    {
+      "media": [
+        "مجسمه‌سازی و حجم",
+        "چیدمان (اینستالیشن)"
+      ],
+      "label": "مجسمه‌سازی و چیدمان"
+    },
+    {
+      "media": [
+        "طراحی",
+        "چاپ دستی"
+      ],
+      "label": "چاپ دستی و طراحی"
+    }
+  ]
+}

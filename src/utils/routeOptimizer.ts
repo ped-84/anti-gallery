@@ -948,6 +948,9 @@ export async function optimizeGalleryRoute(
     orderedGalleries = workingGalleries;
   }
 
+  // Halls in the same building (e.g. Shirin and Shirin II) are always visited back to back.
+  orderedGalleries = groupColocatedStops(orderedGalleries, hasFixedEnd ? options.endGalleryId ?? undefined : undefined);
+
   // Calculate realistic road geometry and turn-by-turn legs
   const fixedRoute = await calculateFixedRoute(orderedGalleries, {
     mode,
@@ -963,6 +966,34 @@ export async function optimizeGalleryRoute(
     algorithmUsed: osrmDurationMatrixMin ? 'tsp-tw-osrm' : 'tsp-tw-offline',
     tspTwSolution
   };
+}
+
+/** Galleries closer than this share a building/courtyard: walking between them takes no time. */
+const COLOCATED_M = 40;
+
+/**
+ * Moves every stop that shares a building with an earlier stop to directly after it, keeping the
+ * solver's order otherwise. Travel matrices can make a same-address pair look non-adjacent
+ * (one-way streets, OSRM snapping the two points to different roads), which splits the visit.
+ */
+export function groupColocatedStops(ordered: Gallery[], fixedEndId?: number): Gallery[] {
+  const result: Gallery[] = [];
+  const used = new Set<number>();
+  for (let i = 0; i < ordered.length; i++) {
+    const g = ordered[i];
+    if (used.has(i)) continue;
+    used.add(i);
+    result.push(g);
+    for (let j = i + 1; j < ordered.length; j++) {
+      const h = ordered[j];
+      if (used.has(j) || h.id === fixedEndId) continue;
+      if (haversineDistance(g.lat, g.lng, h.lat, h.lng) * 1000 <= COLOCATED_M) {
+        used.add(j);
+        result.push(h);
+      }
+    }
+  }
+  return result;
 }
 
 /**

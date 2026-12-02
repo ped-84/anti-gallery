@@ -38,6 +38,10 @@ jobs:
         timeout-minutes: 5
         run: node scripts/smoke-test.mjs
 
+      - name: Medium detection checks
+        timeout-minutes: 2
+        run: npx tsx scripts/test-medium.ts
+
       # Builds the real production image (prod dependencies only) and boots it,
       # so a package wrongly moved to devDependencies fails here, not on the server.
       - name: Production image boots

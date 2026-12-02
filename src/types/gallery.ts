@@ -10,6 +10,8 @@ export interface Exhibition {
   typeEn?: string;
   medium?: string;
   mediumEn?: string;
+  /** Who decided `medium`: admin > text (title/type) > statement (show page) > vision (poster) > unknown */
+  mediumSource?: 'admin' | 'text' | 'statement' | 'vision' | 'unknown';
   openingDate?: string;
   closingDate?: string;
   fullDateRange?: string;

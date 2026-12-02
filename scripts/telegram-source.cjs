@@ -237,7 +237,9 @@ function parseChannelPage(html, fallbackYear = currentPersianYear()) {
         StartT: hours ? hours.start : '',
         EndT: hours ? hours.end : '',
         Poster1: `/Images/Events/Event_${mk.id}.jpg`,
-        _type: isGroup ? 'نمایشگاه گروهی' : 'نمایشگاه انفرادی',
+        // Keep the post's own type line when there is one: it often names the medium
+        // («نمایشگاه گروهی عکس», «نمایشگاه انفرادی نقاشی»), which the medium detector reads.
+        _type: (typeLines[0] && typeLines[0].length <= 60 ? typeLines[0] : '') || (isGroup ? 'نمایشگاه گروهی' : 'نمایشگاه انفرادی'),
         _source: 'telegram',
         _address: address,
         _mapUrl: mapMatch ? mapMatch[1] : '',
