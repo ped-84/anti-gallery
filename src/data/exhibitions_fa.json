@@ -14,7 +14,9 @@
     "poster": "/assets/events/manual/bavan-dahan-baste.jpg",
     "posterSmall": "/assets/events/manual/bavan-dahan-baste.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21666",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21665,
@@ -31,7 +33,9 @@
     "poster": "/assets/events/g/Event_21665.jpg",
     "posterSmall": "/assets/events/g/Event_21665.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21665",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نقاشی و مجسمه",
+    "mediumSource": "text"
   },
   {
     "eventId": 21663,
@@ -47,7 +51,9 @@
     "poster": "/assets/events/g/Event_21663.jpg",
     "posterSmall": "/assets/events/g/Event_21663.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21663",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21661,
@@ -64,7 +70,9 @@
     "poster": "/assets/events/g/Event_21661.jpg",
     "posterSmall": "/assets/events/g/Event_21661.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21661",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21660,
@@ -81,7 +89,9 @@
     "poster": "/assets/events/g/Event_21660.jpg",
     "posterSmall": "/assets/events/g/Event_21660.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21660",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21659,
@@ -98,7 +108,9 @@
     "poster": "/assets/events/g/Event_21659.jpg",
     "posterSmall": "/assets/events/g/Event_21659.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21659",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21658,
@@ -115,7 +127,9 @@
     "poster": "/assets/events/g/Event_21658.jpg",
     "posterSmall": "/assets/events/g/Event_21658.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21658",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21657,
@@ -132,7 +146,9 @@
     "poster": "/assets/events/g/Event_21657.jpg",
     "posterSmall": "/assets/events/g/Event_21657.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21657",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21656,
@@ -149,7 +165,9 @@
     "poster": "/assets/events/g/Event_21656.jpg",
     "posterSmall": "/assets/events/g/Event_21656.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21656",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21655,
@@ -166,7 +184,9 @@
     "poster": "/assets/events/g/Event_21655.jpg",
     "posterSmall": "/assets/events/g/Event_21655.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21655",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21654,
@@ -183,7 +203,9 @@
     "poster": "/assets/events/g/Event_21653.jpg",
     "posterSmall": "/assets/events/g/Event_21653.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21654",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21653,
@@ -200,7 +222,9 @@
     "poster": "/assets/events/g/Event_21653.jpg",
     "posterSmall": "/assets/events/g/Event_21653.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21653",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21652,
@@ -217,23 +241,9 @@
     "poster": "/assets/events/g/Event_21652.jpg",
     "posterSmall": "/assets/events/g/Event_21652.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21652",
-    "isExpired": false
-  },
-  {
-    "eventId": 21651,
-    "galleryId": 1008,
-    "title": "چیزهای کوچک",
-    "titleEn": "Small Things",
-    "artist": "نمایشگاه انفرادی",
-    "type": "نمایشگاه انفرادی",
-    "openingDate": "جمعه 6 آذر 1405",
-    "fullDateRange": "6 آذر 1405 تا 11 آذر 1405",
-    "closingDate": "11 آذر 1405",
-    "openingHours": "15:۰۰ الی 19:۰۰",
-    "poster": "/assets/events/g/Event_21651.jpg",
-    "posterSmall": "/assets/events/g/Event_21651.jpg",
-    "url": "https://galleryinfo.ir/Event/fa/21651",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21650,
@@ -250,7 +260,9 @@
     "poster": "/assets/events/g/Event_21650.jpg",
     "posterSmall": "/assets/events/g/Event_21650.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21650",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21648,
@@ -267,7 +279,9 @@
     "poster": "/assets/events/manual/kama-miras-mostazrafe.jpg",
     "posterSmall": "/assets/events/manual/kama-miras-mostazrafe.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21648",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21647,
@@ -284,7 +298,9 @@
     "poster": "/assets/events/g/Event_21647.jpg",
     "posterSmall": "/assets/events/g/Event_21647.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21647",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21645,
@@ -301,7 +317,9 @@
     "poster": "/assets/events/g/Event_21645.jpg",
     "posterSmall": "/assets/events/g/Event_21645.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21645",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21644,
@@ -318,7 +336,9 @@
     "poster": "/assets/events/g/Event_21644.jpg",
     "posterSmall": "/assets/events/g/Event_21644.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21644",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21643,
@@ -335,7 +355,9 @@
     "poster": "/assets/events/manual/shirin-snow-white.jpg",
     "posterSmall": "/assets/events/manual/shirin-snow-white.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21643",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21642,
@@ -352,7 +374,9 @@
     "poster": "/assets/events/g/Event_21642.jpg",
     "posterSmall": "/assets/events/g/Event_21642.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21642",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21641,
@@ -369,7 +393,9 @@
     "poster": "/assets/events/g/Event_21641.jpg",
     "posterSmall": "/assets/events/g/Event_21641.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21641",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21640,
@@ -385,7 +411,9 @@
     "poster": "/assets/events/g/Event_21640.jpg",
     "posterSmall": "/assets/events/g/Event_21640.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21640",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21639,
@@ -402,23 +430,9 @@
     "poster": "/assets/events/g/Event_21639.jpg",
     "posterSmall": "/assets/events/g/Event_21639.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21639",
-    "isExpired": false
-  },
-  {
-    "eventId": 21664,
-    "galleryId": 441,
-    "title": "از نگاه من",
-    "titleEn": "From My Perspective",
-    "artist": "نمایشگاه انفرادی",
-    "type": "نمایشگاه انفرادی",
-    "openingDate": "جمعه 5 آذر 1405",
-    "fullDateRange": "5 آذر 1405 تا 10 آذر 1405",
-    "closingDate": "10 آذر 1405",
-    "openingHours": "18:۰۰ الی 21:۰۰",
-    "poster": "/assets/events/g/Event_21664.jpg",
-    "posterSmall": "/assets/events/g/Event_21664.jpg",
-    "url": "https://galleryinfo.ir/Event/fa/21664",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21637,
@@ -435,7 +449,9 @@
     "poster": "https://galleryinfo.ir/Images/Events/Event_21637.jpg",
     "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21637.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21637",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21636,
@@ -452,7 +468,9 @@
     "poster": "/assets/events/g/Event_21636.jpg",
     "posterSmall": "/assets/events/g/Event_21636.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21636",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21633,
@@ -469,7 +487,9 @@
     "poster": "https://galleryinfo.ir/Images/Events/Event_21633.jpg",
     "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21633.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21633",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21632,
@@ -486,41 +506,9 @@
     "poster": "https://galleryinfo.ir/Images/Events/Event_21632.jpg",
     "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21632.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21632",
-    "isExpired": false
-  },
-  {
-    "eventId": 21631,
-    "galleryId": 406,
-    "title": "سکوتِ نیزارهای زمزمه‌گر",
-    "titleEn": "The Silence of the Whispering reeds",
-    "artist": "پریناز گودرزیان",
-    "artistEn": "Parinaz Goodarzian",
-    "type": "نمایشگاه انفرادی",
-    "openingDate": "جمعه 29 آبان 1405",
-    "fullDateRange": "29 آبان 1405 تا 10 آذر 1405",
-    "closingDate": "10 آذر 1405",
-    "openingHours": "16:۰۰ الی 20:۰۰",
-    "poster": "/assets/events/g/Event_21631.jpg",
-    "posterSmall": "/assets/events/g/Event_21631.jpg",
-    "url": "https://galleryinfo.ir/Event/fa/21631",
-    "isExpired": false
-  },
-  {
-    "eventId": 21628,
-    "galleryId": 65,
-    "title": "مازاد",
-    "titleEn": "Excess",
-    "artist": "ملیکا رضازاده",
-    "artistEn": "Melika Rezazadeh",
-    "type": "نمایشگاه انفرادی",
-    "openingDate": "جمعه 29 آبان 1405",
-    "fullDateRange": "29 آبان 1405 تا 10 آذر 1405",
-    "closingDate": "10 آذر 1405",
-    "openingHours": "12:۰۰ الی 20:۰۰",
-    "poster": "/assets/events/g/Event_21628.jpg",
-    "posterSmall": "/assets/events/g/Event_21628.jpg",
-    "url": "https://galleryinfo.ir/Event/fa/21628",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21625,
@@ -537,41 +525,9 @@
     "poster": "/assets/events/g/Event_21625.jpg",
     "posterSmall": "/assets/events/g/Event_21625.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21625",
-    "isExpired": false
-  },
-  {
-    "eventId": 21624,
-    "galleryId": 938,
-    "title": "خرید حضوری",
-    "titleEn": "In-Person Purchase",
-    "artist": "انسیه زرگر",
-    "artistEn": "Ensiyeh Zargar",
-    "type": "نمایشگاه انفرادی",
-    "openingDate": "جمعه 29 آبان 1405",
-    "fullDateRange": "29 آبان 1405 تا 10 آذر 1405",
-    "closingDate": "10 آذر 1405",
-    "openingHours": "16:۰۰ الی 20:۰۰",
-    "poster": "/assets/events/g/Event_21624.jpg",
-    "posterSmall": "/assets/events/g/Event_21624.jpg",
-    "url": "https://galleryinfo.ir/Event/fa/21624",
-    "isExpired": false
-  },
-  {
-    "eventId": 21622,
-    "galleryId": 5,
-    "title": "لی‌لا",
-    "titleEn": "LeeLaa",
-    "artist": "نسترن معصومی",
-    "artistEn": "nastaran masoumi",
-    "type": "نمایشگاه انفرادی",
-    "openingDate": "جمعه 29 آبان 1405",
-    "fullDateRange": "29 آبان 1405 تا 10 آذر 1405",
-    "closingDate": "10 آذر 1405",
-    "openingHours": "16:۰۰ الی 21:۰۰",
-    "poster": "https://galleryinfo.ir/Images/Events/Event_21622.jpg",
-    "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21622.jpg",
-    "url": "https://galleryinfo.ir/Event/fa/21622",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21619,
@@ -588,7 +544,9 @@
     "poster": "/assets/events/g/Event_21619.jpg",
     "posterSmall": "/assets/events/g/Event_21619.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21619",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21618,
@@ -605,7 +563,9 @@
     "poster": "https://galleryinfo.ir/Images/Events/Event_21618.jpg",
     "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21618.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21618",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21617,
@@ -622,41 +582,9 @@
     "poster": "https://galleryinfo.ir/Images/Events/Event_21617.jpg",
     "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21617.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21617",
-    "isExpired": false
-  },
-  {
-    "eventId": 21616,
-    "galleryId": 120,
-    "title": "خط و ربط",
-    "titleEn": "Line and Connection",
-    "artist": "یوریک کریم مسیحی",
-    "artistEn": "",
-    "type": "نمایشگاه انفرادی",
-    "openingDate": "جمعه 29 آبان 1405",
-    "fullDateRange": "29 آبان 1405 تا 10 آذر 1405",
-    "closingDate": "10 آذر 1405",
-    "openingHours": "16:۰۰ الی 20:۰۰",
-    "poster": "/assets/events/g/Event_21616.jpg",
-    "posterSmall": "/assets/events/g/Event_21616.jpg",
-    "url": "https://galleryinfo.ir/Event/fa/21616",
-    "isExpired": false
-  },
-  {
-    "eventId": 21615,
-    "galleryId": 65,
-    "title": "بدون عنوان",
-    "titleEn": "Untitled",
-    "artist": "یعقوب عمامه‌پیچ",
-    "artistEn": "Yaghoub Ammamehpich",
-    "type": "نمایشگاه انفرادی",
-    "openingDate": "جمعه 29 آبان 1405",
-    "fullDateRange": "29 آبان 1405 تا 10 آذر 1405",
-    "closingDate": "10 آذر 1405",
-    "openingHours": "12:۰۰ الی 20:۰۰",
-    "poster": "/assets/events/g/Event_21615.jpg",
-    "posterSmall": "/assets/events/g/Event_21615.jpg",
-    "url": "https://galleryinfo.ir/Event/fa/21615",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21614,
@@ -673,7 +601,9 @@
     "poster": "https://galleryinfo.ir/Images/Events/Event_21614.jpg",
     "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21614.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21614",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21609,
@@ -690,7 +620,9 @@
     "poster": "/assets/events/g/Event_21609.jpg",
     "posterSmall": "/assets/events/g/Event_21609.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21609",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21592,
@@ -707,7 +639,9 @@
     "poster": "/assets/events/g/Event_21592.jpg",
     "posterSmall": "/assets/events/g/Event_21592.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21592",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نقاشی و طراحی",
+    "mediumSource": "text"
   },
   {
     "eventId": 21584,
@@ -723,7 +657,9 @@
     "poster": "/assets/events/g/Event_21584.jpg",
     "posterSmall": "/assets/events/g/Event_21584.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21584",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نقاشی",
+    "mediumSource": "text"
   },
   {
     "eventId": 21613,
@@ -740,7 +676,9 @@
     "poster": "/assets/events/g/Event_21613.jpg",
     "posterSmall": "/assets/events/g/Event_21613.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21613",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21544,
@@ -757,7 +695,28 @@
     "poster": "/assets/events/g/Event_21544.jpg",
     "posterSmall": "/assets/events/g/Event_21544.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21544",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
+  },
+  {
+    "eventId": 21499,
+    "galleryId": 314,
+    "title": "آن سوی فرم",
+    "titleEn": "Beyond Form",
+    "artist": "محمدرضا حسینی",
+    "artistEn": "Mohammadreza Hosseini",
+    "type": "نمایشگاه انفرادی",
+    "openingDate": "جمعه 1 آبان 1405",
+    "fullDateRange": "1 آبان 1405 تا 15 آذر 1405",
+    "closingDate": "15 آذر 1405",
+    "openingHours": "۱۰:۰۰ الی 20:۰۰",
+    "poster": "https://galleryinfo.ir/Images/Events/Event_21499.jpg",
+    "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21499.jpg",
+    "url": "https://galleryinfo.ir/Event/fa/21499",
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": 21442,
@@ -774,7 +733,9 @@
     "poster": "/assets/events/g/Event_21442.jpg",
     "posterSmall": "/assets/events/g/Event_21442.jpg",
     "url": "https://galleryinfo.ir/Event/fa/21442",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": -900003,
@@ -789,7 +750,9 @@
     "poster": "/assets/events/manual/aaran-roo-be-rooz.jpg",
     "posterSmall": "/assets/events/manual/aaran-roo-be-rooz.jpg",
     "url": "https://darz.art/fa/shows/24b4cd92-a2d2-4538-b2f6-e8524584998e",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": -900004,
@@ -804,6 +767,8 @@
     "poster": "/assets/events/manual/soo-har-kodam.jpg",
     "posterSmall": "/assets/events/manual/soo-har-kodam.jpg",
     "url": "https://darz.art/fa/shows/8de798a9-7629-4660-ae7e-c3150f0feb8e",
-    "isExpired": false
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   }
 ]
