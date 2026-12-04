@@ -24,7 +24,7 @@ const VALID_MEDIUMS = [...new Set(RULES.rules.map((r) => r.medium).concat(RULES.
 const COMPILED = RULES.rules.map((r) => ({ medium: r.medium, res: r.patterns.map((p) => new RegExp(p, 'i')) }));
 
 const STATEMENT_MAX = 2000;
-const VISION_MAX_PER_RUN = Number(process.env.MEDIUM_VISION_MAX_PER_RUN || 40);
+const VISION_MAX_PER_RUN = Number(process.env.MEDIUM_VISION_MAX_PER_RUN || 100);
 // Bump when the vision call changes: posters whose earlier answer was empty/«نامشخص» are asked again once.
 const VISION_VERSION = 3;
 
