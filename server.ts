@@ -415,7 +415,7 @@ const SOURCE_LABELS: Record<string, string> = {
   bridge: 'ارسال از گوشی (پل گالری‌اینفو)'
 };
 
-function readSyncReport(): { ok?: boolean; source?: string; error?: string; postersCached?: number } {
+function readSyncReport(): { ok?: boolean; source?: string; error?: string; postersCached?: number; medium?: unknown } {
   try {
     return JSON.parse(fs.readFileSync(SYNC_REPORT_FILE, 'utf-8')) || {};
   } catch {
@@ -517,7 +517,7 @@ app.get('/health', (req, res) => {
   res.json({
     status: 'ok',
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.193',
+    version: 'بتا V 1.194',
     serverRole: SERVER_ROLE, // 'primary' | 'mirror'
     adminEnabled: isAdminAllowed(),
     adminConfigured: ADMIN_CREDENTIALS_OK,
@@ -536,7 +536,7 @@ app.get('/health', (req, res) => {
 app.get('/api/config', (req, res) => {
   res.json({
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.193',
+    version: 'بتا V 1.194',
     serverRole: SERVER_ROLE,
     adminEnabled: isAdminAllowed(),
     isStandalone: isStandaloneMode(),
@@ -754,7 +754,9 @@ app.get('/api/sync-status', (req, res) => {
     lastSource: syncState.lastSource,
     activeExhibitionsCount: syncState.activeExhibitionsCount,
     isSyncing: syncState.isSyncing,
-    scheduleDescription: syncState.scheduleDescription
+    scheduleDescription: syncState.scheduleDescription,
+    // counts per evidence source (admin/text/statement/vision/unknown) from the last sync; no secrets
+    medium: readSyncReport().medium ?? null
   });
 });
 

@@ -405,6 +405,8 @@ async function classifyMediums(exhibitions, galleries, deps = {}) {
     `[Medium] admin ${stats.admin} · text ${stats.text} · statement ${stats.statement} · vision ${stats.vision} · unknown ${stats.unknown}` +
       ` (statements fetched ${stats.statementsFetched}, vision ${provider ? `${provider.name}: ${stats.visionCalls} calls, ${stats.visionErrors} errors, ${stats.visionUnknown} unknown answers, ${stats.posterMissing} posters unreadable` : 'off: no API key'})`
   );
+  stats.vision_provider = provider ? provider.name : null; // never the key itself
+  stats.vision_failures = provider ? [...new Set(provider.failures)].slice(0, 3) : [];
   return { stats, cache: nextCache };
 }
 
