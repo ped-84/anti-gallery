@@ -25,6 +25,8 @@ const COMPILED = RULES.rules.map((r) => ({ medium: r.medium, res: r.patterns.map
 
 const STATEMENT_MAX = 2000;
 const VISION_MAX_PER_RUN = Number(process.env.MEDIUM_VISION_MAX_PER_RUN || 40);
+// Bump when the vision call changes: posters whose earlier answer was empty/«نامشخص» are asked again once.
+const VISION_VERSION = 2;
 
 function normalizeText(s) {
   return String(s || '')
@@ -187,6 +189,7 @@ async function askAnthropic(image, ex, apiKey) {
   });
   if (res.status !== 200) return { ok: false, error: `anthropic ${res.status} ${String(res.json?.error?.message || '').slice(0, 120)}`.trim() };
   const text = (res.json?.content || []).map((c) => c.text || '').join(' ');
+  if (!text.trim()) return { ok: false, error: 'anthropic 200 empty answer' };
   return { ok: true, medium: cleanVisionAnswer(text) };
 }
 
@@ -194,7 +197,8 @@ async function askGemini(image, ex, apiKey) {
   const model = process.env.GEMINI_VISION_MODEL || 'gemini-2.5-flash';
   const body = JSON.stringify({
     contents: [{ parts: [{ text: visionPrompt(ex) }, { inline_data: { mime_type: image.mimeType, data: image.base64 } }] }],
-    generationConfig: { temperature: 0, maxOutputTokens: 30 }
+    // gemini-2.5 models spend maxOutputTokens on hidden thinking; with 30 the answer came back empty
+    generationConfig: { temperature: 0, maxOutputTokens: 64, ...(/2\.5/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}) }
   });
   const res = await httpsJson(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
@@ -202,6 +206,7 @@ async function askGemini(image, ex, apiKey) {
   );
   if (res.status !== 200) return { ok: false, error: `gemini ${res.status} ${String(res.json?.error?.message || '').slice(0, 120)}`.trim() };
   const text = res.json?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join(' ');
+  if (!String(text || '').trim()) return { ok: false, error: `gemini 200 empty answer (${res.json?.candidates?.[0]?.finishReason || res.json?.promptFeedback?.blockReason || 'no candidate'})` };
   return { ok: true, medium: cleanVisionAnswer(text) };
 }
 
@@ -234,7 +239,7 @@ function visionProvider() {
         lastError = ans.error;
         // 4xx other than rate limits = bad key/model: stop using this provider this run
         failures.push(ans.error);
-        if (!/ 429/.test(ans.error)) failing.add(p.name);
+        if (!/ 429| empty answer/.test(ans.error)) failing.add(p.name);
       }
       return { ok: false, error: lastError };
     }
@@ -252,7 +257,7 @@ const keyFor = (ex, galleryId) => {
 // Written onto exhibitions (sent to every visitor, so keep it small)
 const CARRIED = ['medium', 'mediumEn', 'mediumSource'];
 // Kept only in DATA_DIR/medium-cache.json: page text and which poster vision already saw
-const CACHED = ['statement', 'mediumVisionPoster', 'visionMedium', 'checkedAt'];
+const CACHED = ['statement', 'mediumVisionPoster', 'visionMedium', 'visionVersion', 'checkedAt'];
 
 /** Snapshot medium data from the dataset as it was before this sync rebuilt the exhibition objects. */
 function snapshotPrevious(galleries, extraExhibitions = []) {
@@ -325,10 +330,12 @@ async function classifyMediums(exhibitions, galleries, deps = {}) {
       {};
     const cached = cache[k] || {};
     const result = {};
+    const staleNoAnswer = cached.visionVersion !== VISION_VERSION && !cached.visionMedium;
     const memo = {
       statement: cached.statement,
-      mediumVisionPoster: cached.mediumVisionPoster,
-      visionMedium: cached.visionMedium
+      mediumVisionPoster: staleNoAnswer ? undefined : cached.mediumVisionPoster,
+      visionMedium: staleNoAnswer ? undefined : cached.visionMedium,
+      visionVersion: VISION_VERSION
     };
 
     const current = ex.mediumSource === 'admin' && ex.medium ? ex : prev.mediumSource === 'admin' ? prev : null;
