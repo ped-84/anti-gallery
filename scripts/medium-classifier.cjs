@@ -26,7 +26,7 @@ const COMPILED = RULES.rules.map((r) => ({ medium: r.medium, res: r.patterns.map
 const STATEMENT_MAX = 2000;
 const VISION_MAX_PER_RUN = Number(process.env.MEDIUM_VISION_MAX_PER_RUN || 40);
 // Bump when the vision call changes: posters whose earlier answer was empty/«نامشخص» are asked again once.
-const VISION_VERSION = 2;
+const VISION_VERSION = 3;
 
 function normalizeText(s) {
   return String(s || '')
@@ -167,7 +167,7 @@ async function askAnthropic(image, ex, apiKey) {
   const model = process.env.ANTHROPIC_VISION_MODEL || 'claude-haiku-5-5';
   const body = JSON.stringify({
     model,
-    max_tokens: 30,
+    max_tokens: 1024,
     messages: [
       {
         role: 'user',
@@ -188,22 +188,34 @@ async function askAnthropic(image, ex, apiKey) {
     body
   });
   if (res.status !== 200) return { ok: false, error: `anthropic ${res.status} ${String(res.json?.error?.message || '').slice(0, 120)}`.trim() };
-  const text = (res.json?.content || []).map((c) => c.text || '').join(' ');
-  if (!text.trim()) return { ok: false, error: 'anthropic 200 empty answer' };
+  const text = (res.json?.content || []).filter((c) => c.type === 'text').map((c) => c.text || '').join(' ');
+  if (!text.trim()) return { ok: false, error: `anthropic 200 empty answer (${res.json?.stop_reason || 'no stop_reason'})` };
   return { ok: true, medium: cleanVisionAnswer(text) };
 }
 
+// Google retires Gemini models (2.5-flash now answers 404): try the next one on 404 and remember the one that works.
+const GEMINI_MODELS = process.env.GEMINI_VISION_MODEL ? [process.env.GEMINI_VISION_MODEL] : ['gemini-3.5-flash', 'gemini-flash-latest'];
+let geminiModelIdx = 0;
+
 async function askGemini(image, ex, apiKey) {
-  const model = process.env.GEMINI_VISION_MODEL || 'gemini-2.5-flash';
-  const body = JSON.stringify({
-    contents: [{ parts: [{ text: visionPrompt(ex) }, { inline_data: { mime_type: image.mimeType, data: image.base64 } }] }],
-    // gemini-2.5 models spend maxOutputTokens on hidden thinking; with 30 the answer came back empty
-    generationConfig: { temperature: 0, maxOutputTokens: 64, ...(/2\.5/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}) }
-  });
-  const res = await httpsJson(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-    { headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }, body }
-  );
+  let res;
+  while (true) {
+    const model = GEMINI_MODELS[geminiModelIdx];
+    const body = JSON.stringify({
+      contents: [{ parts: [{ text: visionPrompt(ex) }, { inline_data: { mime_type: image.mimeType, data: image.base64 } }] }],
+      // hidden "thinking" tokens count toward maxOutputTokens: a tiny limit gave empty answers
+      generationConfig: { temperature: 0, maxOutputTokens: 1024, ...(/2\.5/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}) }
+    });
+    res = await httpsJson(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+      { headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }, body }
+    );
+    if (res.status === 404 && geminiModelIdx < GEMINI_MODELS.length - 1) {
+      geminiModelIdx++;
+      continue;
+    }
+    break;
+  }
   if (res.status !== 200) return { ok: false, error: `gemini ${res.status} ${String(res.json?.error?.message || '').slice(0, 120)}`.trim() };
   const text = res.json?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join(' ');
   if (!String(text || '').trim()) return { ok: false, error: `gemini 200 empty answer (${res.json?.candidates?.[0]?.finishReason || res.json?.promptFeedback?.blockReason || 'no candidate'})` };
