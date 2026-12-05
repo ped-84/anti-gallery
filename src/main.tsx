@@ -3,6 +3,7 @@ import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { LocaleProvider } from './i18n/LocaleContext.tsx';
 import './index.css';
+import { initAnalytics } from './utils/analytics';
 
 // Register PWA Service Worker with no-cache check & auto-refresh on new version
 if ('serviceWorker' in navigator && typeof window !== 'undefined') {
@@ -41,6 +42,13 @@ createRoot(document.getElementById('root')!).render(
 
 if (typeof window !== 'undefined') {
   (window as any).__artgasht_mounted = true;
+
+  // Google Analytics: loaded only after the page is idle; never blocks the app.
+  if (document.readyState === 'complete') {
+    initAnalytics();
+  } else {
+    window.addEventListener('load', () => initAnalytics(), { once: true });
+  }
 
   // Gracefully transition & remove initial splash screen once app renders
   const splash = document.getElementById('splash-loader');
