@@ -769,6 +769,20 @@ export default function App() {
   };
 
   const latestRequestIdRef = useRef<number>(0);
+  const userInteractedRef = useRef<boolean>(false);
+  useEffect(() => {
+    const mark = () => {
+      userInteractedRef.current = true;
+      window.removeEventListener('pointerdown', mark, true);
+      window.removeEventListener('keydown', mark, true);
+    };
+    window.addEventListener('pointerdown', mark, true);
+    window.addEventListener('keydown', mark, true);
+    return () => {
+      window.removeEventListener('pointerdown', mark, true);
+      window.removeEventListener('keydown', mark, true);
+    };
+  }, []);
   const skipNextRouteOptRef = useRef<boolean>(false);
 
   const runRouteOptimization = async (
@@ -828,7 +842,11 @@ export default function App() {
       }
 
       setRouteResult(result);
-      track('route_optimized', { stops_count: listToOptimize.length, mode });
+      // Count only routes built after the user has interacted with the page; the automatic
+      // rebuild of a previously saved selection on page load is not a new route.
+      if (userInteractedRef.current) {
+        track('route_optimized', { stops_count: listToOptimize.length, mode });
+      }
       return result;
     } catch (err: any) {
       console.error('Route optimization error:', err);
