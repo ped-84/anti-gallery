@@ -107,12 +107,12 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
           <section className="space-y-2">
             <h3 className="font-bold text-[#10335e] dark:text-[#93c5fd] flex items-center gap-2 text-sm sm:text-base">
               <Server className="w-4 h-4 text-[#F76B1C]" />
-              <span>{isEn ? '3. Map Services & Zero Ad Trackers' : '۳. سرویس‌های نقشه و عدم وجود ردیاب‌های تجاری'}</span>
+              <span>{isEn ? '3. Map Services, Analytics & No Ad Trackers' : '۳. سرویس‌های نقشه، آمار بازدید و نبود ردیاب تبلیغاتی'}</span>
             </h3>
             <p className={`${isEn ? 'text-start' : 'text-justify'} text-stone-600 dark:text-stone-300`}>
               {isEn
-                ? 'City map tiles are powered by Neshan interactive maps, with optional external hand-off links to Google Maps, Neshan, or Waze. No advertising SDKs or third-party marketing trackers are embedded.'
-                : 'برای نمایش تایل‌های نقشه شهری، از زیرساخت نقشه تعاملی نشان و در صورت درخواست مسیریابی رانندگی، پیوند به اپلیکیشن‌های بومی نقشه (نشان، بلد، گوگل مپ، ویز) استفاده می‌شود. هیچ ردیاب تبلیغاتی (مانند Google AdMob یا سرویس‌های بازاریابی شخص ثالث) در برنامه تعبیه نشده است.'}
+                ? 'City map tiles are powered by Neshan interactive maps, with optional external hand-off links to Google Maps, Neshan, or Waze. No advertising SDKs or third-party marketing trackers are embedded. To understand how the app is used, we use Google Analytics with advertising features and Google signals turned off; it records anonymous usage (pages, chosen tours, routes built, and the link you came from) and never your name or contact details.'
+                : 'برای نمایش تایل‌های نقشه شهری، از زیرساخت نقشه تعاملی نشان و در صورت درخواست مسیریابی رانندگی، پیوند به اپلیکیشن‌های بومی نقشه (نشان، بلد، گوگل مپ، ویز) استفاده می‌شود. هیچ ردیاب تبلیغاتی (مانند Google AdMob یا سرویس‌های بازاریابی شخص ثالث) در برنامه تعبیه نشده است. برای فهمیدن نحوه‌ی استفاده از برنامه، از Google Analytics با قابلیت‌های تبلیغاتی و Google signals خاموش استفاده می‌کنیم؛ فقط آمار ناشناس (صفحه‌ها، گشت‌های انتخاب‌شده، مسیرهای ساخته‌شده و لینکی که از آن آمده‌اید) ثبت می‌شود و هرگز نام یا اطلاعات تماس شما.'}
             </p>
           </section>
 

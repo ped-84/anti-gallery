@@ -31,6 +31,7 @@ import {
 import { Header, APP_VERSION } from './components/Header';
 import { GalleryCard } from './components/GalleryCard';
 import { getTourColorTheme } from './utils/roadLayout';
+import { track } from './utils/analytics';
 import { ClayDropdown } from './components/ClayDropdown';
 import { ToastNotification, ToastData, ToastType } from './components/ToastNotification';
 
@@ -827,6 +828,7 @@ export default function App() {
       }
 
       setRouteResult(result);
+      track('route_optimized', { stops_count: listToOptimize.length, mode });
       return result;
     } catch (err: any) {
       console.error('Route optimization error:', err);
@@ -1060,6 +1062,36 @@ export default function App() {
     );
   };
 
+  // Deep link: ?tour=<route>&mode=walk|drive opens the curated road map on that route
+  // (used by QR codes, channel posts and ambassador links; utm_* stays in the URL for analytics).
+  const deepLinkHandledRef = useRef(false);
+  useEffect(() => {
+    if (deepLinkHandledRef.current || galleries.length === 0) return;
+    let tourKey: string | null = null;
+    let modeParam: string | null = null;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      tourKey = params.get('tour');
+      modeParam = params.get('mode');
+    } catch {
+      return;
+    }
+    if (!tourKey) return;
+    deepLinkHandledRef.current = true;
+    const safeKey = tourKey.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+    if (!safeKey) return;
+    const mode: 'driving' | 'walking' | null =
+      modeParam === 'walk' || modeParam === 'walking'
+        ? 'walking'
+        : modeParam === 'drive' || modeParam === 'driving'
+        ? 'driving'
+        : null;
+    if (mode) setTravelMode(mode);
+    setActiveCuratedRouteId(safeKey);
+    setIsCuratedModalOpen(true);
+    track('deep_link_opened', { tour_key: safeKey, mode: mode || 'default' });
+  }, [galleries.length]);
+
   const handleSelectCuratedTour = useCallback(
     (tour: PersianCuratedTour, overrideTravelMode?: 'driving' | 'walking') => {
       skipNextRouteOptRef.current = true;
@@ -1072,6 +1104,7 @@ export default function App() {
       setEndGalleryId(tour.galleryIds[tour.galleryIds.length - 1] || null);
       const theme = getTourColorTheme(tour.id + ' ' + tour.titleFa + ' ' + tour.neighborhoodFa);
       setActiveCuratedRouteId(theme.routeId);
+      track('curated_tour_clicked', { tour_id: tour.id, mode: modeToUse, stops_count: tour.galleryIds.length, source: 'list' });
 
       showToast(
         isEn ? `Curated Tour "${tour.title}" Selected` : `گشت آماده «${tour.titleFa}» انتخاب شد`,
@@ -1996,6 +2029,7 @@ export default function App() {
               setSelectedGalleryIds(ids);
               setStartGalleryId(ids[0] || null);
               setEndGalleryId(ids[ids.length - 1] || null);
+              track('curated_tour_clicked', { mode: effectiveMode, stops_count: ids.length, source: 'road_map' });
               const matching = ids.map((id) => galleries.find((g) => g.id === id)).filter((g): g is Gallery => !!g);
               if (matching.length >= 2) {
                 runRouteOptimization(
