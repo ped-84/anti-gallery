@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>استایل گاید آرت‌گشت</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+/*
+  Art Gasht style guide (a light version of the ViraChef one).
+  Source of truth is the app itself: src/index.css (palette, clay classes, type scale),
+  src/components/route-map.css (road, pins, tags) and PROJECT_HANDOFF.md section 4.
+  When those change, update this page in the same PR. Self-contained: fonts from /fonts, no CDN.
+*/
+@font-face{font-family:"Shabnam FD";src:url(/fonts/shabnam/Shabnam-FD.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Shabnam FD";src:url(/fonts/shabnam/Shabnam-Medium-FD.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Shabnam FD";src:url(/fonts/shabnam/Shabnam-Bold-FD.woff2) format("woff2");font-weight:700 900;font-display:swap}
+@font-face{font-family:"Ubuntu";src:url(/fonts/ubuntu/Ubuntu-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Ubuntu";src:url(/fonts/ubuntu/Ubuntu-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Fateme";src:url(/fonts/fateme/Fateme.woff) format("woff");font-weight:400;font-display:swap}
+
+:root{
+  color-scheme:light;
+  --page:#f0f2f6; --card:#ffffff; --sunken:#e8edf5; --line:#e2e8f0;
+  --ink:#10335e; --ink-2:#1f2937; --muted:#4e5770;
+  --navy:#10335e; --blue:#3D5B99; --orange:#F76B1C; --orange-text:#E05A10; --soft:#A3C2E4; --gray:#E1E1E1;
+  --clay-card:8px 12px 24px -4px rgba(61,91,153,.15),-6px -6px 18px 0 rgba(255,255,255,.95),inset 1px 1px 2px rgba(255,255,255,.8),inset -1px -1px 2px rgba(0,0,0,.04);
+  --clay-btn:4px 6px 14px -2px rgba(61,91,153,.18),-3px -3px 10px 0 rgba(255,255,255,.95),inset 1px 1px 1px rgba(255,255,255,.8);
+  --clay-in:inset 3px 3px 6px rgba(61,91,153,.12),inset -2px -2px 5px rgba(255,255,255,.9);
+  --clay-press:inset 3px 4px 8px rgba(0,0,0,.15),inset -2px -2px 6px rgba(255,255,255,.6);
+  --focus:#3D5B99;
+}
+html.dark{
+  color-scheme:dark;
+  --page:#131722; --card:#181d26; --sunken:#1d2330; --line:#262d3d;
+  --ink:#f3f4f6; --ink-2:#e5e7eb; --muted:#a7b0c4;
+  --orange-text:#ff8a3d; --focus:#A3C2E4;
+  --clay-card:8px 12px 24px -4px rgba(0,0,0,.65),-4px -4px 14px 0 rgba(61,91,153,.12),inset 1px 1px 1px rgba(255,255,255,.1),inset -1px -1px 2px rgba(0,0,0,.4);
+  --clay-btn:4px 6px 14px -2px rgba(0,0,0,.6),-2px -2px 8px 0 rgba(61,91,153,.15),inset 1px 1px 1px rgba(255,255,255,.1);
+  --clay-in:inset 3px 3px 6px rgba(0,0,0,.5),inset -2px -2px 5px rgba(61,91,153,.1);
+  --clay-press:inset 3px 4px 8px rgba(0,0,0,.55),inset -2px -2px 6px rgba(255,255,255,.05);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px;background:var(--page)}
+body{margin:0;font-family:"Shabnam FD",Tahoma,sans-serif;background:var(--page);color:var(--ink);font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased}
+.lat{font-family:"Ubuntu",sans-serif}
+code{font-family:"Ubuntu",ui-monospace,monospace;font-size:.86em;direction:ltr;unicode-bidi:isolate}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2.5px solid var(--focus);outline-offset:3px;border-radius:10px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--page) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:14px;height:60px}
+.bar img{height:24px;display:block}
+.nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+.nav::-webkit-scrollbar{display:none}
+.nav a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;font-weight:500;padding:6px 12px;border-radius:999px}
+.nav a:hover{background:var(--sunken);color:var(--ink)}
+.theme{flex:none;border:0;width:40px;height:40px;border-radius:999px;background:var(--card);box-shadow:var(--clay-btn);display:flex;align-items:center;justify-content:center}
+.theme svg{width:18px;height:18px}
+
+/* hero */
+.hero{padding:48px 0 32px}
+.hero h1{margin:0;font-size:clamp(34px,7vw,56px);line-height:1.2;font-weight:700}
+.hero p{margin:12px 0 0;max-width:620px;font-size:17px;color:var(--muted)}
+.hero .meta{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+
+section{padding:40px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(24px,4vw,30px);line-height:1.35;margin:0 0 4px}
+h3{font-size:18px;margin:28px 0 12px}
+.sub{margin:0 0 24px;color:var(--muted);max-width:680px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(2,1fr)}
+@media(min-width:720px){.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}}
+
+.card{background:var(--card);border-radius:24px;padding:20px;box-shadow:var(--clay-card)}
+.rules{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.rules li{position:relative;padding-inline-start:22px;color:var(--ink-2)}
+.rules li::before{content:"";position:absolute;inset-inline-start:4px;top:.78em;width:8px;height:8px;border-radius:50%;background:var(--orange)}
+.rules li.no::before{background:#e11d48}
+.rules b{color:var(--ink)}
+
+/* logo */
+.logo-tile{border-radius:20px;height:120px;display:flex;align-items:center;justify-content:center;padding:24px}
+.logo-tile img{max-width:100%;max-height:64px}
+.logo-tile.icon img{max-height:84px}
+.cap{margin-top:10px;font-size:13px;color:var(--muted)}
+.cap b{color:var(--ink);font-size:14px;display:block}
+
+/* principles */
+.pr b{display:block;font-size:17px;margin-bottom:4px}
+.pr p{margin:0;color:var(--muted)}
+
+/* colour */
+.sw{border:0;padding:0;text-align:start;background:var(--card);border-radius:20px;overflow:hidden;box-shadow:var(--clay-card);display:flex;flex-direction:column}
+.sw i{display:block;height:88px}
+.sw span{padding:10px 14px 12px;display:block}
+.sw b{display:block;font-size:14px}
+.sw code{color:var(--muted)}
+.sw small{display:block;color:var(--muted);font-size:12px;line-height:1.6;margin-top:2px}
+.pairs{display:grid;gap:10px}
+@media(min-width:720px){.pairs{grid-template-columns:repeat(4,1fr)}}
+.pair{border-radius:14px;padding:12px 14px;font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pair code{font-weight:400;opacity:.85;font-size:11.5px}
+.routes{display:flex;flex-wrap:wrap;gap:10px}
+.rc{border:0;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;background:var(--card);box-shadow:var(--clay-btn);font-size:13px}
+.rc i{width:28px;height:28px;border-radius:50%;display:block}
+
+/* type */
+.fonts .card b{display:block;font-size:14px;color:var(--muted);font-weight:500}
+.spec{font-size:40px;line-height:1.4;margin:6px 0 4px;color:var(--ink)}
+.scale{display:grid;gap:0}
+.row{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .m{font-size:12px;color:var(--muted);line-height:1.5}
+.row .m b{display:block;color:var(--ink);font-size:13px}
+.row p{margin:0;color:var(--ink);overflow-wrap:anywhere}
+
+/* shape */
+.shape-demo{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+.demo-card{width:180px;height:110px;border-radius:24px;background:var(--card);box-shadow:var(--clay-card);display:flex;align-items:flex-end;padding:14px;font-size:13px;color:var(--muted)}
+.demo-in{width:220px;height:48px;border-radius:18px;background:var(--page);box-shadow:var(--clay-in);display:flex;align-items:center;padding:0 16px;color:var(--muted);font-size:16px}
+
+/* components */
+.btn{border:0;border-radius:999px;padding:10px 20px;font-size:14px;font-weight:700;box-shadow:var(--clay-btn);transition:transform .18s cubic-bezier(.16,1,.3,1),box-shadow .18s}
+.btn:active{transform:scale(.97);box-shadow:var(--clay-press)}
+.btn-blue{background:#3D5B99;color:#fff}
+.btn-orange{background:#F76B1C;color:#10335e}
+.btn-plain{background:var(--card);color:var(--ink)}
+.btn-subtle{background:#e8eef8;color:#1e335a}
+html.dark .btn-blue{background:#273b63;color:#dbe5f7}
+html.dark .btn-subtle{background:#17243c;color:#c0d3f2}
+.btn-round{width:44px;height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.row-c{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:8px;font-size:13px;font-weight:700;border:1px solid}
+.b-run{background:#fff;color:#10335e;border-color:rgba(16,51,94,.15)}
+.b-open{background:#fff;color:#E05A10;border-color:rgba(247,107,28,.3)}
+.b-soon{background:#fffbeb;color:#92400e;border-color:#fcd34d}
+.b-today{background:#fff1f2;color:#be123c;border-color:#fda4af}
+html.dark .b-run{background:rgba(28,25,23,.8);color:#dbeafe;border-color:rgba(147,197,253,.2)}
+html.dark .b-open{background:rgba(28,25,23,.8);color:#ff8a3d}
+html.dark .b-soon{background:rgba(69,26,3,.4);color:#fde68a;border-color:#92400e}
+html.dark .b-today{background:rgba(76,5,25,.4);color:#fda4af;border-color:#9f1239}
+.new{background:#F76B1C;color:#fff;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:800}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:800;border:1px solid}
+.t-start{background:#e7f7ee;color:#17703a;border-color:#bfe8cf}
+.t-end{background:#fffaeb;color:#8a5a00;border-color:#f3d27a}
+html.dark .t-start{background:rgba(34,163,90,.15);color:#6ee7a0;border-color:rgba(34,163,90,.35)}
+html.dark .t-end{background:rgba(245,180,40,.14);color:#f6c766;border-color:rgba(245,180,40,.35)}
+.dot{width:7px;height:7px;border-radius:50%;background:#22a35a}
+.seg{display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:#f5f5f4}
+html.dark .seg{background:#1c1f27}
+.seg button{border:0;background:none;display:flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:800;color:#78716c}
+.seg button[aria-pressed="true"]{background:#fff;color:#1c1917;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+html.dark .seg button[aria-pressed="true"]{background:#232a3a;color:#fff}
+.seg svg{width:14px;height:14px}
+.show{font-family:"Fateme","Shabnam FD",sans-serif;font-weight:400;font-size:17px;color:var(--orange-text);background:#fff1e8;padding:2px 10px;border-radius:8px;line-height:1.85}
+html.dark .show{background:#3a1a08}
+.pin{width:40px;height:40px;border-radius:50% 50% 50% 6px;transform:rotate(-45deg);background:#F76B1C;border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:4px 6px 10px rgba(31,42,68,.25),inset -4px -5px 8px rgba(0,0,0,.16),inset 4px 4px 8px rgba(255,255,255,.45)}
+.pin span{transform:rotate(45deg);width:24px;height:24px;border-radius:50%;background:#fff;color:#2c4377;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+.pin.blue{background:#3D5B99}
+html.dark .pin{border-color:#1a202c}
+.mini-card{display:flex;flex-direction:column;gap:7px;padding:12px 14px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 18px rgba(61,91,153,.10);width:220px}
+.mini-card b{font-size:15px}
+.mini-card small{color:var(--muted);font-size:13px}
+
+/* writing */
+.dd{display:grid;gap:10px}
+@media(min-width:720px){.dd{grid-template-columns:1fr 1fr}}
+.do,.dont{border-radius:18px;padding:14px 16px;font-size:14px}
+.do{background:#e7f7ee;color:#14532d}
+.dont{background:#fff1f2;color:#881337}
+html.dark .do{background:rgba(34,163,90,.14);color:#bbf7d0}
+html.dark .dont{background:rgba(225,29,72,.14);color:#fecdd3}
+.do b,.dont b{display:block;font-size:12px;margin-bottom:2px;opacity:.8}
+
+footer{padding:32px 0 56px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);opacity:0;background:#10335e;color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;transition:.2s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+html:not(.dark) .dark-only{display:none!important}
+html.dark .light-only{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<script>
+  try { if (localStorage.getItem('artgasht_sg_theme') === 'dark' || (!localStorage.getItem('artgasht_sg_theme') && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark'); } catch (e) {}
+</script>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <a href="/" aria-label="آرت‌گشت">
+      <img class="light-only" src="/icons/brand-wordmark-light.svg" alt="آرت‌گشت">
+      <img class="dark-only" src="/icons/brand-wordmark-dark.svg" alt="آرت‌گشت">
+    </a>
+    <nav class="nav" aria-label="بخش‌ها">
+      <a href="#logo">لوگو</a><a href="#principles">اصول</a><a href="#colors">رنگ</a><a href="#type">تایپوگرافی</a>
+      <a href="#shape">شکل و سایه</a><a href="#components">اجزا</a><a href="#writing">نگارش</a>
+    </nav>
+    <button class="theme" id="theme" type="button" aria-label="تغییر تم روشن و تیره">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <h1>استایل گاید آرت‌گشت</h1>
+    <p>مرجع کوتاه رنگ، فونت، شکل و اجزای آرت‌گشت. هر چیزی که برای سایت، اپ یا چاپ می‌سازیم باید با همین صفحه بخواند. منبع اصلی خود کد اپ است؛ این صفحه خلاصهٔ آن است.</p>
+    <div class="meta"><span class="badge b-run">نسخهٔ ۱، آذر ۱۴۰۵</span><span class="badge b-open">روشن و تیره</span></div>
+  </div>
+
+  <section id="logo">
+    <h2>لوگو</h2>
+    <p class="sub">لوگو تک‌رنگ است: سرمه‌ای روی زمینهٔ روشن، سفید روی زمینهٔ تیره. آیکون لانچر عمداً نارنجی است با نماد سرمه‌ای.</p>
+    <div class="grid g4">
+      <div><div class="logo-tile" style="background:#f0f2f6"><img src="/icons/brand-wordmark-light.svg" alt="وردمارک سرمه‌ای"></div><div class="cap"><b>وردمارک روشن</b>سرمه‌ای <code>#10335E</code></div></div>
+      <div><div class="logo-tile" style="background:#131722"><img src="/icons/brand-wordmark-dark.svg" alt="وردمارک سفید"></div><div class="cap"><b>وردمارک تیره</b>سفید روی <code>#131722</code></div></div>
+      <div><div class="logo-tile icon" style="background:#ffffff;box-shadow:var(--clay-card)"><img src="/icons/brand-logo-icon.svg" alt="نماد آرت‌گشت"></div><div class="cap"><b>نماد</b>برای جاهای کوچک</div></div>
+      <div><div class="logo-tile icon" style="background:#F76B1C"><img src="/icons/brand-logo-orange-navy.svg" alt="آیکون لانچر"></div><div class="cap"><b>آیکون اپ</b>نارنجی با نماد سرمه‌ای</div></div>
+    </div>
+    <ul class="rules">
+      <li>دور لوگو دست‌کم به اندازهٔ ارتفاع حرف «a» فضای خالی بگذار.</li>
+      <li class="no">رنگ لوگو را عوض نکن، سایه یا گرادیان رویش نگذار، کشیده یا چرخانده‌اش نکن.</li>
+      <li class="no">لوگوی نارنجی روی زمینهٔ روشن نگذار؛ نارنجی فقط برای آیکون لانچر است.</li>
+    </ul>
+  </section>
+
+  <section id="principles">
+    <h2>اصول</h2>
+    <p class="sub">سه چیزی که آرت‌گشت را آرت‌گشت می‌کند.</p>
+    <div class="grid g3 pr">
+      <div class="card"><b>نرم و برجسته</b><p>کارت‌ها و دکمه‌ها کلی‌مورفیک‌اند: سایهٔ نرم بیرونی و برق ملایم داخلی. بدون گرادیان روی پین و برچسب، بدون حاشیهٔ تیز.</p></div>
+      <div class="card"><b>دادهٔ واقعی، نه ساختگی</b><p>هر چیزی که نشان می‌دهیم از دادهٔ واقعی می‌آید. اگر چیزی معلوم نیست، «نامشخص» می‌نویسیم، نه حدس.</p></div>
+      <div class="card"><b>فارسی‌اول</b><p>راست‌به‌چپ، ارقام فارسی، فونت شبنم. نسخهٔ انگلیسی کامل است ولی فارسی همیشه نسخهٔ مرجع است.</p></div>
+    </div>
+  </section>
+
+  <section id="colors">
+    <h2>رنگ</h2>
+    <p class="sub">پالت چهاررنگ برند به‌اضافهٔ سرمه‌ای لوگو. روی هر رنگ بزن تا کدش کپی شود.</p>
+    <h3>رنگ‌های برند</h3>
+    <div class="grid g3">
+      <button class="sw" data-hex="#10335E" type="button"><i style="background:#10335e"></i><span><b>سرمه‌ای لوگو</b><code>#10335E</code><small>لوگو، تیترها و متن اصلی در تم روشن.</small></span></button>
+      <button class="sw" data-hex="#3D5B99" type="button"><i style="background:#3D5B99"></i><span><b>آبی تیره</b><code>#3D5B99</code><small>دکمهٔ اصلی، حالت انتخاب، جادهٔ گشت‌ها، حلقهٔ فوکوس.</small></span></button>
+      <button class="sw" data-hex="#F76B1C" type="button"><i style="background:#F76B1C"></i><span><b>نارنجی</b><code>#F76B1C</code><small>تأکید، پین‌ها، آیکون‌ها. روی زمینهٔ روشن برای متن کافی نیست (۳ به ۱).</small></span></button>
+      <button class="sw" data-hex="#E05A10" type="button"><i style="background:#E05A10"></i><span><b>نارنجی متن</b><code>#E05A10</code><small>جایگزین خودکار نارنجی برای متن در تم روشن.</small></span></button>
+      <button class="sw" data-hex="#A3C2E4" type="button"><i style="background:#A3C2E4"></i><span><b>آبی روشن</b><code>#A3C2E4</code><small>زمینه‌های نرم، هایلایت، جاده روی زمینهٔ تیره.</small></span></button>
+      <button class="sw" data-hex="#E1E1E1" type="button"><i style="background:#E1E1E1"></i><span><b>خاکستری</b><code>#E1E1E1</code><small>سطوح خنثی و غیرفعال.</small></span></button>
+    </div>
+
+    <h3>سطح‌ها</h3>
+    <div class="grid g4">
+      <button class="sw" data-hex="#F0F2F6" type="button"><i style="background:#f0f2f6"></i><span><b>زمینهٔ صفحه · روشن</b><code>#F0F2F6</code></span></button>
+      <button class="sw" data-hex="#FFFFFF" type="button"><i style="background:#ffffff;border-bottom:1px solid #e2e8f0"></i><span><b>کارت · روشن</b><code>#FFFFFF</code></span></button>
+      <button class="sw" data-hex="#131722" type="button"><i style="background:#131722"></i><span><b>زمینهٔ صفحه · تیره</b><code>#131722</code></span></button>
+      <button class="sw" data-hex="#181D26" type="button"><i style="background:#181d26"></i><span><b>کارت · تیره</b><code>#181D26</code></span></button>
+    </div>
+
+    <h3>ترکیب‌های مجاز</h3>
+    <div class="pairs">
+      <div class="pair" style="background:#3D5B99;color:#fff">متن سفید <code>#3D5B99</code></div>
+      <div class="pair" style="background:#F76B1C;color:#10335e">متن سرمه‌ای <code>#F76B1C</code></div>
+      <div class="pair" style="background:#e8eef8;color:#1e335a">آبی ملایم <code>#E8EEF8</code></div>
+      <div class="pair" style="background:#feede4;color:#9c3b06">نارنجی ملایم <code>#FEEDE4</code></div>
+      <div class="pair" style="background:#A3C2E4;color:#10335e">متن سرمه‌ای <code>#A3C2E4</code></div>
+      <div class="pair" style="background:#ebf3fb;color:#1d4b83">آبی روشن ملایم <code>#EBF3FB</code></div>
+      <div class="pair" style="background:#f4f4f4;color:#3d3d3d">خاکستری ملایم <code>#F4F4F4</code></div>
+      <div class="pair" style="background:#131722;color:#F76B1C">نارنجی روی تیره <code>#131722</code></div>
+    </div>
+    <ul class="rules">
+      <li>متن نارنجی فقط روی زمینهٔ تیره، یا با رنگ <code>#E05A10</code> روی زمینهٔ روشن.</li>
+      <li class="no">متن سفید روی نارنجی نگذار؛ کنتراستش کم است. روی نارنجی متن سرمه‌ای بنویس.</li>
+    </ul>
+
+    <h3>رنگ مسیرهای گشت</h3>
+    <p class="sub" style="margin-bottom:14px">هر گشت پیشنهادی رنگ جادهٔ خودش را دارد. پین‌ها همیشه رنگی می‌گیرند که با جاده کنتراست دارد: نارنجی روی جادهٔ آبی و سرد، آبی روی جادهٔ نارنجی و قرمز.</p>
+    <div class="routes">
+      <button class="rc" data-hex="#3D5B99" type="button"><i style="background:#3D5B99"></i><code>#3D5B99</code></button>
+      <button class="rc" data-hex="#00A892" type="button"><i style="background:#00A892"></i><code>#00A892</code></button>
+      <button class="rc" data-hex="#6D01AD" type="button"><i style="background:#6D01AD"></i><code>#6D01AD</code></button>
+      <button class="rc" data-hex="#BF1932" type="button"><i style="background:#BF1932"></i><code>#BF1932</code></button>
+      <button class="rc" data-hex="#E58B2E" type="button"><i style="background:#E58B2E"></i><code>#E58B2E</code></button>
+      <button class="rc" data-hex="#D97706" type="button"><i style="background:#D97706"></i><code>#D97706</code></button>
+    </div>
+  </section>
+
+  <section id="type">
+    <h2>تایپوگرافی</h2>
+    <p class="sub">سه فونت، همه روی سرور خودمان. هیچ فونتی از گوگل یا CDN بار نمی‌شود تا روی اینترنت ملی هم کار کند.</p>
+    <div class="grid g3 fonts">
+      <div class="card"><b>فارسی و ارقام</b><div class="spec">شبنم FD</div><small style="color:var(--muted)">همهٔ متن فارسی. ارقام فارسی (۰۱۲۳۴۵۶۷۸۹). وزن‌ها: ۴۰۰، ۵۰۰، ۷۰۰.</small></div>
+      <div class="card"><b>متن لاتین</b><div class="spec lat">Ubuntu</div><small style="color:var(--muted)">کلمه‌های انگلیسی، آدرس سایت، نسخهٔ <code>/en</code>.</small></div>
+      <div class="card"><b>فقط نام نمایشگاه</b><div class="spec" style="font-family:Fateme,'Shabnam FD';font-weight:400">میراث مستظرفه</div><small style="color:var(--muted)">فاطمه فرامرزیان، تک‌وزن. بولد نکن، جای دیگری استفاده نکن.</small></div>
+    </div>
+
+    <h3>مقیاس</h3>
+    <div class="card scale">
+      <div class="row"><div class="m"><b>3xl · ۲۸</b>تیتر صفحه</div><p style="font-size:28px;line-height:1.4;font-weight:700">گالری‌گردی این هفته</p></div>
+      <div class="row"><div class="m"><b>2xl · ۲۴</b>تیتر پنجره</div><p style="font-size:24px;line-height:1.45;font-weight:700">گشت‌های آمادهٔ آرت‌گشت</p></div>
+      <div class="row"><div class="m"><b>xl · ۲۰</b>تیتر بخش</div><p style="font-size:20px;line-height:1.5;font-weight:700">کریم‌خان و مرکز</p></div>
+      <div class="row"><div class="m"><b>lg · ۱۸</b>تیتر کارت</div><p style="font-size:18px;line-height:1.6;font-weight:700">گالری هما</p></div>
+      <div class="row"><div class="m"><b>base · ۱۶</b>ورودی، متن تأکیدی</div><p style="font-size:16px;line-height:1.75">جست‌وجوی گالری یا هنرمند</p></div>
+      <div class="row"><div class="m"><b>md · ۱۵</b>متن اصلی</div><p style="font-size:15px;line-height:1.75">آرت‌گشت ترتیب بهینهٔ بازدید را با ساعت کار گالری‌ها و ترافیک تهران پیدا می‌کند.</p></div>
+      <div class="row"><div class="m"><b>sm · ۱۴</b>دکمه، چیپ</div><p style="font-size:14px;line-height:1.65">افزودن به گشت</p></div>
+      <div class="row"><div class="m"><b>xs · ۱۳</b>توضیح فرعی</div><p style="font-size:13px;line-height:1.6;color:var(--muted)">ساعت کار: ۱۶:۰۰ تا ۲۰:۰۰</p></div>
+      <div class="row"><div class="m"><b>2xs · ۱۲</b>برچسب، نشان</div><p style="font-size:12px;line-height:1.55;color:var(--muted)">۲٫۴ کیلومتر · ۱۸ دقیقه</p></div>
+    </div>
+    <ul class="rules">
+      <li>فقط همین ۹ پله. اندازهٔ دلخواه مثل <code>text-[13.5px]</code> نساز.</li>
+      <li class="no">متن زیر ۱۲ پیکسل نداریم. ورودی‌ها روی موبایل دست‌کم ۱۶ پیکسل‌اند تا iOS زوم نکند.</li>
+      <li class="no">روی متن فارسی فاصلهٔ حروف (<code>tracking</code>) و فونت مونو نگذار؛ برای ارقام هم‌عرض <code>tabular-nums</code>.</li>
+    </ul>
+  </section>
+
+  <section id="shape">
+    <h2>شکل و سایه</h2>
+    <p class="sub">سه کلاس اصلی کل ظاهر اپ را می‌سازند. سایه‌ها در تم تیره عوض می‌شوند؛ دکمه‌ها همیشه کپسولی یا گردند.</p>
+    <div class="shape-demo">
+      <div class="demo-card"><span><code>clay-card</code><br>گوشهٔ ۲۴ (موبایل ۲۰)</span></div>
+      <button class="btn btn-plain" type="button"><code>clay-button</code> · کپسولی</button>
+      <button class="btn btn-plain btn-round" type="button" aria-label="دکمهٔ گرد"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <div class="demo-in"><code>clay-input</code> · گوشهٔ ۱۸</div>
+    </div>
+    <ul class="rules">
+      <li>دکمه را فشار بده: حالت فشرده با سایهٔ داخلی و کوچک‌شدن ۳٪ است.</li>
+      <li class="no">روی عنصری که حرکت می‌کند <code>filter: drop-shadow</code> نگذار؛ سایه را داخل خود SVG بکش.</li>
+      <li class="no">گوشهٔ دکمه را با <code>rounded-xl</code> عوض نکن؛ دکمه‌ها همیشه کپسولی‌اند.</li>
+    </ul>
+  </section>
+
+  <section id="components">
+    <h2>اجزا</h2>
+    <p class="sub">اجزایی که بیشتر از همه تکرار می‌شوند، همان‌طور که در اپ دیده می‌شوند.</p>
+
+    <h3>دکمه‌ها</h3>
+    <div class="row-c">
+      <button class="btn btn-blue" type="button">مسیر بهینه را بساز</button>
+      <button class="btn btn-orange" type="button">شروع این گشت</button>
+      <button class="btn btn-subtle" type="button">افزودن به گشت</button>
+      <button class="btn btn-plain" type="button">جزئیات گالری</button>
+    </div>
+
+    <h3>وضعیت نمایشگاه</h3>
+    <div class="row-c">
+      <span class="badge b-open">افتتاحیه: جمعه ۱۶:۰۰ <span class="new">این هفته</span></span>
+      <span class="badge b-run">در حال برگزاری (تا ۲۸ آذر)</span>
+      <span class="badge b-soon">روزهای پایانی (تا ۲۲ آذر)</span>
+      <span class="badge b-today">امروز آخرین روز</span>
+    </div>
+
+    <h3>گشت و نقشه</h3>
+    <div class="row-c" style="gap:20px">
+      <div class="seg" role="group" aria-label="نوع گشت">
+        <button type="button" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg>با خودرو</button>
+        <button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16c-1.5 0-2.5-1.5-2.5-4S5.5 6 7.5 6 10 8 9.8 10.5 8.5 16 7 16z"/><path d="M17 12c-1.5 0-2.5-1.5-2.5-4S15.5 2 17.5 2 20 4 19.8 6.5 18.5 12 17 12z"/></svg>پیاده‌روی</button>
+      </div>
+      <span class="tag t-start"><span class="dot"></span>مبدأ گشت</span>
+      <span class="tag t-end"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>مقصد نهایی</span>
+      <div class="pin" aria-label="پین شمارهٔ ۱"><span>۱</span></div>
+      <div class="pin blue" aria-label="پین شمارهٔ ۲"><span>۲</span></div>
+    </div>
+    <div class="row-c" style="margin-top:18px">
+      <div class="mini-card"><b>گالری اعتماد</b><span class="show" style="align-self:flex-start">نام نمایشگاه</span><small>آثار: نام هنرمند</small></div>
+    </div>
+    <ul class="rules">
+      <li>نام نمایشگاه همیشه با فونت فاطمه، روی زمینهٔ نارنجی ملایم.</li>
+      <li class="no">هرگز <code>&lt;select&gt;</code> خود مرورگر؛ همیشه <code>ClayDropdown</code>.</li>
+    </ul>
+  </section>
+
+  <section id="writing">
+    <h2>نگارش</h2>
+    <p class="sub">کوتاه، روشن و خودمانی، با خطاب «تو». هر جمله یک کار را بگوید.</p>
+    <div class="dd">
+      <div class="do"><b>درست</b>گالری‌ها را انتخاب کن؛ آرت‌گشت بهترین ترتیب را می‌چیند.</div>
+      <div class="dont"><b>نادرست</b>جهت بهره‌مندی از قابلیت بهینه‌سازی مسیر، گالری‌های مدنظر را انتخاب نمایید.</div>
+      <div class="do"><b>درست</b>۱۵ دقیقه · ۲٫۴ کیلومتر</div>
+      <div class="dont"><b>نادرست</b>15 دقیقه · 2.4 کیلومتر</div>
+      <div class="do"><b>درست</b>مدیوم: نامشخص</div>
+      <div class="dont"><b>نادرست</b>مدیوم: نقاشی (وقتی معلوم نیست)</div>
+    </div>
+    <ul class="rules">
+      <li>نام‌ها همیشه یکسان: «آرت‌گشت» (با نیم‌فاصله)، «گوگل‌مپ»، «نشان»، «ویز»؛ به همین ترتیب.</li>
+      <li>دو حالت گشت: «با خودرو» و «پیاده‌روی». «سواره» نمی‌نویسیم.</li>
+      <li>ارقام همیشه فارسی، با جداکنندهٔ اعشار «٫».</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">استایل گاید آرت‌گشت · منبع: <code>src/index.css</code>، <code>route-map.css</code> و <code>PROJECT_HANDOFF.md</code>. اگر کد عوض شد، این صفحه هم در همان PR عوض شود.</div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  var html = document.documentElement;
+  document.getElementById('theme').addEventListener('click', function () {
+    var dark = html.classList.toggle('dark');
+    try { localStorage.setItem('artgasht_sg_theme', dark ? 'dark' : 'light'); } catch (e) {}
+  });
+  var toast = document.getElementById('toast'), t;
+  function show(msg) { toast.textContent = msg; toast.classList.add('on'); clearTimeout(t); t = setTimeout(function () { toast.classList.remove('on'); }, 1400); }
+  document.querySelectorAll('[data-hex]').forEach(function (el) {
+    el.setAttribute('aria-label', 'کپی ' + el.dataset.hex);
+    el.addEventListener('click', function () {
+      var hex = el.dataset.hex;
+      try {
+        navigator.clipboard.writeText(hex).then(function () { show(hex + ' کپی شد'); }, function () { show(hex); });
+      } catch (e) { show(hex); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -517,7 +517,7 @@ app.get('/health', (req, res) => {
   res.json({
     status: 'ok',
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.199',
+    version: 'بتا V 1.200',
     serverRole: SERVER_ROLE, // 'primary' | 'mirror'
     adminEnabled: isAdminAllowed(),
     adminConfigured: ADMIN_CREDENTIALS_OK,
@@ -536,7 +536,7 @@ app.get('/health', (req, res) => {
 app.get('/api/config', (req, res) => {
   res.json({
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.199',
+    version: 'بتا V 1.200',
     serverRole: SERVER_ROLE,
     adminEnabled: isAdminAllowed(),
     isStandalone: isStandaloneMode(),
@@ -1086,6 +1086,13 @@ async function startServer() {
           apps: ["TEAMID.com.artgasht.app"]
         }
       });
+    });
+
+    // Style guide: a standalone page in public/styleguide (not part of the SPA), kept out of search
+    app.get(['/styleguide', '/styleguide/'], (_req, res) => {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(path.join(distPath, 'styleguide', 'index.html'));
     });
 
     // Privacy Policy & English routes
