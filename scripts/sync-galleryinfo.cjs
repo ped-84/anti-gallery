@@ -1,3 +1,4 @@
+const { parseGalleryContactBlob } = require('./gallery-contact.cjs');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -148,7 +149,7 @@ function buildGalleryFromDarz(e, exObj, isExpired) {
     lng: d.lng,
     address,
     phone: d.phone || '',
-    hours: '۱۶ - ۲۰',
+    hours: '',
     website: e._galleryUrl || '',
     instagram: '',
     image: '',
@@ -164,7 +165,7 @@ function buildGalleryFromDarz(e, exObj, isExpired) {
     posterSmall: isExpired ? '' : exObj.posterSmall,
     logoImage: '',
     addressFa: address,
-    hoursFa: '۱۶ - ۲۰',
+    hoursFa: '',
     updatedAt: new Date().toISOString()
   };
 }
@@ -785,7 +786,7 @@ async function main() {
                         html.match(/نشانی[\s\S]*?<p[^>]*>([\s\S]*?)<\/p>/i) ||
                         html.match(/<div class="col-sm-8 col-xs-12">[\s\S]*?<p>([\s\S]*?)<\/p>/i);
       const rawAddr = addrMatch ? addrMatch[1] : '';
-      const cleanAddr = rawAddr
+      const blobAddr = rawAddr
         ? rawAddr
             .replace(/<[^>]+>/g, ' ')
             .replace(/&nbsp;/gi, ' ')
@@ -796,21 +797,30 @@ async function main() {
             .trim()
             .replace(/^(تهران|کرج|مشهد|شیراز|اصفهان|تبریز|کاشان|بجنورد)[،\s]+(تهران|کرج|مشهد|شیراز|اصفهان|تبریز|کاشان|بجنورد)[،\s]+/g, '$1، ')
             .replace(/^(تهران|کرج|مشهد|شیراز|اصفهان|تبریز|کاشان|بجنورد)\s+([^،\s])/g, '$1، $2')
-        : 'تهران، مرکز شهر';
+        : '';
 
-      const phoneMatch = html.match(/(?:تلفن|تماس)[\s\S]*?([0-9\-\s+]{7,15})/i);
-      const cleanPhone = phoneMatch ? phoneMatch[1].trim() : '۰۲۱';
+      // بلوک نشانی گالری‌اینفو تلفن، روزهای تعطیل، ساعت کار، وب‌سایت و ایمیل را هم دارد؛ جدا می‌شوند.
+      // هیچ مقدار ساختگی (۰۲۱، ۱۶ تا ۲۰، «مرکز شهر») گذاشته نمی‌شود.
+      const contact = parseGalleryContactBlob(blobAddr);
+      const cleanAddr = contact.address;
+      const phoneMatch = contact.phones.length ? null : html.match(/(?:تلفن|تماس)[\s\S]*?([0-9\-\s+]{7,15})/i);
+      const cleanPhone = contact.phones[0] || (phoneMatch ? phoneMatch[1].trim() : '');
 
-      const hoursMatch = html.match(/(?:ساعت|بازدید)[\s\S]*?([0-9۰-۹:\s\-الیتا]+)/i);
-      const cleanHours = hoursMatch ? hoursMatch[1].trim() : '۱۶:۰۰ تا ۲۰:۰۰';
+      const hoursMatch = contact.hours ? null : html.match(/(?:ساعت|بازدید)[\s\S]*?([0-9۰-۹:\s\-الیتا]+)/i);
+      const cleanHours = contact.hours || (hoursMatch ? hoursMatch[1].trim() : '');
 
       const markerLatMatch = html.match(/"lat"\s*:\s*([0-9.]+)/i);
       const markerLngMatch = html.match(/"lng"\s*:\s*([0-9.]+)/i);
       const latMatch = markerLatMatch || html.match(/var\s+lat\s*=\s*([0-9.]+)/i) || html.match(/\b(2[5-9]\.[0-9]{3,}|3[0-9]\.[0-9]{3,})\b/);
       const lngMatch = markerLngMatch || html.match(/var\s+lng\s*=\s*([0-9.]+)/i) || html.match(/\b(4[4-9]\.[0-9]{3,}|5[0-9]\.[0-9]{3,}|6[0-4]\.[0-9]{3,})\b/);
 
-      const lat = latMatch ? parseFloat(latMatch[1]) : 35.715;
-      const lng = lngMatch ? parseFloat(lngMatch[1]) : 51.415;
+      if (!latMatch || !lngMatch) {
+        // قبلاً پین ساختگی ۳۵٫۷۱۵/۵۱٫۴۱۵ (وسط تهران) می‌گرفت؛ گالری کیش و انزلی وسط تهران نشان داده می‌شد
+        console.warn(`[Sync] Skipping new gallery ${e.GalleryId} (${galleryName}): no coordinates on its page`);
+        continue;
+      }
+      const lat = parseFloat(latMatch[1]);
+      const lng = parseFloat(lngMatch[1]);
 
       const locationInfo = getCityAndNeighborhood(cleanAddr, galleryName, lat);
 
@@ -823,7 +833,9 @@ async function main() {
         address: cleanAddr,
         phone: cleanPhone,
         hours: cleanHours,
-        website: `https://galleryinfo.ir/Gallery/fa/${e.GalleryId}`,
+        website: contact.website || `https://galleryinfo.ir/Gallery/fa/${e.GalleryId}`,
+        ...(contact.email ? { email: contact.email } : {}),
+        ...(contact.closedDays ? { closedDaysFa: contact.closedDays } : {}),
         instagram: '',
         image: `https://galleryinfo.ir/Images/Galleries/GallerySmall_${e.GalleryId}.jpg`,
         sourceUrl: `https://galleryinfo.ir/Gallery/fa/${e.GalleryId}`,

@@ -34,6 +34,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { Palette } from 'lucide-react';
+import { closedTodayStatus, isOpeningToday } from '../utils/galleryContact';
 
 interface GalleryCardProps {
   gallery: Gallery;
@@ -119,8 +120,9 @@ export const GalleryCard: React.FC<GalleryCardProps> = ({
     ? getNeighborhoodEn(gallery.neighborhood, gallery.neighborhoodFa)
     : (gallery.neighborhoodFa || 'تهران');
   const displayAddress = isEn
-    ? formatGalleryAddressEn(gallery)
-    : formatGalleryAddress(gallery.addressFa || gallery.address);
+    ? formatGalleryAddressEn(gallery).replace(/^Tehran,\s*/, '')
+    : // «تهران،» در کارت تکراری است (همه‌ی کارت‌ها تهران‌اند) و جای نشانیِ واقعی را می‌گیرد
+      formatGalleryAddress(gallery.addressFa || gallery.address).replace(/^تهران[،,\s]+/, '');
 
   const status = activeExhibition
     ? (isEn ? getExhibitionStatusEn(activeExhibition, maxOpeningScore) : getExhibitionStatus(activeExhibition, maxOpeningScore))
@@ -155,6 +157,11 @@ export const GalleryCard: React.FC<GalleryCardProps> = ({
             activeExhibition.medium
           ))
     : '';
+
+  const mediumUnknown = exhibitionMedium === 'نامشخص' || exhibitionMedium === 'Unspecified';
+  const closedTodayRaw = closedTodayStatus(gallery.closedDaysFa);
+  const closedToday =
+    closedTodayRaw === 'maybe' && isOpeningToday(activeExhibition?.openingDate) ? null : closedTodayRaw;
 
   let statusColors = 'bg-white dark:bg-stone-900/80 text-[#10335e] dark:text-[#dbeafe] border-[#10335e]/15 dark:border-[#93c5fd]/20';
   if (status?.badgeType === 'opening') {
@@ -329,7 +336,21 @@ export const GalleryCard: React.FC<GalleryCardProps> = ({
                 </span>
               )}
 
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold bg-[#edf3ff] dark:bg-blue-950/50 text-[#1856C7] dark:text-[#93c5fd] border border-blue-200/60 dark:border-blue-800/50 whitespace-nowrap max-w-full">
+              {closedToday && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 whitespace-nowrap">
+                  {closedToday === 'closed'
+                    ? isEn ? 'Closed today' : 'امروز تعطیل'
+                    : isEn ? 'Maybe closed today' : 'امروز شاید تعطیل'}
+                </span>
+              )}
+
+              <span
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap max-w-full border ${
+                  mediumUnknown
+                    ? 'bg-transparent text-stone-500 dark:text-stone-400 border-stone-200 dark:border-stone-700'
+                    : 'bg-[#edf3ff] dark:bg-blue-950/50 text-[#1856C7] dark:text-[#93c5fd] border-blue-200/60 dark:border-blue-800/50'
+                }`}
+              >
                 <Palette className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate">{exhibitionMedium}</span>
               </span>

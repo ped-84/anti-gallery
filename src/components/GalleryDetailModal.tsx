@@ -25,6 +25,7 @@ import {
   toLatinDigits
 } from '../utils/englishUtils';
 import { toOptimizedImageUrl } from '../utils/imageUrl';
+import { parseClosedDays, closedTodayStatus, isOpeningToday } from '../utils/galleryContact';
 import { useLocale } from '../i18n/LocaleContext';
 import {
   X,
@@ -194,6 +195,25 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
   const hoursDisplay = isEn
     ? (formatHoursEn(activeExhibition?.openingHours || gallery.hoursFa || gallery.hours) || 'Not listed')
     : (formatHoursFa(activeExhibition?.openingHours || gallery.hoursFa || gallery.hours) || 'ثبت نشده');
+
+  const closedInfo = parseClosedDays(gallery.closedDaysFa);
+  const EN_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const closedDaysDisplay = isEn
+    ? closedInfo.none
+      ? 'None'
+      : closedInfo.days.length
+      ? [6, 0, 1, 2, 3, 4, 5].filter((d) => closedInfo.days.includes(d)).map((d) => EN_DAYS[d]).join(', ') +
+        (closedInfo.hasException ? ' (except openings)' : '')
+      : ''
+    : gallery.closedDaysFa
+    ? toPersianDigits(gallery.closedDaysFa)
+    : '';
+  // افتتاحیه‌ی امروز استثنای «تعطیل به جز گشایش‌ها» است؛ هشدار نده
+  const closedTodayRaw = closedTodayStatus(gallery.closedDaysFa);
+  const closedToday =
+    closedTodayRaw === 'maybe' && activeExhibition?.openingDate && isOpeningToday(activeExhibition.openingDate)
+      ? null
+      : closedTodayRaw;
 
   const openingDateEn = activeExhibition?.openingDate
     ? parsePersianDateToGregorian(activeExhibition.openingDate)?.formattedWithWeekday
@@ -493,6 +513,18 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
                       • {isEn ? 'Visiting Hours:' : 'ساعت بازدید:'}{' '}
                       <bdi>{hoursDisplay}</bdi>
                     </div>
+                    {closedDaysDisplay && (
+                      <div>
+                        • {isEn ? 'Closed:' : 'روزهای تعطیل:'} <bdi>{closedDaysDisplay}</bdi>
+                      </div>
+                    )}
+                    {closedToday && (
+                      <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-sm font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900">
+                        {closedToday === 'closed'
+                          ? isEn ? 'Closed today' : 'امروز تعطیل است'
+                          : isEn ? 'Usually closed today (except openings)' : 'امروز معمولاً تعطیل است (جز افتتاحیه)'}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

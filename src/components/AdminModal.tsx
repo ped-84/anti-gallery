@@ -114,8 +114,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     address: '',
     addressEn: '',
     phone: '',
-    hours: '۱۶ الی ۲۰',
-    closedDays: 'شنبه‌ها',
+    hours: '',
+    closedDays: '',
     lat: '35.72',
     lng: '51.41',
     posterUrl: ''
@@ -226,8 +226,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       address: gallery.addressFa || gallery.address || '',
       addressEn: gallery.addressEn || '',
       phone: gallery.phone || '',
-      hours: gallery.hoursFa || gallery.hours || '۱۶ الی ۲۰',
-      closedDays: 'شنبه‌ها',
+      hours: gallery.hoursFa || gallery.hours || '',
+      closedDays: gallery.closedDaysFa || '',
       lat: String(gallery.lat || '35.72'),
       lng: String(gallery.lng || '51.41'),
       posterUrl: ex?.poster || gallery.posterImage || ''
@@ -247,14 +247,14 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       artist: '',
       artistEn: '',
       medium: '',
-      openingDate: 'جمعه جاری',
-      closingDate: 'جمعه آینده',
+      openingDate: '',
+      closingDate: '',
       neighborhood: 'کریم‌خان و مرکز',
       address: 'تهران، ',
       addressEn: 'Tehran, ',
       phone: '',
-      hours: '۱۶ الی ۲۰',
-      closedDays: 'شنبه‌ها',
+      hours: '',
+      closedDays: '',
       lat: '35.72',
       lng: '51.41',
       posterUrl: ''
@@ -336,8 +336,9 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       name: formData.name,
       nameFa: formData.name,
       ...(formData.nameEn.trim() ? { nameEn: formData.nameEn.trim() } : {}),
-      city: 'tehran',
-      cityFa: 'تهران',
+      // ویرایش گالری شهر دیگر نباید آن را به تهران منتقل کند
+      city: editingGallery?.city || 'tehran',
+      cityFa: editingGallery?.cityFa || 'تهران',
       lat: parsedLat,
       lng: parsedLng,
       address: formData.address,
@@ -346,6 +347,10 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       phone: formData.phone,
       hours: formData.hours,
       hoursFa: formData.hours,
+      closedDaysFa: formData.closedDays.trim(),
+      // وب‌سایت و ایمیلی که از بلوک نشانیِ گالری‌اینفو جدا شده‌اند با ذخیره ماندگار می‌شوند
+      ...(editingGallery?.website ? { website: editingGallery.website } : {}),
+      ...(editingGallery?.email ? { email: editingGallery.email } : {}),
       neighborhood: formData.neighborhood,
       neighborhoodFa: formData.neighborhood,
       posterImage: formData.posterUrl,
@@ -757,6 +762,20 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                     value={formData.hours}
                     onChange={(e) => setFormData({ ...formData, hours: e.target.value })}
                     placeholder={isEn ? '16:00 - 20:00 or ۱۶ الی ۲۰' : 'مثال: ۱۶ الی ۲۰'}
+                    className="clay-input w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700"
+                  />
+                </div>
+
+                {/* Closed days */}
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1">
+                    {isEn ? 'Closed Days (Persian, as the gallery states it):' : 'روزهای تعطیل:'}
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.closedDays}
+                    onChange={(e) => setFormData({ ...formData, closedDays: e.target.value })}
+                    placeholder={isEn ? 'e.g. شنبه‌ها و یکشنبه‌ها · ندارد' : 'مثال: شنبه‌ها و یکشنبه‌ها · ندارد · جمعه‌ها به جز گشایش‌ها'}
                     className="clay-input w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700"
                   />
                 </div>

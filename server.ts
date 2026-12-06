@@ -517,7 +517,7 @@ app.get('/health', (req, res) => {
   res.json({
     status: 'ok',
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.201',
+    version: 'بتا V 1.202',
     serverRole: SERVER_ROLE, // 'primary' | 'mirror'
     adminEnabled: isAdminAllowed(),
     adminConfigured: ADMIN_CREDENTIALS_OK,
@@ -536,7 +536,7 @@ app.get('/health', (req, res) => {
 app.get('/api/config', (req, res) => {
   res.json({
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.201',
+    version: 'بتا V 1.202',
     serverRole: SERVER_ROLE,
     adminEnabled: isAdminAllowed(),
     isStandalone: isStandaloneMode(),
@@ -760,7 +760,8 @@ app.get('/api/sync-status', (req, res) => {
   });
 });
 
-app.post('/api/sync-now', async (req, res) => {
+// فقط ادمین: هر اجرا به منابع بیرونی و (اگر کلید باشد) مدل بینایی پولی درخواست می‌زند
+app.post('/api/sync-now', verifyAdminAuth, async (req, res) => {
   if (!SCRAPER_ENABLED) {
     return res.status(400).json({ error: 'اسکرپر روی این سرور غیرفعال است' });
   }
@@ -874,6 +875,7 @@ app.get('/api/image-proxy', async (req, res) => {
 
   // Safe hashed disk cache filename
   const hash = crypto.createHash('sha256').update(targetUrl).digest('hex').slice(0, 24);
+  // همان نام‌گذاری sync-galleryinfo.cjs؛ عوضش نکن وگرنه پوسترهای ازپیش‌کش‌شده پیدا نمی‌شوند
   const ext = path.extname(targetUrl.split('?')[0]) || '.jpg';
   const cachedFilePath = path.join(IMAGE_CACHE_DIR, `${hash}${ext}`);
 
@@ -891,6 +893,11 @@ app.get('/api/image-proxy', async (req, res) => {
       return res.status(upstreamRes.status).send('Upstream image error');
     }
     const contentType = upstreamRes.headers.get('content-type') || 'image/jpeg';
+    // صفحه‌ی خطای HTML رله یا منبع نباید به‌عنوان پوستر برای همیشه کش شود
+    // (S3 آروان گاهی octet-stream می‌دهد؛ فقط متن/HTML/JSON رد می‌شود)
+    if (/^(text\/|application\/(json|xhtml))/i.test(contentType)) {
+      return res.status(502).send('Upstream did not return an image');
+    }
     const buffer = Buffer.from(await upstreamRes.arrayBuffer());
 
     // Asynchronously save to persistent disk cache
@@ -928,7 +935,7 @@ async function prewarmTopImages() {
       if (!fs.existsSync(cachedFilePath)) {
         try {
           const resp = await fetchUpstreamImage(url);
-          if (resp.ok) {
+          if (resp.ok && !/^(text\/|application\/(json|xhtml))/i.test(resp.headers.get('content-type') || '')) {
             const buf = Buffer.from(await resp.arrayBuffer());
             fs.writeFileSync(cachedFilePath, buf);
           }
