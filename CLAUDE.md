@@ -17,7 +17,7 @@ Read `PROJECT_HANDOFF.md` first; it is the single source of truth (architecture,
 ## Workflow
 - Never push to `main` directly: pushing `main` deploys to production (artgasht.com).
 - Work on a branch → `npx tsc --noEmit` → `npm run build` → check the UI in a browser (screenshot, light + dark, mobile width) → open a PR. `ci.yml` re-runs typecheck + build + `scripts/smoke-test.mjs` (backend) + a production Docker image boot check on the PR.
-- Pedram merges the PR = final approval and deploy. Then verify `https://artgasht.com/health` shows the new version.
+- Claude merges its own PR once CI is green (Pedram's decision, 16 Azar 1405: he does not want to merge by hand). Merging deploys to production, so only merge work that was tested as above and that Pedram asked for or agreed to in the chat. Then verify `https://artgasht.com/health` shows the new version; if the deploy fails or the site breaks, say so at once. Still stop and ask before anything irreversible (deleting data, DNS, payments, messages to other people).
 - The data bot commits to `main` with `[skip ci]`; rebase on `main` before opening a PR.
 
 ## Documents go to Pedram's Google Drive
