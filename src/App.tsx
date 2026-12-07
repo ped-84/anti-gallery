@@ -44,6 +44,7 @@ const CuratedRouteRoadModal = lazy(() => import('./components/CuratedRouteRoadMo
 const AdminModal = lazy(() => import('./components/AdminModal').then(m => ({ default: m.AdminModal })));
 const PwaInstallPrompt = lazy(() => import('./components/PwaInstallPrompt').then(m => ({ default: m.PwaInstallPrompt })));
 const PrivacyPolicyModal = lazy(() => import('./components/PrivacyPolicyModal').then(m => ({ default: m.PrivacyPolicyModal })));
+const ReportProblemModal = lazy(() => import('./components/ReportProblemModal').then(m => ({ default: m.ReportProblemModal })));
 import {
   Search,
   Sparkles,
@@ -594,6 +595,20 @@ export default function App() {
   const [isLocatingGps, setIsLocatingGps] = useState<boolean>(false);
   const [isDesktop, setIsDesktop] = useState<boolean>(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
   const [isMapActive, setIsMapActive] = useState<boolean>(false);
+  // «گزارش مشکل»: footer link, the route panel, or ?report=1 (bug-challenge link).
+  const [isReportOpen, setIsReportOpen] = useState<boolean>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('report') === '1';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    const open = () => setIsReportOpen(true);
+    window.addEventListener('ag-open-report', open);
+    return () => window.removeEventListener('ag-open-report', open);
+  }, []);
+
   const [isPrivacyModalOpen, setIsPrivacyModalOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return (
@@ -1089,11 +1104,42 @@ export default function App() {
     if (deepLinkHandledRef.current || galleries.length === 0) return;
     let tourKey: string | null = null;
     let modeParam: string | null = null;
+    let sharedIdsParam: string | null = null;
     try {
       const params = new URLSearchParams(window.location.search);
       tourKey = params.get('tour');
       modeParam = params.get('mode');
+      sharedIdsParam = params.get('g');
     } catch {
+      return;
+    }
+    // Shared route: ?g=<id>,<id>,... (from «ارسال مسیر برای همراه»)
+    if (!tourKey && sharedIdsParam) {
+      deepLinkHandledRef.current = true;
+      const known = new Set(galleries.map((g) => g.id));
+      const ids = Array.from(
+        new Set(
+          sharedIdsParam
+            .split(/[,.\s]+/)
+            .map((v) => parseInt(v, 10))
+            .filter((n) => Number.isFinite(n) && known.has(n))
+        )
+      ).slice(0, 20);
+      if (ids.length === 0) return;
+      const sharedMode = modeParam === 'walk' || modeParam === 'walking' ? 'walking' : modeParam === 'drive' || modeParam === 'driving' ? 'driving' : null;
+      if (sharedMode) setTravelMode(sharedMode);
+      setSelectedGalleryIds(ids);
+      setStartGalleryId(ids[0]);
+      setEndGalleryId(null);
+      track('shared_route_opened', { stops_count: ids.length, mode: sharedMode || 'default' });
+      showToast(
+        isEn ? 'A friend shared this route' : 'مسیری که همراهت فرستاده باز شد',
+        isEn
+          ? `${ids.length} galleries were added to your tour.`
+          : `${toPersianDigits(ids.length)} گالری به گشت تو اضافه شد.`,
+        'info',
+        4000
+      );
       return;
     }
     if (!tourKey) return;
@@ -2028,6 +2074,14 @@ export default function App() {
               {isEn ? 'Privacy Policy' : 'سیاست حریم خصوصی'}
             </button>
             <span className="text-stone-300 dark:text-stone-700">|</span>
+            <button
+              type="button"
+              onClick={() => setIsReportOpen(true)}
+              className="text-stone-500 hover:text-[#F76B1C] transition-colors underline underline-offset-4 decoration-stone-300 dark:decoration-stone-600 cursor-pointer text-xs whitespace-nowrap"
+            >
+              {isEn ? 'Report a problem' : 'گزارش مشکل'}
+            </button>
+            <span className="text-stone-300 dark:text-stone-700">|</span>
             <span className="px-2.5 py-1 text-2xs font-bold rounded-full bg-[#F76B1C]/15 text-[#F76B1C] border border-[#F76B1C]/30 leading-snug font-ubuntu shadow-xs whitespace-nowrap">
               {isEn ? APP_VERSION.replace('بتا', 'Beta') : APP_VERSION}
             </span>
@@ -2115,6 +2169,14 @@ export default function App() {
             adminEnabled={serverConfig.adminEnabled}
             serverRole={serverConfig.serverRole}
             isStandalone={serverConfig.isStandalone}
+          />
+        )}
+
+        {isReportOpen && (
+          <ReportProblemModal
+            isOpen={isReportOpen}
+            onClose={() => setIsReportOpen(false)}
+            context={`stops:${selectedGalleryIds.length}`}
           />
         )}
 

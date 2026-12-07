@@ -209,6 +209,10 @@
   margin: 0 auto;
   flex-shrink: 0;
   box-sizing: border-box;
+  /* Keep «شروع این گشت» on screen while the long road scrolls (v1.203). */
+  position: sticky;
+  bottom: 10px;
+  z-index: 40;
 }
 
 .ag-svg {
