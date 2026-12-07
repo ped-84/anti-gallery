@@ -4,6 +4,7 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { LocaleProvider } from './i18n/LocaleContext.tsx';
 import './index.css';
 import { initAnalytics } from './utils/analytics';
+import { captureAmbassadorRef } from './utils/ambassador';
 
 // Register PWA Service Worker with no-cache check & auto-refresh on new version
 if ('serviceWorker' in navigator && typeof window !== 'undefined') {
@@ -42,6 +43,9 @@ createRoot(document.getElementById('root')!).render(
 
 if (typeof window !== 'undefined') {
   (window as any).__artgasht_mounted = true;
+
+  // Ambassador link (?ref=): remember it for counting on our own server.
+  captureAmbassadorRef();
 
   // Google Analytics: loaded only after the page is idle; never blocks the app.
   if (document.readyState === 'complete') {

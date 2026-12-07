@@ -32,6 +32,7 @@ import { Header, APP_VERSION } from './components/Header';
 import { GalleryCard } from './components/GalleryCard';
 import { getTourColorTheme } from './utils/roadLayout';
 import { track } from './utils/analytics';
+import { noteRouteUser } from './utils/ambassador';
 import { ClayDropdown } from './components/ClayDropdown';
 import { ToastNotification, ToastData, ToastType } from './components/ToastNotification';
 
@@ -846,6 +847,7 @@ export default function App() {
       // rebuild of a previously saved selection on page load is not a new route.
       if (userInteractedRef.current) {
         track('route_optimized', { stops_count: listToOptimize.length, mode });
+        noteRouteUser();
       }
       return result;
     } catch (err: any) {
@@ -1123,6 +1125,7 @@ export default function App() {
       const theme = getTourColorTheme(tour.id + ' ' + tour.titleFa + ' ' + tour.neighborhoodFa);
       setActiveCuratedRouteId(theme.routeId);
       track('curated_tour_clicked', { tour_id: tour.id, mode: modeToUse, stops_count: tour.galleryIds.length, source: 'list' });
+      noteRouteUser();
 
       showToast(
         isEn ? `Curated Tour "${tour.title}" Selected` : `گشت آماده «${tour.titleFa}» انتخاب شد`,
@@ -2048,6 +2051,7 @@ export default function App() {
               setStartGalleryId(ids[0] || null);
               setEndGalleryId(ids[ids.length - 1] || null);
               track('curated_tour_clicked', { mode: effectiveMode, stops_count: ids.length, source: 'road_map' });
+              noteRouteUser();
               const matching = ids.map((id) => galleries.find((g) => g.id === id)).filter((g): g is Gallery => !!g);
               if (matching.length >= 2) {
                 runRouteOptimization(

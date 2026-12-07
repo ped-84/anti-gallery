@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import https from 'https';
 import crypto from 'crypto';
 import { fork } from 'child_process';
+import { setupAmbassadors, ambassadorStatus } from './scripts/ambassadors.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -511,13 +512,16 @@ if (SCRAPER_ENABLED) {
 // 4. Endpoints & API Routes
 // ========================================================
 
+// Ambassador programme: /api/amb/* counting + Telegram bot (primary only). See scripts/ambassadors.ts.
+setupAmbassadors(app, { dataDir: DATA_DIR, isPrimary: SERVER_ROLE === 'primary' });
+
 // Health check endpoint (exposing role, admin state, sync status)
 app.get('/health', (req, res) => {
   const galleries = getVisibleGalleries();
   res.json({
     status: 'ok',
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.201',
+    version: 'بتا V 1.202',
     serverRole: SERVER_ROLE, // 'primary' | 'mirror'
     adminEnabled: isAdminAllowed(),
     adminConfigured: ADMIN_CREDENTIALS_OK,
@@ -528,7 +532,8 @@ app.get('/health', (req, res) => {
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV || 'development',
     totalGalleries: galleries.length,
-    activeExhibitionsCount: syncState.activeExhibitionsCount
+    activeExhibitionsCount: syncState.activeExhibitionsCount,
+    ambassadors: ambassadorStatus()
   });
 });
 
@@ -536,7 +541,7 @@ app.get('/health', (req, res) => {
 app.get('/api/config', (req, res) => {
   res.json({
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.201',
+    version: 'بتا V 1.202',
     serverRole: SERVER_ROLE,
     adminEnabled: isAdminAllowed(),
     isStandalone: isStandaloneMode(),
