@@ -41,6 +41,9 @@ export interface Gallery {
   hoursEn?: string;
   website?: string;
   instagram?: string;
+  email?: string;
+  /** «روزهای تعطیل» همان‌طور که منبع نوشته (مثلاً «شنبه‌ها و یکشنبه‌ها»، «جمعه‌ها به جز گشایش‌ها») */
+  closedDaysFa?: string;
   image?: string;
   logoImage?: string;
   posterImage?: string;

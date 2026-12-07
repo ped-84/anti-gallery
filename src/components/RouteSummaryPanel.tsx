@@ -24,6 +24,7 @@ import {
   normalizeOriginNameForLocale
 } from '../utils/englishUtils';
 import { ClayDropdown, DropdownOption } from './ClayDropdown';
+import { closedTodayStatus, isOpeningToday } from '../utils/galleryContact';
 import {
   buildGoogleMapsUrl,
   buildNeshanUrl,
@@ -116,7 +117,9 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
   const fmtDist = (km: number) => (isEn ? formatDistanceEn(km) : formatDistanceFa(km));
   const fmtDur = (min: number) => (isEn ? formatDurationEn(min) : formatDurationFa(min));
   const getGName = (g: Gallery) => (isEn ? getGalleryDisplayNameEn(g) : getGalleryDisplayName(g));
-  const getGAddr = (g: Gallery) => (isEn ? formatGalleryAddressEn(g) : formatGalleryAddress(g.addressFa || g.address));
+  // «تهران،» کنار نام محله تکراری است
+  const getGAddr = (g: Gallery) =>
+    (isEn ? formatGalleryAddressEn(g) : formatGalleryAddress(g.addressFa || g.address)).replace(/^(تهران|Tehran)[،,\s]+/, '');
   const getGNeighborhood = (g: Gallery) =>
     isEn ? getNeighborhoodEn(g.neighborhood, g.neighborhoodFa) : (g.neighborhoodFa || g.cityFa || g.city);
   const getExTitle = (ex: NonNullable<Gallery['activeExhibition']>) => (isEn ? getExhibitionTitleEn(ex) : ex.title);
@@ -879,6 +882,19 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                             </div>
                           )}
 
+                          {(() => {
+                            const raw = closedTodayStatus(gallery.closedDaysFa);
+                            const st = raw === 'maybe' && isOpeningToday(gallery.activeExhibition?.openingDate) ? null : raw;
+                            if (!st) return null;
+                            return (
+                              <div className="text-sm font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-xl px-3 py-1.5">
+                                {st === 'closed'
+                                  ? isEn ? 'This gallery is closed today.' : 'این گالری امروز تعطیل است.'
+                                  : isEn ? 'Usually closed today except on opening days; call ahead.' : 'امروز معمولاً تعطیل است (جز روز افتتاحیه)؛ قبل از رفتن تماس بگیر.'}
+                              </div>
+                            );
+                          })()}
+
                           {scheduledStop && (
                             <div className="flex items-center gap-x-2.5 gap-y-1.5 flex-wrap text-sm tabular-nums">
                               <span className="inline-flex items-center gap-1 font-bold text-stone-700 dark:text-stone-200 whitespace-nowrap">
@@ -913,7 +929,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                                 <span className="text-stone-500 dark:text-stone-400 whitespace-nowrap">
                                   {isEn
                                     ? `Closes ${toLatinDigits(scheduledStop.closingTimeFormatted)}`
-                                    : `تعطیلی ${toPersianDigits(scheduledStop.closingTimeFormatted)}`}
+                                    : `باز تا ${toPersianDigits(scheduledStop.closingTimeFormatted)}`}
                                 </span>
                               )}
                             </div>

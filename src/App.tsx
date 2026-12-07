@@ -10,6 +10,7 @@ import {
 } from './data/curatedTours';
 import { optimizeGalleryRoute, calculateFixedRoute } from './utils/routeOptimizer';
 import { dedupeGalleries } from './utils/dedupeGalleries';
+import { normalizeGalleryRecord } from './utils/galleryContact';
 import { useLocale } from './i18n/LocaleContext';
 import {
   toPersianDigits,
@@ -79,6 +80,22 @@ const STORAGE_KEYS = {
 
 const LEGACY_DEFAULT_IDS = [1023, 485, 25, 182];
 
+/** جستجوی فارسی: ي/ك عربی، نیم‌فاصله، اعراب، ارقام فارسی/عربی و فاصله‌های اضافه یکسان می‌شوند */
+function normalizeSearchText(v: string): string {
+  return v
+    .toLowerCase()
+    .replace(/ي/g, 'ی')
+    .replace(/ى/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[\u200c\u200f\u200e\s]+/g, ' ')
+    .trim();
+}
+
 function isLegacyDefaultList(ids: any): boolean {
   if (!Array.isArray(ids) || ids.length !== 4) return false;
   return ids.every((id) => LEGACY_DEFAULT_IDS.includes(id));
@@ -87,7 +104,7 @@ function isLegacyDefaultList(ids: any): boolean {
 export default function App() {
   const { locale, isEn, dir } = useLocale();
   // All galleries in database (seeded from bundled rawGalleriesData, synced dynamically with server)
-  const [allGalleries, setAllGalleries] = useState<Gallery[]>(() => rawGalleriesData as Gallery[]);
+  const [allGalleries, setAllGalleries] = useState<Gallery[]>(() => (rawGalleriesData as Gallery[]).map(normalizeGalleryRecord));
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [serverConfig, setServerConfig] = useState<{
     serverRole?: string;
@@ -125,7 +142,7 @@ export default function App() {
         // The server merges the bundled seed into its live data on every start, so its list is
         // never older than the bundle. Always prefer it: it carries admin edits and deletions.
         if (Array.isArray(freshList) && freshList.length > 0) {
-          setAllGalleries(freshList);
+          setAllGalleries(freshList.map(normalizeGalleryRecord));
         }
       })
       .catch(() => {
@@ -195,8 +212,10 @@ export default function App() {
       const cityFa = g.cityFa || '';
       const isTehran = city === 'tehran' || cityFa === 'تهران';
       if (!isTehran) return false;
+      // مختصات پیش‌فرض اسکرپر قدیمی (وقتی صفحه‌ی گالری مختصات نداشت): پین ساختگی وسط تهران
+      if (Math.abs(g.lat - 35.715) < 1e-9 && Math.abs(g.lng - 51.415) < 1e-9) return false;
       const addr = (g.addressFa || g.address || '').toLowerCase();
-      if (addr.includes('انزلی') || addr.includes('رشت') || addr.includes('گیلان') || addr.includes('اصفهان') || addr.includes('شیراز') || addr.includes('کاشان') || addr.includes('مشهد') || addr.includes('بجنورد')) {
+      if (/(انزلی|رشت|گیلان|اصفهان|شیراز|کاشان|مشهد|بجنورد|کیش|کرج|استانبول|ترکیه)/.test(addr)) {
         if (!addr.includes('تهران') && !addr.includes('بهار شیراز')) return false;
       }
       return true;
@@ -316,47 +335,6 @@ export default function App() {
     typeof window !== 'undefined' &&
     (window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as any).standalone === true);
-
-  // Background Auto-Sync State
-  const [syncStatus, setSyncStatus] = useState<{
-    lastSyncTime: string;
-    nextScheduledSync: string;
-    scheduleDescription: string;
-    isSyncing: boolean;
-  } | null>(null);
-  const [isTriggeringSync, setIsTriggeringSync] = useState(false);
-
-  const fetchSyncStatus = async () => {
-    try {
-      const res = await fetch('/api/sync-status');
-      if (res.ok) {
-        const data = await res.json();
-        setSyncStatus(data);
-      }
-    } catch {
-      // static/offline fallback
-    }
-  };
-
-  useEffect(() => {
-    fetchSyncStatus();
-    const interval = setInterval(fetchSyncStatus, 60000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const handleManualSync = async () => {
-    setIsTriggeringSync(true);
-    try {
-      const res = await fetch('/api/sync-now', { method: 'POST' });
-      if (res.ok) {
-        await fetchSyncStatus();
-      }
-    } catch (e) {
-      console.warn('Manual sync failed:', e);
-    } finally {
-      setIsTriggeringSync(false);
-    }
-  };
 
   // Unified Standard Toast Notification State & Handler
   const [toastData, setToastData] = useState<ToastData | null>(null);
@@ -499,40 +477,35 @@ export default function App() {
       }
 
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
+        const q = normalizeSearchText(searchQuery);
         const displayName = getGalleryDisplayName(gallery);
         const displayNameEn = getGalleryDisplayNameEn(gallery);
+        const has = (v: string | null | undefined) => !!v && normalizeSearchText(v).includes(q);
         const matchesName =
-          (gallery.nameFa || '').toLowerCase().includes(q) ||
-          (gallery.name || '').toLowerCase().includes(q) ||
-          displayName.toLowerCase().includes(q) ||
-          displayNameEn.toLowerCase().includes(q);
-        const matchesAddr =
-          (gallery.addressFa || gallery.address).toLowerCase().includes(q) ||
-          formatGalleryAddressEn(gallery).toLowerCase().includes(q);
+          has(gallery.nameFa) || has(gallery.name) || has(displayName) || has(displayNameEn);
+        const matchesAddr = has(gallery.addressFa || gallery.address) || has(formatGalleryAddressEn(gallery));
         const neighFa = gallery.neighborhoodFa || getPersianNeighborhood(gallery.neighborhood);
-        const matchesNeigh =
-          neighFa.toLowerCase().includes(q) ||
-          getNeighborhoodEn(gallery.neighborhood, neighFa).toLowerCase().includes(q);
+        const matchesNeigh = has(neighFa) || has(getNeighborhoodEn(gallery.neighborhood, neighFa));
 
         const activeEx = gallery.activeExhibition;
         const matchesActiveEx = activeEx && (
-          activeEx.title.toLowerCase().includes(q) ||
-          getExhibitionTitleEn(activeEx).toLowerCase().includes(q) ||
-          (activeEx.artist || '').toLowerCase().includes(q) ||
-          formatArtistNameEn(activeEx.artist, activeEx.artistEn).toLowerCase().includes(q) ||
-          formatArtistNameEn(activeEx.artist).toLowerCase().includes(q) ||
-          (activeEx.type || '').toLowerCase().includes(q) ||
-          (activeEx.openingDate || '').toLowerCase().includes(q)
+          has(activeEx.title) ||
+          has(getExhibitionTitleEn(activeEx)) ||
+          has(activeEx.artist) ||
+          has(formatArtistNameEn(activeEx.artist, activeEx.artistEn)) ||
+          has(formatArtistNameEn(activeEx.artist)) ||
+          has(activeEx.type) ||
+          has(activeEx.medium) ||
+          has(activeEx.openingDate)
         );
 
         const matchesOtherExhibitions = gallery.exhibitions?.some(
           (e) =>
-            e.title.toLowerCase().includes(q) ||
-            getExhibitionTitleEn(e).toLowerCase().includes(q) ||
-            (e.artist || '').toLowerCase().includes(q) ||
-            formatArtistNameEn(e.artist, e.artistEn).toLowerCase().includes(q) ||
-            formatArtistNameEn(e.artist).toLowerCase().includes(q)
+            has(e.title) ||
+            has(getExhibitionTitleEn(e)) ||
+            has(e.artist) ||
+            has(formatArtistNameEn(e.artist, e.artistEn)) ||
+            has(formatArtistNameEn(e.artist))
         );
 
         if (!matchesName && !matchesAddr && !matchesNeigh && !matchesActiveEx && !matchesOtherExhibitions) {
@@ -556,8 +529,14 @@ export default function App() {
           : getGalleryDisplayName(a).localeCompare(getGalleryDisplayName(b), 'fa');
       }
 
-      const aEventId = a.activeExhibition?.eventId || (a.posterImage ? a.id : 0);
-      const bEventId = b.activeExhibition?.eventId || (b.posterImage ? b.id : 0);
+      // اول تاریخ افتتاحیه: نمایشگاه‌های درز شناسه‌ی منفی دارند و با مرتب‌سازی فقط بر اساس شناسه
+      // تازه‌ترین افتتاحیه‌ها ته فهرست می‌رفتند
+      const aScore = parsePersianDateToScore(a.activeExhibition?.openingDate);
+      const bScore = parsePersianDateToScore(b.activeExhibition?.openingDate);
+      if (bScore !== aScore) return bScore - aScore;
+
+      const aEventId = Math.abs(a.activeExhibition?.eventId || (a.posterImage ? a.id : 0));
+      const bEventId = Math.abs(b.activeExhibition?.eventId || (b.posterImage ? b.id : 0));
 
       if (bEventId !== aEventId) {
         return bEventId - aEventId;
@@ -715,7 +694,7 @@ export default function App() {
           localStorage.removeItem('artgasht_origin_disabled');
         } catch {}
         runRouteOptimization(
-          routeResult?.mode || 'driving',
+          routeResult?.mode || travelMode,
           routeResult?.isRoundTrip ?? false,
           routeResult?.trafficCondition || 'peak',
           startGalleryId,
@@ -890,43 +869,42 @@ export default function App() {
     }
   }, [routeResult, selectedGalleryIds]);
 
-  // Restore saved itinerary order or calculate on mount
+  // Restore saved itinerary order on mount. The selection effect below also runs on mount; when the
+  // saved order is restored it is skipped, otherwise it builds the route (with the saved travel mode).
+  // قبلاً هر دو با هم اجرا می‌شدند (دو بار OSRM) و این یکی همیشه «خودرو» می‌ساخت.
   useEffect(() => {
     try {
       const savedOrdered = localStorage.getItem(STORAGE_KEYS.ORDERED_IDS);
-      if (savedOrdered) {
-        const orderedIds: number[] = JSON.parse(savedOrdered);
-        const isValid =
-          orderedIds.length === selectedGalleryIds.length &&
-          orderedIds.every((id) => selectedGalleryIds.includes(id));
+      if (!savedOrdered) return;
+      const orderedIds: number[] = JSON.parse(savedOrdered);
+      const isValid =
+        Array.isArray(orderedIds) &&
+        orderedIds.length >= 1 &&
+        orderedIds.length === selectedGalleryIds.length &&
+        orderedIds.every((id) => selectedGalleryIds.includes(id));
+      if (!isValid) return;
+      const matchingGalleries = orderedIds
+        .map((id) => galleries.find((g) => g.id === id))
+        .filter((g): g is Gallery => !!g);
+      if (matchingGalleries.length !== orderedIds.length) return;
 
-        if (isValid && orderedIds.length >= 1) {
-          const matchingGalleries = orderedIds
-            .map((id) => galleries.find((g) => g.id === id))
-            .filter((g): g is Gallery => !!g);
-
-          if (matchingGalleries.length === orderedIds.length) {
-            calculateFixedRoute(matchingGalleries, {
-              mode: travelMode,
-              locale,
-              customStart: originLocation && originLocation.lat !== 0 ? { name: originLocation.name, lat: originLocation.lat, lng: originLocation.lng } : undefined
-            }).then((res) => {
-              setRouteResult(res);
-            }).catch(() => {
-              runRouteOptimization('driving', false, 'peak', startGalleryId, endGalleryId, originLocation);
-            });
-            return;
+      skipNextRouteOptRef.current = true;
+      const requestId = ++latestRequestIdRef.current;
+      calculateFixedRoute(matchingGalleries, {
+        mode: travelMode,
+        locale,
+        customStart: originLocation && originLocation.lat !== 0 ? { name: originLocation.name, lat: originLocation.lat, lng: originLocation.lng } : undefined
+      })
+        .then((res) => {
+          if (requestId === latestRequestIdRef.current) setRouteResult(res);
+        })
+        .catch(() => {
+          if (requestId === latestRequestIdRef.current) {
+            runRouteOptimization(travelMode, false, 'peak', startGalleryId, endGalleryId, originLocation);
           }
-        }
-      }
+        });
     } catch (e) {
       console.warn('Restore order note:', e);
-    }
-
-    const hasCustomStart = Boolean(originLocation && originLocation.lat !== 0);
-    const minRequired = hasCustomStart ? 1 : 2;
-    if (selectedGalleries.length >= minRequired) {
-      runRouteOptimization('driving', false, 'peak', startGalleryId, endGalleryId, originLocation);
     }
   }, []);
 
@@ -976,7 +954,7 @@ export default function App() {
     setStartGalleryId(matchingSelectedId);
     if (endGalleryId === matchingSelectedId) setEndGalleryId(null);
     runRouteOptimization(
-      routeResult?.mode || 'driving',
+      routeResult?.mode || travelMode,
       routeResult?.isRoundTrip ?? false,
       routeResult?.trafficCondition || 'peak',
       matchingSelectedId,
@@ -989,7 +967,7 @@ export default function App() {
     setEndGalleryId(id);
     if (startGalleryId === id) setStartGalleryId(null);
     runRouteOptimization(
-      routeResult?.mode || 'driving',
+      routeResult?.mode || travelMode,
       routeResult?.isRoundTrip ?? false,
       routeResult?.trafficCondition || 'peak',
       startGalleryId === id ? null : startGalleryId,
@@ -1050,7 +1028,7 @@ export default function App() {
     setStartGalleryId(null);
     setEndGalleryId(null);
     runRouteOptimization(
-      routeResult?.mode || 'driving',
+      routeResult?.mode || travelMode,
       routeResult?.isRoundTrip ?? false,
       routeResult?.trafficCondition || 'peak',
       null,
@@ -1463,7 +1441,7 @@ export default function App() {
                     title={
                       isEn
                         ? `${tour.title} (${tour.galleryIds.length} galleries · hops under ${tour.maxHopKm || 1.5} km)`
-                        : `${tour.titleFa} (${toPersianDigits(tour.galleryIds.length)} گالری - فاصله ایستگاه‌ها زیر ${toPersianDigits(tour.maxHopKm || 1.5)} کم)`
+                        : `${tour.titleFa} (${toPersianDigits(tour.galleryIds.length)} گالری - فاصله ایستگاه‌ها زیر ${toPersianDigits(tour.maxHopKm || 1.5)} کیلومتر)`
                     }
                   >
                     <span
@@ -1769,15 +1747,7 @@ export default function App() {
                 </button>
               ) : (
                 <span className="text-stone-400 dark:text-stone-500 text-xs sm:text-sm font-medium whitespace-nowrap">
-                  {isEn ? (
-                    <>
-                      <strong>0</strong> selected in tour
-                    </>
-                  ) : (
-                    <>
-                      <strong>{toPersianDigits(0)}</strong> گالری در برنامه بازدید شما
-                    </>
-                  )}
+                  {isEn ? 'Tap “Add to Tour” to plan a route' : 'با «افزودن به گشت» مسیرت را بساز'}
                 </span>
               )}
             </div>

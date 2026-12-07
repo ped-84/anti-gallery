@@ -43,6 +43,9 @@ jobs:
         env:
           GALLERYINFO_RELAY_URL: ${{ secrets.GALLERYINFO_RELAY_URL }}
           GALLERYINFO_RELAY_TOKEN: ${{ secrets.GALLERYINFO_RELAY_TOKEN }}
+          # تشخیص مدیوم از روی پوستر؛ بدون این سکرت‌ها لاگ می‌گوید «vision off: no API key» و بیشتر نمایشگاه‌ها «نامشخص» می‌مانند
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: node scripts/sync-galleryinfo.cjs
 
       - name: Commit and push updated data to main if changed
