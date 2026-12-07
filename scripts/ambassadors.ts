@@ -286,7 +286,7 @@ function rulesText(): string {
 function statsText(a: Ambassador): string {
   const rank = ranking(store).findIndex((x) => x.code === a.code) + 1;
   const lines = [
-    `آمار ${a.name}`,
+    'آمار شما',
     `بازدید از لینک شما: ${faNum(a.visits)}`,
     `کاربر واقعی شمرده‌شده: ${faNum(a.counted)}`,
     `مبلغ تا الان: ${faNum(payoutFor(a))} تومان`,
@@ -304,7 +304,7 @@ function leaderboardText(): string {
   const left = Math.max(0, MAX_COUNTED_TOTAL - totalCounted(store));
   return [
     'جدول رتبهٔ سفیران',
-    ...list.map((a, i) => `${faNum(i + 1)}. ${a.name.split(' ')[0]}: ${faNum(a.counted)} کاربر`),
+    ...list.map((a, i) => `${faNum(i + 1)}. ${a.name.split(' ')[0]}\u200F: ${faNum(a.counted)} کاربر`),
     '',
     store.totalCapReachedAt ? 'بودجه تمام شده و شمارش متوقف است.' : `ظرفیت باقی‌مانده: ${faNum(left)} کاربر`
   ].join('\n');
@@ -314,7 +314,7 @@ export function adminReportText(): string {
   const r = ranking(store);
   const all = store.ambassadors;
   const top = r.find((a) => a.counted > 0);
-  const total = all.reduce((s, a) => s + payoutFor(a), 0) + (top ? AMB_RULES.topBonusToman : 0);
+  const total = all.filter((a) => a.active).reduce((s, a) => s + payoutFor(a), 0) + (top ? AMB_RULES.topBonusToman : 0);
   const lines = [
     `گزارش سفیران (${tehranDate()})`,
     `سفیران: ${faNum(all.length)} از ${faNum(AMB_RULES.maxAmbassadors)}`,
@@ -325,10 +325,10 @@ export function adminReportText(): string {
   for (const a of all) {
     const bonus = top && top.code === a.code ? AMB_RULES.topBonusToman : 0;
     lines.push(
-      `${a.active ? '' : '(غیرفعال) '}${a.name}${a.username ? ' @' + a.username : ''} [${a.code}]: بازدید ${faNum(a.visits)}، شمرده ${faNum(a.counted)}، بررسی ${faNum(a.flagged)}، مبلغ ${faNum(payoutFor(a) + bonus)}`
+      `\u200F• ${a.active ? '' : '(غیرفعال) '}${a.name}${a.username ? ' @' + a.username : ''} [${a.code}]: بازدید ${faNum(a.visits)}، شمرده ${faNum(a.counted)}، بررسی ${faNum(a.flagged)}، مبلغ ${faNum(payoutFor(a) + bonus)}`
     );
   }
-  lines.push('', `جمع قابل پرداخت (با جایزهٔ نفر اول): ${faNum(total)} تومان`);
+  lines.push('', `جمع قابل پرداخت به سفیران فعال (با جایزهٔ نفر اول): ${faNum(total)} تومان`);
   if (store.totalCapReachedAt) lines.push(`سقف کل رسید: ${store.totalCapReachedAt}`);
   return lines.join('\n');
 }
@@ -360,23 +360,32 @@ async function handleMessage(msg: any) {
     if (args[0] && args[0] === adminClaimCode) {
       if (!store.adminIds.includes(from.id)) store.adminIds.push(from.id);
       save();
-      return send(chatId, `مدیر ثبت شد.\nلینک دعوت سفیران:\nhttps://t.me/${botUsername}?start=${store.inviteCode}\n\nدستورها: /report گزارش، /invite لینک دعوت، /off کد و /on کد برای غیرفعال یا فعال کردن یک سفیر.`, false);
+      return send(chatId, `مدیر ثبت شد.\nلینک دعوت سفیران:\nhttps://t.me/${botUsername}?start=${store.inviteCode}\n\nدستورها: /report گزارش سفیران، /reports گزارش‌های مشکل، /invite لینک دعوت، /off کد و /on کد برای غیرفعال یا فعال کردن یک سفیر.`, false);
     }
     return send(chatId, 'کد نادرست است.', false);
   }
   if (isAdmin && cmd === '/report') return send(chatId, adminReportText(), false);
+  if (isAdmin && cmd === '/reports') {
+    try {
+      const lines = fs.readFileSync(path.join(path.dirname(storePath), 'reports.jsonl'), 'utf-8').trim().split('\n').slice(-10).reverse();
+      const items = lines.map((l) => JSON.parse(l)).map((r: any) => `• ${r.at.slice(5, 16).replace('T', ' ')} [${r.kind}] ${r.text || '-'}`);
+      return send(chatId, items.length ? 'آخرین گزارش‌های مشکل:\n' + items.join('\n') : 'هنوز گزارشی نیامده.', false);
+    } catch {
+      return send(chatId, 'هنوز گزارشی نیامده.', false);
+    }
+  }
   if (isAdmin && cmd === '/invite') return send(chatId, `https://t.me/${botUsername}?start=${store.inviteCode}`, false);
   if (isAdmin && (cmd === '/off' || cmd === '/on')) {
     const a = store.ambassadors.find((x) => x.code === (args[0] || '').toLowerCase());
     if (!a) return send(chatId, 'این کد پیدا نشد.', false);
     a.active = cmd === '/on';
     save();
-    return send(chatId, `${a.name} ${a.active ? 'فعال' : 'غیرفعال'} شد.`, false);
+    return send(chatId, `سفیر ${a.name}\u200F ${a.active ? 'فعال' : 'غیرفعال'} شد.`, false);
   }
 
   // ----- sign-up -----
   if (cmd === '/start') {
-    if (me) return send(chatId, `خوش برگشتید ${me.name}!\nلینک اختصاصی شما:\n${personalLink(me.code)}\n\n${statsText(me)}`);
+    if (me) return send(chatId, `خوش برگشتید!\nلینک اختصاصی شما:\n${personalLink(me.code)}\n\n${statsText(me)}`);
     if (args[0] !== store.inviteCode) {
       return send(chatId, 'ثبت‌نام سفیران آرت‌گشت فقط با لینک دعوت انجام می‌شود. اگر لینک دعوت را از انجمن یا آرت‌گشت گرفته‌اید، از همان لینک وارد شوید.', false);
     }
@@ -401,7 +410,7 @@ async function handleMessage(msg: any) {
     for (const id of store.adminIds) await send(id, `سفیر جدید: ${amb.name}${amb.username ? ' @' + amb.username : ''} [${code}]`, false);
     return send(
       chatId,
-      `${amb.name}، به سفیران آرت‌گشت خوش آمدید!\n\nلینک اختصاصی شما (همین را برای دوستان و گروه‌ها بفرستید):\n${personalLink(code)}\n\n${rulesText()}`
+      `به سفیران آرت‌گشت خوش آمدید! 🎉\nنام شما در جدول: ${amb.name.split(' ')[0]}\n\nلینک اختصاصی شما (همین را برای دوستان و گروه‌ها بفرستید):\n${personalLink(code)}\n\n${rulesText()}`
     );
   }
 
@@ -466,6 +475,12 @@ async function startBot() {
     console.error('[Ambassador] bot did not start:', (e as Error).message);
     setTimeout(() => void startBot(), 60_000);
   }
+}
+
+/** Send a message to every bot admin (used by the problem-report endpoint). */
+export async function notifyAdmins(text: string): Promise<void> {
+  if (!botToken || botState !== 'running' || !store) return;
+  for (const id of store.adminIds) await send(id, text, false);
 }
 
 // ---------- Wiring ----------

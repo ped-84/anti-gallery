@@ -31,6 +31,7 @@ import {
   exportToGpx
 } from '../utils/routeOptimizer';
 import { GoogleMapsIcon, WazeIcon, NeshanIcon } from './NavIcons';
+import { track } from '../utils/analytics';
 import {
   Navigation,
   Car,
@@ -54,7 +55,8 @@ import {
   Timer,
   ChevronDown,
   Home,
-  Compass
+  Compass,
+  Send
 } from 'lucide-react';
 
 const VISIT_OPTIONS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60];
@@ -244,6 +246,49 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
       'info',
       3500
     );
+  };
+
+  // «ارسال مسیر برای همراه»: a link that opens this same route (?g=ids) for a friend.
+  // No ref= here on purpose: ref is reserved for ambassador codes.
+  const [shared, setShared] = useState(false);
+  const handleShareRoute = async () => {
+    if (!routeResult) return;
+    const ids = routeResult.orderedGalleries.map((g) => g.id).join(',');
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://artgasht.com';
+    const url = `${origin}/${isEn ? 'en' : ''}?g=${ids}&mode=${mode === 'walking' ? 'walk' : 'drive'}&utm_source=invite&utm_medium=share&utm_campaign=intro`;
+    const n = routeResult.orderedGalleries.length;
+    const text = isEn
+      ? `Join me for a gallery walk: ${n} galleries, planned with Art Gasht.`
+      : `بیا با هم گالری‌گردی کنیم: ${toPersianDigits(n)} گالری، مسیرش را با آرت‌گشت چیده‌ام.`;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({ title: isEn ? 'Art Gasht route' : 'مسیر آرت‌گشت', text, url });
+        track('route_shared', { method: 'web_share', stops_count: n });
+        return;
+      }
+    } catch (e) {
+      // User closed the share sheet: nothing to do.
+      if ((e as Error)?.name === 'AbortError') return;
+    }
+    try {
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      setShared(true);
+      setTimeout(() => setShared(false), 2500);
+      track('route_shared', { method: 'copy', stops_count: n });
+      onShowToast?.(
+        isEn ? 'Route link copied' : 'لینک مسیر کپی شد',
+        isEn ? 'Send it to your friend; it opens this same route.' : 'برای همراهت بفرست؛ همین مسیر برایش باز می‌شود.',
+        'info',
+        3500
+      );
+    } catch {
+      onShowToast?.(
+        isEn ? 'Could not copy' : 'کپی نشد',
+        url,
+        'info',
+        6000
+      );
+    }
   };
 
   const googleMapsUrl = routeResult
@@ -1074,6 +1119,24 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                 ? `All ${totalStops} stops in exact order. For Neshan or Waze, use the buttons on each card.`
                 : `همه‌ی ${toPersianDigits(totalStops)} گالری به همین ترتیب. برای نشان یا Waze از دکمه‌های هر کارت استفاده کن.`}
             </p>
+
+            {/* Primary share: send this route to a companion */}
+            <button
+              type="button"
+              onClick={handleShareRoute}
+              className="clay-button w-full py-3 px-4 text-white text-sm font-black rounded-full flex items-center justify-center gap-2 transition-all bg-[#3D5B99] hover:brightness-105 shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
+            >
+              {shared ? <Check className="w-4 h-4 shrink-0" /> : <Send className="w-4 h-4 shrink-0" />}
+              <span>{shared ? (isEn ? 'Link copied!' : 'لینک کپی شد!') : isEn ? 'Send route to a friend' : 'ارسال مسیر برای همراه'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event('ag-open-report'))}
+              className="text-xs text-stone-500 dark:text-stone-400 hover:text-[#F76B1C] underline underline-offset-4 decoration-stone-300 dark:decoration-stone-600 cursor-pointer self-center"
+            >
+              {isEn ? 'Something wrong with this route? Report it' : 'مشکلی در این مسیر دیدی؟ گزارش بده'}
+            </button>
 
             {/* Utility Action: Copy Tour Itinerary */}
             <div>

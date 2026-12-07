@@ -6,6 +6,7 @@ import https from 'https';
 import crypto from 'crypto';
 import { fork } from 'child_process';
 import { setupAmbassadors, ambassadorStatus } from './scripts/ambassadors.ts';
+import { setupFeedback } from './scripts/feedback.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -514,6 +515,8 @@ if (SCRAPER_ENABLED) {
 
 // Ambassador programme: /api/amb/* counting + Telegram bot (primary only). See scripts/ambassadors.ts.
 setupAmbassadors(app, { dataDir: DATA_DIR, isPrimary: SERVER_ROLE === 'primary' });
+// «گزارش مشکل»: /api/report (stored in data/reports.jsonl, forwarded to bot admins). See scripts/feedback.ts.
+setupFeedback(app, { dataDir: DATA_DIR, isPrimary: SERVER_ROLE === 'primary' });
 
 // Health check endpoint (exposing role, admin state, sync status)
 app.get('/health', (req, res) => {
@@ -521,7 +524,7 @@ app.get('/health', (req, res) => {
   res.json({
     status: 'ok',
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.202',
+    version: 'بتا V 1.203',
     serverRole: SERVER_ROLE, // 'primary' | 'mirror'
     adminEnabled: isAdminAllowed(),
     adminConfigured: ADMIN_CREDENTIALS_OK,
@@ -541,7 +544,7 @@ app.get('/health', (req, res) => {
 app.get('/api/config', (req, res) => {
   res.json({
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.202',
+    version: 'بتا V 1.203',
     serverRole: SERVER_ROLE,
     adminEnabled: isAdminAllowed(),
     isStandalone: isStandaloneMode(),
