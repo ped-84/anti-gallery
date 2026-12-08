@@ -371,8 +371,11 @@ function roadRouteToPersianTour(
  * - Dynamically computed from current weekly openings so weekly turnover never blanks out curated tours.
  * - In 'walking' mode: Ensures strict walking feasibility (consecutive hops <= 0.75-1.0 km).
  *
- * RULE: Hubs with 0 or 1 gallery are strictly hidden (tours require >= 2 galleries).
+ * RULE: Hubs with fewer than MIN_TOUR_STOPS (3) galleries are hidden: a 2-stop "tour" is just a short walk.
  */
+/** A ready tour needs at least this many galleries (Pedram, 8 Dey 1405). */
+export const MIN_TOUR_STOPS = 3;
+
 export function getCuratedToursByMode(
   allGalleries: Gallery[],
   mode: CuratedTourFilterMode = 'openings-only',
@@ -386,7 +389,7 @@ export function getCuratedToursByMode(
     if (dynamicOpeningRoutes.length > 0) {
       return dynamicOpeningRoutes
         .map((r) => roadRouteToPersianTour(r, true, travelMode, locale))
-        .filter((t) => t.galleryIds.length >= 2);
+        .filter((t) => t.galleryIds.length >= MIN_TOUR_STOPS);
     }
   }
 
@@ -420,7 +423,7 @@ export function getCuratedToursByMode(
         galleryIds: validGalleryIds
       };
     })
-    .filter((tour) => tour.galleryIds.length >= 2);
+    .filter((tour) => tour.galleryIds.length >= MIN_TOUR_STOPS);
 
   const existingFaLabels = new Set(filteredStatic.map((t) => t.neighborhoodFa.trim()));
   const existingEnLabels = new Set(filteredStatic.map((t) => t.neighborhood.trim()));
@@ -430,7 +433,7 @@ export function getCuratedToursByMode(
     const representedHubs = new Set<string>([...existingFaLabels, ...existingEnLabels]);
     for (const r of dynamicActiveRoutes) {
       const enLabel = getRoadRouteLabelEn(r.label).trim();
-      if (!representedHubs.has(r.label.trim()) && !representedHubs.has(enLabel) && r.galleryIds.length >= 2) {
+      if (!representedHubs.has(r.label.trim()) && !representedHubs.has(enLabel) && r.galleryIds.length >= MIN_TOUR_STOPS) {
         filteredStatic.push(roadRouteToPersianTour(r, false, travelMode, locale));
         representedHubs.add(r.label.trim());
         representedHubs.add(enLabel);
