@@ -21,6 +21,11 @@ if [ -f "$ENV_FILE" ]; then
     source "$ENV_FILE" 2>/dev/null || true
 fi
 
+# .env sets DATA_DIR=/app/data for inside the Docker container; host scripts must use APP_DIR/data
+if [ "$DATA_DIR" = "/app/data" ]; then
+    DATA_DIR="${APP_DIR}/data"
+fi
+
 PRIMARY_HOST="${PRIMARY_HOST:-}"
 PRIMARY_USER="${PRIMARY_USER:-deploy}"
 PRIMARY_PORT="${PRIMARY_PORT:-22}"
