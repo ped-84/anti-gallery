@@ -139,60 +139,11 @@ export default function App() {
       });
   }, []);
 
-  // Listen for hidden admin route (#/admin, #admin, /admin, ?admin=1)
+  // The admin login opens only on the secret admin address: the server marks that page with
+  // window.__AG_ADMIN__. /admin, #/admin and ?admin=1 no longer do anything (first guesses).
   useEffect(() => {
-    const checkAdminTrigger = () => {
-      const hash = window.location.hash;
-      const pathname = window.location.pathname;
-      const search = window.location.search;
-      const isAdminRoute =
-        hash === '#/admin' ||
-        hash === '#admin' ||
-        pathname === '/admin' ||
-        pathname.endsWith('/admin') ||
-        search.includes('admin=1');
-
-      if (isAdminRoute) {
-        // Respect ADMIN_ENABLED: when false (e.g. Iran mirror), show nothing special (home page)
-        if (serverConfig.adminEnabled === false) {
-          setIsAdminOpen(false);
-          return;
-        }
-        setIsAdminOpen(true);
-      }
-    };
-    checkAdminTrigger();
-    window.addEventListener('hashchange', checkAdminTrigger);
-    window.addEventListener('popstate', checkAdminTrigger);
-    return () => {
-      window.removeEventListener('hashchange', checkAdminTrigger);
-      window.removeEventListener('popstate', checkAdminTrigger);
-    };
-  }, [serverConfig.adminEnabled]);
-
-  // Protect admin route from search engine indexing
-  useEffect(() => {
-    let metaRobots = document.querySelector('meta[name="robots"]');
-    const hash = window.location.hash;
-    const pathname = window.location.pathname;
-    const isAdminRoute =
-      hash === '#/admin' ||
-      hash === '#admin' ||
-      pathname === '/admin' ||
-      pathname.endsWith('/admin') ||
-      isAdminOpen;
-
-    if (isAdminRoute) {
-      if (!metaRobots) {
-        metaRobots = document.createElement('meta');
-        metaRobots.setAttribute('name', 'robots');
-        document.head.appendChild(metaRobots);
-      }
-      metaRobots.setAttribute('content', 'noindex, nofollow, noarchive');
-    } else if (metaRobots) {
-      metaRobots.setAttribute('content', 'index, follow');
-    }
-  }, [isAdminOpen]);
+    if ((window as unknown as { __AG_ADMIN__?: boolean }).__AG_ADMIN__) setIsAdminOpen(true);
+  }, []);
 
   // Filter for Tehran-only display per user instructions (non-Tehran preserved in DB for future expansion)
   const galleries = useMemo<Gallery[]>(() => {

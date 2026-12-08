@@ -91,6 +91,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   });
 
   const [password, setPassword] = useState('');
+  const [username, setUsername] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
@@ -167,7 +168,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       const res = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password })
+        body: JSON.stringify({ username, password })
       });
       const data = await res.json();
 
@@ -175,8 +176,9 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         sessionStorage.setItem('artgasht_admin_token', data.token);
         setAuthToken(data.token);
         setPassword('');
+        setUsername('');
       } else {
-        setLoginError(data.error || (isEn ? 'Invalid admin password' : 'رمز عبور مدیریت نادرست است'));
+        setLoginError(data.error || (isEn ? 'Wrong username or password' : 'نام کاربری یا رمز عبور نادرست است'));
       }
     } catch (err: any) {
       setLoginError(
@@ -512,21 +514,38 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   {isEn ? 'Sign In to Server Admin' : 'ورود به پنل مدیریت سرور'}
                 </h3>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
-                  {isEn ? 'Enter the admin password:' : 'رمز عبور مدیریت را وارد کنید:'}
+                  {isEn ? 'Sign in to manage galleries:' : 'برای مدیریت گالری‌ها وارد شوید:'}
                 </p>
               </div>
 
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
-                    {isEn ? 'Admin Password:' : 'رمز عبور مدیریت:'}
+                    {isEn ? 'Username:' : 'نام کاربری:'}
+                  </label>
+                  <input
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    dir="ltr"
+                    autoFocus
+                    required
+                    className="clay-input w-full px-4 py-2.5 rounded-xl text-sm bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 focus:outline-hidden focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                    {isEn ? 'Password:' : 'رمز عبور:'}
                   </label>
                   <input
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder={isEn ? 'Password...' : 'رمز عبور...'}
-                    autoFocus
+                    autoComplete="current-password"
+                    dir="ltr"
                     required
                     className="clay-input w-full px-4 py-2.5 rounded-xl text-sm bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 focus:outline-hidden focus:ring-2 focus:ring-amber-500"
                   />

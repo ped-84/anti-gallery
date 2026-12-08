@@ -258,6 +258,11 @@ function getVisibleGalleries(): any[] {
 // If either variable is missing or too short, the admin panel stays disabled.
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const ADMIN_SECRET = process.env.ADMIN_SECRET || '';
+// Username and the panel's address are secrets too (Pedram, 17 Azar 1405): /admin is the first
+// guess, so the login page lives only at /<ADMIN_PATH>, and the login asks for a username as well.
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME || '';
+const ADMIN_PATH = (process.env.ADMIN_PATH || '').replace(/^\/+|\/+$/g, '');
+const ADMIN_PATH_OK = /^[a-z0-9][a-z0-9-]{11,63}$/i.test(ADMIN_PATH) && !/admin/i.test(ADMIN_PATH);
 const KNOWN_PUBLIC_VALUES = new Set([
   'artgasht2026',
   'artgasht-secret-token-key-2026',
@@ -267,13 +272,15 @@ const KNOWN_PUBLIC_VALUES = new Set([
   'X7vB2mK9qL4zR1tY5nP8wD3cE6fJ0hA1'
 ]);
 const ADMIN_CREDENTIALS_OK =
+  ADMIN_PATH_OK &&
+  ADMIN_USERNAME.length >= 4 &&
   ADMIN_PASSWORD.length >= 12 &&
   ADMIN_SECRET.length >= 16 &&
   !KNOWN_PUBLIC_VALUES.has(ADMIN_PASSWORD) &&
   !KNOWN_PUBLIC_VALUES.has(ADMIN_SECRET);
 if (!ADMIN_CREDENTIALS_OK) {
   console.warn(
-    '[Security] ADMIN_PASSWORD (12+ chars) and ADMIN_SECRET (16+ chars) must be set in .env to non-public values. Admin panel is DISABLED until then.'
+    '[Security] ADMIN_PATH (12-64 chars, letters/digits/-, not containing "admin"), ADMIN_USERNAME (4+), ADMIN_PASSWORD (12+) and ADMIN_SECRET (16+) must be set in .env to non-public values. Admin panel is DISABLED until then.'
   );
 }
 const ADMIN_TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // admin sessions expire after 12 hours
@@ -562,7 +569,7 @@ app.get('/health', (req, res) => {
   res.json({
     status: 'ok',
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.210',
+    version: 'بتا V 1.211',
     serverRole: SERVER_ROLE, // 'primary' | 'mirror'
     adminEnabled: isAdminAllowed(),
     adminConfigured: ADMIN_CREDENTIALS_OK,
@@ -582,29 +589,12 @@ app.get('/health', (req, res) => {
 app.get('/api/config', (req, res) => {
   res.json({
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.210',
+    version: 'بتا V 1.211',
     serverRole: SERVER_ROLE,
     // adminEnabled / isStandalone are no longer published (security report, 17 Azar 1405);
     // the login endpoint itself refuses when the panel is off.
     neshanKey: getNeshanKey(req.headers.host || '')
   });
-});
-
-// Hidden Admin Route: Direct access handler (returns 404 if ADMIN_ENABLED=false, redirects to /#/admin if allowed)
-app.get(['/admin', '/admin/'], (req, res) => {
-  res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
-  if (!isAdminAllowed()) {
-    return res.status(404).send('Not Found');
-  }
-  res.redirect('/#/admin');
-});
-
-app.get(['/en/admin', '/en/admin/'], (req, res) => {
-  res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
-  if (!isAdminAllowed()) {
-    return res.status(404).send('Not Found');
-  }
-  res.redirect('/en#/admin');
 });
 
 // Security & SEO: Ensure all admin API endpoints send noindex robots headers
@@ -634,21 +624,24 @@ app.post('/api/admin/login', (req, res) => {
   if (!ADMIN_CREDENTIALS_OK) {
     return res.status(403).json({
       success: false,
-      error: 'پنل مدیریت غیرفعال است: رمز مدیریت روی سرور تنظیم نشده است (ADMIN_PASSWORD و ADMIN_SECRET در فایل .env).'
+      error: 'پنل مدیریت روی این سرور فعال نیست.'
     });
   }
 
   if (!isAdminAllowed()) {
     return res.status(403).json({
       success: false,
-      error: 'پنل مدیریت روی سرور آینه (Mirror) غیرفعال است. ویرایش تنها روی سرور اصلی آلمان یا در حالت STANDALONE مجاز است.'
+      error: 'پنل مدیریت روی این سرور فعال نیست.'
     });
   }
 
-  const { password } = req.body || {};
-  if (typeof password !== 'string' || !password || !safeEqual(password, ADMIN_PASSWORD)) {
+  const { username, password } = req.body || {};
+  // Check both every time (no early exit) so the answer time does not tell which one was wrong.
+  const userOk = typeof username === 'string' && safeEqual(username, ADMIN_USERNAME);
+  const passOk = typeof password === 'string' && password !== '' && safeEqual(password, ADMIN_PASSWORD);
+  if (!userOk || !passOk) {
     recordFailedLogin(clientIp);
-    return res.status(401).json({ success: false, error: 'رمز عبور مدیریت نادرست است' });
+    return res.status(401).json({ success: false, error: 'نام کاربری یا رمز عبور نادرست است' });
   }
 
   recordSuccessfulLogin(clientIp);
@@ -852,10 +845,12 @@ app.post('/api/admin/galleryinfo-import', express.urlencoded({ extended: false, 
   if (!SCRAPER_ENABLED) {
     return bridgePage(res, 400, 'غیرفعال', 'همگام‌سازی روی این سرور غیرفعال است.');
   }
-  const { password, events } = (req.body || {}) as { password?: unknown; events?: unknown };
-  if (typeof password !== 'string' || !password || !safeEqual(password, ADMIN_PASSWORD)) {
+  const { username, password, events } = (req.body || {}) as { username?: unknown; password?: unknown; events?: unknown };
+  const userOk = typeof username === 'string' && safeEqual(username, ADMIN_USERNAME);
+  const passOk = typeof password === 'string' && password !== '' && safeEqual(password, ADMIN_PASSWORD);
+  if (!userOk || !passOk) {
     recordFailedLogin(clientIp);
-    return bridgePage(res, 401, 'رمز نادرست', 'رمز مدیریت درست نبود.');
+    return bridgePage(res, 401, 'ورود نادرست', 'نام کاربری یا رمز مدیریت درست نبود.');
   }
   recordSuccessfulLogin(clientIp);
 
@@ -1086,7 +1081,7 @@ async function startServer() {
       appType: 'spa'
     });
 
-    app.get(['/en', '/en/privacy', '/en/privacy/', '/en/admin', '/en/admin/'], async (req, res, next) => {
+    app.get(['/en', '/en/privacy', '/en/privacy/'], async (req, res, next) => {
       try {
         const rawHtml = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf-8');
         const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
@@ -1100,7 +1095,7 @@ async function startServer() {
     console.log('[Server] Vite middleware mounted for development');
   } else {
     const distPath = path.join(__dirname, 'dist');
-    const sendSpaHtml = (req: express.Request, res: express.Response, notFound = false) => {
+    const sendSpaHtml = (req: express.Request, res: express.Response, notFound = false, adminPage = false) => {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
@@ -1113,7 +1108,12 @@ async function startServer() {
         /<link rel="canonical" href="[^"]*" \/>/,
         `<link rel="canonical" href="https://artgasht.com${cleanPath === '/' ? '/' : cleanPath}" />`
       );
-      if (notFound) {
+      if (adminPage) {
+        html = html
+          .replace('<head>', '<head>\n    <meta name="robots" content="noindex, nofollow, noarchive" />')
+          .replace('</head>', '    <script>window.__AG_ADMIN__ = true;</script>\n  </head>')
+          .replace(/<link rel="canonical"[^>]*>/, '');
+      } else if (notFound) {
         // Unknown address: real 404 for search engines; the app still loads so people are not stuck.
         html = html.replace('<head>', '<head>\n    <meta name="robots" content="noindex" />');
         res.status(404);
@@ -1181,9 +1181,23 @@ async function startServer() {
     });
 
     // Privacy Policy & English routes
-    app.get(['/', '/index.html', '/privacy', '/privacy/', '/en', '/en/privacy', '/en/privacy/', '/en/admin', '/en/admin/'], (req, res) => {
+    app.get(['/', '/index.html', '/privacy', '/privacy/', '/en', '/en/privacy', '/en/privacy/'], (req, res) => {
       sendSpaHtml(req, res);
     });
+
+    // The admin page: only at the secret address, and only on a server where the panel is on.
+    // The flag below is the only thing that makes the app open the login box.
+    if (ADMIN_PATH_OK) {
+      app.get([`/${ADMIN_PATH}`, `/${ADMIN_PATH}/`], (req, res) => {
+        if (!isAdminAllowed()) {
+          res.status(404).type('text/plain').send('Not found');
+          return;
+        }
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        res.setHeader('Referrer-Policy', 'no-referrer');
+        sendSpaHtml(req, res, false, true);
+      });
+    }
 
     // Serve static files with proper caching headers (and dotfiles allowed for .well-known)
     app.use(express.static(distPath, {
