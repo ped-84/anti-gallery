@@ -83,6 +83,26 @@ jobs:
           scp scripts/*.sh scripts/*.cjs production:$REMOTE_DIR/scripts/
           ssh production "chmod +x $REMOTE_DIR/scripts/*.sh $REMOTE_DIR/scripts/*.cjs 2>/dev/null || true"
 
+      # Admin login: address, username and password come from repository secrets that Pedram sets
+      # himself (Settings > Secrets and variables > Actions). Only when all three exist are they
+      # written into the server's .env (old values replaced, previous file kept as .env.bak).
+      # Values are masked in the log. Use letters, digits and - only.
+      - name: Admin login settings from secrets
+        env:
+          A_PATH: ${{ secrets.ADMIN_PATH }}
+          A_USER: ${{ secrets.ADMIN_USERNAME }}
+          A_PASS: ${{ secrets.ADMIN_PASSWORD }}
+        run: |
+          if [ -z "$A_PATH" ] || [ -z "$A_USER" ] || [ -z "$A_PASS" ]; then
+            echo "Admin secrets not set: server .env left unchanged."
+            exit 0
+          fi
+          for v in "$A_PATH" "$A_USER" "$A_PASS"; do
+            case "$v" in *[!A-Za-z0-9-]*) echo "Admin secrets may contain only letters, digits and -." >&2; exit 1;; esac
+          done
+          printf 'ADMIN_PATH=%s\nADMIN_USERNAME=%s\nADMIN_PASSWORD=%s\n' "$A_PATH" "$A_USER" "$A_PASS" \
+            | ssh production "cd $REMOTE_DIR && cp .env .env.bak && grep -v -E '^(ADMIN_PATH|ADMIN_USERNAME|ADMIN_PASSWORD)=' .env.bak > .env.new; cat >> .env.new && mv .env.new .env && chmod 600 .env .env.bak && echo 'Admin settings written to .env'"
+
       - name: Switch to new version with health check and rollback
         run: |
           ssh production "bash -s" <<'REMOTE'

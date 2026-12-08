@@ -58,6 +58,10 @@ await check('صفحه‌ها', async () => {
     if (r.status !== 200) bad('error', 'صفحه‌ها', `${p} کد ${r.status} داد`);
     else if (r.ms > 3000) bad('warn', 'سرعت', `${p} در ${r.ms} میلی‌ثانیه آمد`);
   }
+  for (const p of ['/admin', '/en/admin', '/?admin=1']) {
+    const r = await get(p);
+    if (r.body.includes('__AG_ADMIN__')) bad('error', 'امنیت: پنل مدیریت', `${p} صفحهٔ ورود مدیریت را باز می‌کند`);
+  }
   const miss = await get('/no-such-page-audit');
   if (miss.status !== 404) bad('error', 'سئو: ۴۰۴', `صفحهٔ ناموجود کد ${miss.status} داد (باید ۴۰۴ باشد)`);
   else ok('سئو: ۴۰۴');

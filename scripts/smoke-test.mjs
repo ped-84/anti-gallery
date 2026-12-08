@@ -21,6 +21,8 @@ const PORT = 3999;
 const BASE = `http://127.0.0.1:${PORT}`;
 const PASSWORD = 'smokeTestPassword123';
 const SECRET = 'smokeTestSecretValue0123456789';
+const USERNAME = 'smoke-user';
+const ADMIN_PATH = 'smoke-panel-7x2q9k';
 const SEED = path.join(ROOT, 'src', 'data', 'galleries.json');
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'artgasht-smoke-'));
@@ -36,6 +38,8 @@ function start(extraEnv = {}) {
     SCRAPER_ENABLED: 'false',
     ADMIN_PASSWORD: PASSWORD,
     ADMIN_SECRET: SECRET,
+    ADMIN_USERNAME: USERNAME,
+    ADMIN_PATH: ADMIN_PATH,
     ...extraEnv
   };
   for (const [k, v] of Object.entries(env)) if (v === undefined) delete env[k];
@@ -157,11 +161,26 @@ try {
     assert.equal(cfg.adminEnabled, undefined, 'config does not advertise the admin panel');
   });
 
+  await step('admin page only at the secret address; /admin is a plain 404', async () => {
+    for (const p of ['/admin', '/admin/', '/en/admin']) {
+      const r = await api(p);
+      assert.equal(r.status, 404, p);
+      assert.ok(!(await r.text()).includes('__AG_ADMIN__'), `${p} must not open the login`);
+    }
+    const page = await api(`/${ADMIN_PATH}`);
+    assert.equal(page.status, 200);
+    assert.ok((await page.text()).includes('window.__AG_ADMIN__ = true'), 'secret page opens the login');
+  });
+
   let token;
-  await step('wrong password is rejected, right password returns an expiring token', async () => {
-    const bad = await api('/api/admin/login', { method: 'POST', ...json({ password: 'nope' }) });
+  await step('wrong username or password is rejected, right pair returns an expiring token', async () => {
+    const bad = await api('/api/admin/login', { method: 'POST', ...json({ username: USERNAME, password: 'nope' }) });
     assert.equal(bad.status, 401);
-    const ok = await api('/api/admin/login', { method: 'POST', ...json({ password: PASSWORD }) });
+    const noUser = await api('/api/admin/login', { method: 'POST', ...json({ password: PASSWORD }) });
+    assert.equal(noUser.status, 401, 'password alone is not enough');
+    const wrongUser = await api('/api/admin/login', { method: 'POST', ...json({ username: 'someone', password: PASSWORD }) });
+    assert.equal(wrongUser.status, 401);
+    const ok = await api('/api/admin/login', { method: 'POST', ...json({ username: USERNAME, password: PASSWORD }) });
     assert.equal(ok.status, 200);
     token = (await ok.json()).token;
     const [exp] = token.split('.');
