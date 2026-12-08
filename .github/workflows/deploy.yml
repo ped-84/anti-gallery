@@ -114,7 +114,8 @@ jobs:
           ssh production "bash -s" -- "$RELEASE_SHA" "$RELEASE_APP_VERSION" <<'REMOTE'
           set -euo pipefail
           RELEASE_SHA="${1:-unknown}"
-          RELEASE_APP_VERSION="${2:-unknown}"
+          shift || true
+          RELEASE_APP_VERSION="${*:-unknown}"
           cd /opt/artgasht
 
           if docker image inspect artgasht:latest >/dev/null 2>&1; then

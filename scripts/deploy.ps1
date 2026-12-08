@@ -180,7 +180,8 @@ set -euo pipefail
 REMOTE_DIR="$1"
 ROLE="$2"
 RELEASE_SHA="$3"
-RELEASE_APP_VERSION="$4"
+shift 3 || true
+RELEASE_APP_VERSION="${*:-unknown}"
 
 cd "$REMOTE_DIR"
 
