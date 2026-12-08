@@ -7,12 +7,50 @@ import crypto from 'crypto';
 import { fork } from 'child_process';
 import { setupAmbassadors, ambassadorStatus } from './scripts/ambassadors.ts';
 import { setupFeedback } from './scripts/feedback.ts';
+import { buildSitemap, buildSecurityTxt, buildEventsJsonLd, isKnownPage } from './scripts/seo.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+
+// Do not tell the world which framework answers (security report, 17 Azar 1405).
+app.disable('x-powered-by');
+
+// One host per site: www.artgasht.com → artgasht.com (and www.artgasht.ir → artgasht.ir).
+app.use((req, res, next) => {
+  const host = String(req.headers.host || '');
+  if (/^www\./i.test(host)) {
+    res.redirect(301, `https://${host.replace(/^www\./i, '')}${req.originalUrl}`);
+    return;
+  }
+  next();
+});
+
+// Content Security Policy, first in report-only mode: the browser reports what would be blocked
+// (console) without blocking it. Switch the header name to Content-Security-Policy once the live
+// site shows no reports. Inline scripts in index.html and the map/analytics hosts are allowed.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://static.neshan.org https://www.googletagmanager.com",
+  "style-src 'self' 'unsafe-inline' https://static.neshan.org",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https:",
+  "worker-src 'self' blob:",
+  "child-src 'self' blob:",
+  "frame-src 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  'upgrade-insecure-requests'
+].join('; ');
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/api/')) res.setHeader('Content-Security-Policy-Report-Only', CSP);
+  next();
+});
 
 // High body size limit for base64 image uploads in admin
 app.use(express.json({ limit: '20mb' }));
@@ -524,7 +562,7 @@ app.get('/health', (req, res) => {
   res.json({
     status: 'ok',
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.209',
+    version: 'بتا V 1.210',
     serverRole: SERVER_ROLE, // 'primary' | 'mirror'
     adminEnabled: isAdminAllowed(),
     adminConfigured: ADMIN_CREDENTIALS_OK,
@@ -544,10 +582,10 @@ app.get('/health', (req, res) => {
 app.get('/api/config', (req, res) => {
   res.json({
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.209',
+    version: 'بتا V 1.210',
     serverRole: SERVER_ROLE,
-    adminEnabled: isAdminAllowed(),
-    isStandalone: isStandaloneMode(),
+    // adminEnabled / isStandalone are no longer published (security report, 17 Azar 1405);
+    // the login endpoint itself refuses when the panel is off.
     neshanKey: getNeshanKey(req.headers.host || '')
   });
 });
@@ -753,8 +791,17 @@ app.use(
   })
 );
 
-// Upstream sync status & manual trigger
+// Upstream sync status & manual trigger. The public answer only says when data was last
+// refreshed; the details (sources, schedule, AI provider counts) are for the admin.
 app.get('/api/sync-status', (req, res) => {
+  res.json({
+    lastSyncTime: syncState.lastSyncTime,
+    lastSyncStatus: syncState.lastSyncStatus,
+    isSyncing: syncState.isSyncing
+  });
+});
+
+app.get('/api/admin/sync-status', verifyAdminAuth, (req, res) => {
   res.json({
     scraperEnabled: SCRAPER_ENABLED,
     lastSyncTime: syncState.lastSyncTime,
@@ -768,7 +815,7 @@ app.get('/api/sync-status', (req, res) => {
   });
 });
 
-app.post('/api/sync-now', async (req, res) => {
+app.post('/api/sync-now', verifyAdminAuth, async (req, res) => {
   if (!SCRAPER_ENABLED) {
     return res.status(400).json({ error: 'اسکرپر روی این سرور غیرفعال است' });
   }
@@ -977,6 +1024,11 @@ function localizeHtmlForEn(html: string): string {
       'content="برنامه‌ریزی و بهینه‌سازی بهترین مسیر بازدید از گالری‌های هنری با نقشه دقیق و تخمین ترافیک تهران"',
       'content="Plan and optimize the best Tehran art gallery route with opening hours, live map, and traffic estimates."'
     )
+    .replace('<meta property="og:url" content="https://artgasht.com/" />', '<meta property="og:url" content="https://artgasht.com/en" />')
+    .replace('<meta property="og:site_name" content="آرت‌گشت" />', '<meta property="og:site_name" content="Art Gasht" />')
+    .replace('<meta property="og:locale" content="fa_IR" />', '<meta property="og:locale" content="en_US" />')
+    .replace('<meta property="og:locale:alternate" content="en_US" />', '<meta property="og:locale:alternate" content="fa_IR" />')
+    .replace('content="آرت‌گشت: نمایشگاه‌های این هفتهٔ تهران روی یک نقشه"', 'content="Art Gasht: this week\'s Tehran art exhibitions on one map"')
     .replace(/direction: rtl;/g, 'direction: ltr;')
     .replace(/text-align: right;/g, 'text-align: left;')
     .replace(/مسیریاب هوشمند گالری‌های هنری/g, 'Smart Art Gallery Route Planner')
@@ -1048,7 +1100,7 @@ async function startServer() {
     console.log('[Server] Vite middleware mounted for development');
   } else {
     const distPath = path.join(__dirname, 'dist');
-    const sendSpaHtml = (req: express.Request, res: express.Response) => {
+    const sendSpaHtml = (req: express.Request, res: express.Response, notFound = false) => {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
@@ -1061,8 +1113,33 @@ async function startServer() {
         /<link rel="canonical" href="[^"]*" \/>/,
         `<link rel="canonical" href="https://artgasht.com${cleanPath === '/' ? '/' : cleanPath}" />`
       );
+      if (notFound) {
+        // Unknown address: real 404 for search engines; the app still loads so people are not stuck.
+        html = html.replace('<head>', '<head>\n    <meta name="robots" content="noindex" />');
+        res.status(404);
+      } else if (cleanPath === '/' || cleanPath === '/en') {
+        try {
+          html = html.replace('</head>', `    ${buildEventsJsonLd(getVisibleGalleries(), new Date(), cleanPath === '/en')}\n  </head>`);
+        } catch (e: any) {
+          console.warn('[SEO] JSON-LD skipped:', e?.message);
+        }
+      }
       res.type('html').send(html);
     };
+
+    app.get('/sitemap.xml', (_req, res) => {
+      let lastMod = new Date().toISOString();
+      try {
+        lastMod = fs.statSync(GALLERIES_FILE).mtime.toISOString();
+      } catch {}
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.type('application/xml').send(buildSitemap(lastMod));
+    });
+
+    app.get(['/.well-known/security.txt', '/security.txt'], (_req, res) => {
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.type('text/plain').send(buildSecurityTxt());
+    });
 
     // Explicit handler for Google Play Trusted Web Activity (TWA) Digital Asset Links
     app.get('/.well-known/assetlinks.json', (_req, res) => {
@@ -1104,7 +1181,7 @@ async function startServer() {
     });
 
     // Privacy Policy & English routes
-    app.get(['/privacy', '/privacy/', '/en', '/en/privacy', '/en/privacy/', '/en/admin', '/en/admin/'], (req, res) => {
+    app.get(['/', '/index.html', '/privacy', '/privacy/', '/en', '/en/privacy', '/en/privacy/', '/en/admin', '/en/admin/'], (req, res) => {
       sendSpaHtml(req, res);
     });
 
@@ -1136,7 +1213,7 @@ async function startServer() {
         res.status(404).type('text/plain').send('Not found');
         return;
       }
-      sendSpaHtml(req, res);
+      sendSpaHtml(req, res, !isKnownPage(req.path));
     });
   }
 

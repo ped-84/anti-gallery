@@ -24,6 +24,13 @@ const galleryKey = (g: Gallery): string =>
 
 const titleKey = (e?: Exhibition | null): string => normFa(e?.title || e?.titleEn);
 
+/** Title keys of shows that have not closed yet (expired shows do not make two galleries twins). */
+const currentTitleKeys = (g: Gallery): string[] =>
+  (g.exhibitions || [])
+    .filter((e) => !e.isExpired)
+    .map(titleKey)
+    .filter((k) => k.length >= 3);
+
 const distanceM = (a: Gallery, b: Gallery): number => {
   const R = 6371000;
   const dLat = ((b.lat - a.lat) * Math.PI) / 180;
@@ -73,17 +80,26 @@ function pickActive(g: Gallery, exhibitions: Exhibition[]): Exhibition | null | 
 }
 
 export function dedupeGalleries(input: Gallery[]): Gallery[] {
-  // 1. Merge duplicate records of the same gallery (same name, within 300 m).
+  // 1. Merge duplicate records of the same gallery: same name within 300 m, or, under different
+  //    names («گالری اِن» / «اِن گالری», «گالری وست» / «پلتفرم وَست»), within 250 m and listing the
+  //    same current show. Input is sorted by id so the result never depends on the list order.
   const merged: Gallery[] = [];
-  for (const g of input) {
+  const isTwin = (m: Gallery, g: Gallery): boolean => {
+    const d = distanceM(m, g);
     const key = galleryKey(g);
-    const twinIdx = key ? merged.findIndex((m) => galleryKey(m) === key && distanceM(m, g) < 300) : -1;
+    if (key && galleryKey(m) === key && d < 300) return true;
+    if (d >= 250) return false;
+    const titles = new Set(currentTitleKeys(m));
+    return currentTitleKeys(g).some((t) => titles.has(t));
+  };
+  for (const g of [...input].sort((a, b) => a.id - b.id)) {
+    const twinIdx = merged.findIndex((m) => isTwin(m, g));
     if (twinIdx === -1) {
       merged.push(g);
       continue;
     }
     const twin = merged[twinIdx];
-    const [keep, drop] = galleryScore(g) > galleryScore(twin) ? [g, twin] : [twin, g];
+    const [keep, drop] = galleryScore(g) > galleryScore(twin) ? [g, twin] : [twin, g]; // tie: lower id stays
     merged[twinIdx] = {
       ...keep,
       exhibitions: [...(keep.exhibitions || []), ...(drop.exhibitions || [])],

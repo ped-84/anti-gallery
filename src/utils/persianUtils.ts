@@ -197,8 +197,8 @@ export const GALLERY_NAME_FA_MAP: Record<string, string> = {
   'Dastan': 'زیرزمین دستان (فِرشته)',
   '+2 Fereshteh (Sam Center)': 'گالری دستان +۲ (سام سنتر)',
   '2+ (Deh Vanak)': 'گالری ۲+ (ده ونک)',
-  '009821 Projects': 'پروژه ۰۰۹۸۲۱ (خردمند)',
-  '۰۰۹۸۲۱ طبقه دوم Projects': 'پروژه ۰۰۹۸۲۱ (طبقه دوم)',
+  '009821 Projects': 'گالری ۰۰۹۸۲۱ پراجکتس (خردمند)',
+  '۰۰۹۸۲۱ طبقه دوم Projects': 'گالری ۰۰۹۸۲۱ پراجکتس (طبقه دوم)',
   '1- Gallery': 'نگارخانه ۱- (خیابان لارستان)',
   '26 Gallery': 'گالری ۲۶ (فرمانیه)',
   '3 Platform': 'پلتفرم ۳',
@@ -761,6 +761,9 @@ export function stripAddressExtras(addr: string): string {
     .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
   const patterns = [
     /(?:\+98|(?<!\d)0)\d{2,3}[-\s]?\d{6,8}/,
+    // phones written in groups: «021 2621 5788», «021-8882 5322», «2201 9863»
+    /(?:\+98[-\s]?|(?<!\d)0)\d{2,3}[-\s]+\d{3,4}[-\s]?\d{4}(?!\d)/,
+    /(?<![\d/])\d{4}[-\s]\d{4}(?![\d/])/,
     /\d{8,}/,
     /روزهای تعطیل/,
     /ساعات کار/,
@@ -774,7 +777,12 @@ export function stripAddressExtras(addr: string): string {
     const m = latin.match(re);
     if (m && m.index !== undefined && m.index > 10) cut = Math.min(cut, m.index);
   }
-  return addr.slice(0, cut).replace(/[\s،,.\-]+$/, '').trim();
+  return addr
+    .slice(0, cut)
+    .replace(/[\s،,.\-]+$/, '')
+    // a label in front of the address: «آدرس:», «آدرس جدید گالری:», «نشانی:»
+    .replace(/^(?:(تهران)[،,\s]+)?(?:آدرس|نشانی)(?:\s+جدید)?(?:\s+(?:گالری|نگارخانه))?\s*[:：]?\s*/, (_m, city) => (city ? `${city}، ` : ''))
+    .trim();
 }
 
 export function formatGalleryAddress(raw: string = ''): string {
@@ -790,7 +798,11 @@ export function formatGalleryAddress(raw: string = ''): string {
     .replace(/\s+/g, ' ')
     .trim())
     .replace(/^(تهران|کرج|مشهد|شیراز|اصفهان|تبریز|کاشان|بجنورد)[،\s]+(تهران|کرج|مشهد|شیراز|اصفهان|تبریز|کاشان|بجنورد)[،\s]+/g, '$1، ')
-    .replace(/^(تهران|کرج|مشهد|شیراز|اصفهان|تبریز|کاشان|بجنورد)\s+([^،\s])/g, '$1، $2');
+    .replace(/^(تهران|کرج|مشهد|شیراز|اصفهان|تبریز|کاشان|بجنورد)\s+([^،\s])/g, '$1، $2')
+    // «پلاک۵۰ طبقه۴» → «پلاک ۵۰ طبقه ۴», «ماندلا(جردن)» → «ماندلا (جردن)»
+    .replace(/([\u0600-\u06FF])(?=[0-9۰-۹])/g, '$1 ')
+    .replace(/([^\s(])\(/g, '$1 (')
+    .replace(/\(\s+/g, '(');
 }
 
 export interface StartLocationHub {
@@ -822,3 +834,36 @@ export const TEHRAN_START_HUBS: StartLocationHub[] = [
 
 
 
+
+/**
+ * Search key: Arabic ي/ك/ة/أ become Persian letters, diacritics and tatweel go, the zero-width
+ * non-joiner becomes a space, digits become Latin, letters lower-case. Typing «كاظم خراساني» on an
+ * Arabic keyboard then finds «کاظم خراسانی».
+ */
+export function normalizeForSearch(s?: string | null): string {
+  return (s || '')
+    .replace(/[يى]/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/ة/g, 'ه')
+    .replace(/[أإٱ]/g, 'ا')
+    .replace(/ؤ/g, 'و')
+    .replace(/[ً-ٰٟـ]/g, '')
+    .replace(/[‌‍‎‏]/g, ' ')
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+    .trim();
+}
+
+/** True if `query` (already normalized) starts a word in `text`: «کریم» matches «خیابان کریمخان», «ارسیا» does not match «پارسیان». */
+export function matchesAtWordStart(text: string | null | undefined, query: string): boolean {
+  if (!query) return false;
+  const t = normalizeForSearch(text);
+  let i = t.indexOf(query);
+  while (i !== -1) {
+    if (i === 0 || /[\s،,.\-()/:؛«»"']/.test(t[i - 1])) return true;
+    i = t.indexOf(query, i + 1);
+  }
+  return false;
+}
