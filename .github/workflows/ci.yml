@@ -50,6 +50,7 @@ jobs:
           docker build -t artgasht:ci .
           docker run -d --name artgasht-ci -p 3000:3000 \
             -e ADMIN_PASSWORD=ciCheckPassword123 -e ADMIN_SECRET=ciCheckSecret0123456789 \
+            -e ADMIN_USERNAME=ci-user -e ADMIN_PATH=ci-check-panel-4k9x \
             -e SCRAPER_ENABLED=false artgasht:ci
           for i in $(seq 1 30); do
             if curl -fsS -m 5 http://127.0.0.1:3000/health > health.json 2>/dev/null; then break; fi
