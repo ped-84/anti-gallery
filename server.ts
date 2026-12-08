@@ -279,7 +279,7 @@ const ADMIN_SECRET = process.env.ADMIN_SECRET || '';
 // guess, so the login page lives only at /<ADMIN_PATH>, and the login asks for a username as well.
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || '';
 const ADMIN_PATH = (process.env.ADMIN_PATH || '').replace(/^\/+|\/+$/g, '');
-const ADMIN_PATH_OK = /^[a-z0-9][a-z0-9-]{11,63}$/i.test(ADMIN_PATH) && !/admin/i.test(ADMIN_PATH);
+const ADMIN_PATH_OK = /^[a-z0-9][a-z0-9-]{5,63}$/i.test(ADMIN_PATH) && !/admin/i.test(ADMIN_PATH);
 const KNOWN_PUBLIC_VALUES = new Set([
   'artgasht2026',
   'artgasht-secret-token-key-2026',
@@ -297,7 +297,7 @@ const ADMIN_CREDENTIALS_OK =
   !KNOWN_PUBLIC_VALUES.has(ADMIN_SECRET);
 if (!ADMIN_CREDENTIALS_OK) {
   console.warn(
-    '[Security] ADMIN_PATH (12-64 chars, letters/digits/-, not containing "admin"), ADMIN_USERNAME (4+), ADMIN_PASSWORD (12+) and ADMIN_SECRET (16+) must be set in .env to non-public values. Admin panel is DISABLED until then.'
+    '[Security] ADMIN_PATH (6-64 chars, letters/digits/-, not containing "admin"), ADMIN_USERNAME (4+), ADMIN_PASSWORD (12+) and ADMIN_SECRET (16+) must be set in .env to non-public values. Admin panel is DISABLED until then.'
   );
 }
 const ADMIN_TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // admin sessions expire after 12 hours
