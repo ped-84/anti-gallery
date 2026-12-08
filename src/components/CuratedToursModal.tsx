@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { getCuratedToursByMode, PersianCuratedTour, CuratedTourFilterMode } from '../data/curatedTours';
 import { Gallery } from '../types/gallery';
 import { useLocale } from '../i18n/LocaleContext';
@@ -46,6 +47,8 @@ export const CuratedToursModal: React.FC<CuratedToursModalProps> = ({
   const curatedTours = useMemo(() => {
     return getCuratedToursByMode(allGalleries, activeTab, 'driving', locale);
   }, [allGalleries, activeTab, locale]);
+
+  useBodyScrollLock(isOpen);
 
   if (!isOpen) return null;
 

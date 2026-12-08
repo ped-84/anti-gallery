@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { Gallery } from '../types/gallery';
 import {
   toPersianDigits,
@@ -116,6 +117,8 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isPosterEnlarged, gallery, onClose]);
+
+  useBodyScrollLock(Boolean(gallery));
 
   // Early return if no gallery selected
   if (!gallery) return null;

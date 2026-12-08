@@ -1113,9 +1113,19 @@ export default function App() {
     } catch {
       return;
     }
+    // Once a deep link is applied, drop g/tour/mode from the address so a refresh keeps the
+    // user's own changes instead of re-applying the link (user report, 17 Azar). utm_* stays.
+    const stripDeepLinkParams = () => {
+      try {
+        const url = new URL(window.location.href);
+        ['g', 'tour', 'mode'].forEach((k) => url.searchParams.delete(k));
+        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+      } catch {}
+    };
     // Shared route: ?g=<id>,<id>,... (from «ارسال مسیر برای همراه»)
     if (!tourKey && sharedIdsParam) {
       deepLinkHandledRef.current = true;
+      stripDeepLinkParams();
       const known = new Set(galleries.map((g) => g.id));
       const ids = Array.from(
         new Set(
@@ -1132,8 +1142,13 @@ export default function App() {
       setStartGalleryId(ids[0]);
       setEndGalleryId(null);
       track('shared_route_opened', { stops_count: ids.length, mode: sharedMode || 'default' });
+      // Show the route right away (on mobile the list tab hid it until «مسیریابی بهینه» was pressed).
+      setMobileActiveTab('map');
+      setTimeout(() => {
+        document.getElementById('route-summary-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 900);
       showToast(
-        isEn ? 'A friend shared this route' : 'مسیری که همراهت فرستاده باز شد',
+        isEn ? 'A friend shared this route' : 'مسیری که برایت فرستاده شده باز شد',
         isEn
           ? `${ids.length} galleries were added to your tour.`
           : `${toPersianDigits(ids.length)} گالری به گشت تو اضافه شد.`,
@@ -1144,6 +1159,7 @@ export default function App() {
     }
     if (!tourKey) return;
     deepLinkHandledRef.current = true;
+    stripDeepLinkParams();
     const safeKey = tourKey.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
     if (!safeKey) return;
     const mode: 'driving' | 'walking' | null =
@@ -1176,8 +1192,8 @@ export default function App() {
       showToast(
         isEn ? `Curated Tour "${tour.title}" Selected` : `گشت آماده «${tour.titleFa}» انتخاب شد`,
         isEn
-          ? `${tour.galleryIds.length} galleries from this route were added to your itinerary.`
-          : `${toPersianDigits(tour.galleryIds.length)} نگارخانه منتخب این مسیر به برنامه سفر شما افزوده شدند.`,
+          ? `Your tour was replaced with the ${tour.galleryIds.length} galleries of this route.`
+          : `گشت قبلی شما با ${toPersianDigits(tour.galleryIds.length)} گالری این مسیر جایگزین شد.`,
         'info',
         4000
       );
@@ -2039,7 +2055,7 @@ export default function App() {
       </main>
 
       {/* Footer (with version badge migrated from header) */}
-      <footer className="bg-[#e4ebf5] dark:bg-[#10141c] text-stone-600 dark:text-stone-400 border-t border-[#E1E1E1] dark:border-stone-800 py-6 sm:py-8 px-4 sm:px-6 lg:px-8 mt-12 pb-24 sm:pb-8 text-xs font-medium">
+      <footer className="bg-[#e4ebf5] dark:bg-[#10141c] text-stone-600 dark:text-stone-400 border-t border-[#E1E1E1] dark:border-stone-800 py-6 sm:py-8 px-4 sm:px-6 lg:px-8 mt-12 pb-28 sm:pb-28 text-xs font-medium">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-start">
           <div className="flex items-center gap-2 flex-wrap justify-center sm:justify-start">
             <img

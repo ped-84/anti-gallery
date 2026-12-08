@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { X, Flag, Check } from 'lucide-react';
 import { useLocale } from '../i18n/LocaleContext';
 import { track } from '../utils/analytics';
@@ -25,6 +26,7 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({ isOpen, 
   const [kind, setKind] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  useBodyScrollLock(isOpen);
 
   if (!isOpen) return null;
 

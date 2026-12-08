@@ -1,4 +1,5 @@
 import React from 'react';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { X, ShieldCheck, MapPin, EyeOff, Lock, Server, Mail, CheckCircle2 } from 'lucide-react';
 import { useLocale } from '../i18n/LocaleContext';
 
@@ -9,6 +10,7 @@ interface PrivacyPolicyModalProps {
 
 export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, onClose }) => {
   const { isEn, dir } = useLocale();
+  useBodyScrollLock(isOpen);
   if (!isOpen) return null;
 
   return (
