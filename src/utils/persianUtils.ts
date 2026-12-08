@@ -28,8 +28,9 @@ export function formatHoursFa(raw: string | null | undefined): string {
   if (!raw || !raw.trim()) return '';
   const latin = raw
     .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
-    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-  const re = /(\d{1,2})(?::(\d{2}))?\s*(?:الی|تا|-|–|—|to)\s*(\d{1,2})(?::(\d{2}))?/gi;
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/(\d{1,2}:\d{2}):\d{2}/g, '$1');
+  const re = /(?<![\d:])(\d{1,2})(?::(\d{2}))?\s*(?:الی|تا|-|–|—|to)\s*(\d{1,2})(?::(\d{2}))?/gi;
   const parts: string[] = [];
   const t = (h: string, m?: string) => (m && m !== '00' ? `${Number(h)}:${m}` : `${Number(h)}`);
   let m: RegExpExecArray | null;
@@ -751,9 +752,34 @@ export function getExhibitionMedium(
  * Cleans up raw gallery addresses, stripping out HTML entities like &nbsp;,
  * excess spaces, and duplicate city names.
  */
+// Galleryinfo often appends phone numbers, closing days, hours, website and email to the address
+// text (user report, 17 Azar: «http://www. Ngalleryteh@gmail.com» on the N Gallery card).
+// Cut the address at the first of those. Digits are mapped one-to-one, so indexes stay valid.
+export function stripAddressExtras(addr: string): string {
+  const latin = addr
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  const patterns = [
+    /(?:\+98|(?<!\d)0)\d{2,3}[-\s]?\d{6,8}/,
+    /\d{8,}/,
+    /روزهای تعطیل/,
+    /ساعات کار/,
+    /https?:\/\//i,
+    /www\./i,
+    /[\w.+-]+@[\w-]+(?:\.\w+)?/,
+    /مسیریابی/,
+  ];
+  let cut = latin.length;
+  for (const re of patterns) {
+    const m = latin.match(re);
+    if (m && m.index !== undefined && m.index > 10) cut = Math.min(cut, m.index);
+  }
+  return addr.slice(0, cut).replace(/[\s،,.\-]+$/, '').trim();
+}
+
 export function formatGalleryAddress(raw: string = ''): string {
   if (!raw) return '';
-  return raw
+  return stripAddressExtras(raw
     .replace(/&nbsp;/gi, ' ')
     .replace(/&zwnj;/gi, '\u200c')
     .replace(/&amp;/gi, '&')
@@ -762,7 +788,7 @@ export function formatGalleryAddress(raw: string = ''): string {
     .replace(/&gt;/gi, '>')
     .replace(/&#[0-9]+;/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim()
+    .trim())
     .replace(/^(تهران|کرج|مشهد|شیراز|اصفهان|تبریز|کاشان|بجنورد)[،\s]+(تهران|کرج|مشهد|شیراز|اصفهان|تبریز|کاشان|بجنورد)[،\s]+/g, '$1، ')
     .replace(/^(تهران|کرج|مشهد|شیراز|اصفهان|تبریز|کاشان|بجنورد)\s+([^،\s])/g, '$1، $2');
 }

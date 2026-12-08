@@ -231,8 +231,8 @@ export function formatDistanceEn(km: number | null | undefined): string {
 /** Clean 24-hour English visiting hours: "16:00 – 20:00" */
 export function formatHoursEn(raw: string | null | undefined): string {
   if (!raw || !raw.trim()) return '';
-  const latin = toLatinDigits(raw);
-  const re = /(\d{1,2})(?::(\d{2}))?\s*(?:الی|تا|-|–|—|to)\s*(\d{1,2})(?::(\d{2}))?/gi;
+  const latin = toLatinDigits(raw).replace(/(\d{1,2}:\d{2}):\d{2}/g, '$1');
+  const re = /(?<![\d:])(\d{1,2})(?::(\d{2}))?\s*(?:الی|تا|-|–|—|to)\s*(\d{1,2})(?::(\d{2}))?/gi;
   const parts: string[] = [];
   const t = (h: string, m?: string) => {
     const hh = String(Number(h)).padStart(2, '0');

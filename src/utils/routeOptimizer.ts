@@ -100,8 +100,8 @@ export function parseOpeningHours(raw?: string): TimeWindow[] {
   if (!raw || !raw.trim()) {
     return [{ openMin: 9 * 60, closeMin: 21 * 60 }]; // پیش‌فرض 09:00 تا 21:00
   }
-  const normalized = normalizeDigits(raw);
-  const regex = /(\d{1,2}(?::\d{2})?)\s*(?:الی|تا|-|–|—|to)\s*(\d{1,2}(?::\d{2})?)/gi;
+  const normalized = normalizeDigits(raw).replace(/(\d{1,2}:\d{2}):\d{2}/g, '$1');
+  const regex = /(?<![\d:])(\d{1,2}(?::\d{2})?)\s*(?:الی|تا|-|–|—|to)\s*(\d{1,2}(?::\d{2})?)/gi;
   const windows: TimeWindow[] = [];
   let match: RegExpExecArray | null;
 
