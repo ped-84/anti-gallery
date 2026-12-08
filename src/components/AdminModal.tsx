@@ -18,7 +18,7 @@ import {
   LogOut
 } from 'lucide-react';
 import { Gallery, Exhibition } from '../types/gallery';
-import { toPersianDigits } from '../utils/persianUtils';
+import { toPersianDigits, getGalleryDisplayName } from '../utils/persianUtils';
 import {
   getGalleryDisplayNameEn,
   getExhibitionTitleEn,
@@ -934,7 +934,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               <div className="space-y-2 max-h-[55vh] overflow-y-auto pe-1">
                 {filteredGalleries.map((gallery) => {
                   const ex = gallery.activeExhibition;
-                  const gName = isEn ? getGalleryDisplayNameEn(gallery) : gallery.name;
+                  const gName = isEn ? getGalleryDisplayNameEn(gallery) : getGalleryDisplayName(gallery) || gallery.name;
                   const exTitle = ex ? (isEn ? getExhibitionTitleEn(ex) : ex.title) : '';
                   const exArtist = ex ? (isEn ? formatArtistNameEn(ex.artist, ex.artistEn) : ex.artist) : '';
                   const mediumBadge = ex
