@@ -318,7 +318,7 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
             <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed font-medium">
               {isEn
                 ? 'If the automatic install prompt isn’t shown, you can install Art Gasht directly from your browser menu:'
-                : 'به دلیل اینکه اپلیکیشن قبلاً حذف شده، کروم پنجره خودکار را موقتاً محدود کرده است. برای نصب مجدد کافیست:'}
+                : 'اگر پنجرهٔ نصب خودکار باز نشد، می‌توانید آرت‌گشت را از منوی مرورگر نصب کنید:'}
             </p>
 
             <div className="space-y-2.5 text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed font-medium">
@@ -344,9 +344,9 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
                   <span>{isEn ? 'Select' : 'گزینه'}</span>
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-stone-200 dark:bg-stone-700 font-bold text-xs text-[#F76B1C]">
                     <Download className="w-3.5 h-3.5 stroke-[2.2]" />
-                    {isEn ? 'Install app' : 'نصب برنامه (Install app)'}
+                    {isEn ? 'Install app' : 'نصب برنامه یا Install'}
                   </span>
-                  <span>{isEn ? 'or “Add to Home screen”.' : 'یا «افزودن به صفحه اصلی» را انتخاب کنید.'}</span>
+                  <span>{isEn ? 'or “Add to Home screen”.' : 'را انتخاب کنید. در بعضی گوشی‌ها نامش «افزودن به صفحهٔ اصلی» یا Add to Home screen است.'}</span>
                 </div>
               </div>
 
@@ -360,7 +360,7 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
                     {isEn ? '“Install”' : '«نصب» (Install)'}
                   </span>
                   <span>
-                    {isEn ? 'to add Art Gasht to your home screen.' : 'تأیید نمایید تا نسخه تیره با موفقیت نصب شود.'}
+                    {isEn ? 'to add Art Gasht to your home screen.' : 'بزنید تا آرت‌گشت به صفحهٔ اصلی گوشی اضافه شود.'}
                   </span>
                 </div>
               </div>

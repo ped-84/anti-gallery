@@ -1109,7 +1109,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                 {isEn ? (
                   <>Full Tour in <span className="font-ubuntu">Google Maps</span></>
                 ) : (
-                  <>کل گشت در <span className="font-ubuntu">Google Maps</span></>
+                  <>همهٔ مسیر در <span className="font-ubuntu">Google Maps</span></>
                 )}
               </span>
             </a>

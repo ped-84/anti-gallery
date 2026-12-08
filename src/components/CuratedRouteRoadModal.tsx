@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { Gallery } from '../types/gallery';
 import { toPersianDigits } from '../utils/persianUtils';
 import {
@@ -122,6 +123,8 @@ export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
   const layout = useMemo(() => {
     return computeRoadLayout(currentRoute, allGalleries, curatedMode, locale);
   }, [currentRoute, allGalleries, curatedMode, locale]);
+
+  useBodyScrollLock(isOpen);
 
   if (!isOpen) return null;
 
