@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import http from 'node:http';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const PORT = 3999;
@@ -121,6 +122,39 @@ try {
     assert.equal(health.version, appVersion);
     assert.equal(health.adminConfigured, true);
     assert.equal(health.adminEnabled, true);
+  });
+
+  await step('public surface: sitemap, real 404, no framework header, www redirect, admin-only sync', async () => {
+    const home = await api('/');
+    assert.equal(home.status, 200);
+    assert.equal(home.headers.get('x-powered-by'), null, 'X-Powered-By must not be sent');
+    assert.ok(home.headers.get('content-security-policy') || home.headers.get('content-security-policy-report-only'), 'CSP header present');
+    const html = await home.text();
+    assert.ok(html.includes('og:image'), 'og:image in the home page');
+    assert.ok(html.includes('application/ld+json'), 'JSON-LD in the home page');
+    const missing = await api('/no-such-page-xyz');
+    assert.equal(missing.status, 404, 'unknown pages answer 404, not 200');
+    for (const p of ['/en', '/privacy', '/en/privacy']) assert.equal((await api(p)).status, 200, p);
+    const sm = await api('/sitemap.xml');
+    assert.equal(sm.status, 200);
+    assert.ok((await sm.text()).includes('<urlset'), 'sitemap is XML');
+    assert.equal((await api('/.well-known/security.txt')).status, 200);
+    // fetch() cannot set Host, so use node:http for the www check
+    const www = await new Promise((resolve, reject) => {
+      http
+        .get({ host: '127.0.0.1', port: PORT, path: '/en?x=1', headers: { Host: 'www.artgasht.com' } }, (r) => {
+          r.resume();
+          resolve({ status: r.statusCode, location: r.headers.location });
+        })
+        .on('error', reject);
+    });
+    assert.equal(www.status, 301);
+    assert.equal(www.location, 'https://artgasht.com/en?x=1');
+    assert.equal((await api('/api/sync-now', { method: 'POST' })).status, 401, 'sync-now needs the admin');
+    const status = await (await api('/api/sync-status')).json();
+    assert.equal(status.lastSource, undefined, 'sync details are admin-only');
+    const cfg = await (await api('/api/config')).json();
+    assert.equal(cfg.adminEnabled, undefined, 'config does not advertise the admin panel');
   });
 
   let token;

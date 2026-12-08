@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
-import { Gallery, RouteOptimizationResult, CustomOrigin } from './types/gallery';
+import { Gallery, Exhibition, RouteOptimizationResult, CustomOrigin } from './types/gallery';
 import rawGalleriesData from './data/galleries.json';
 import {
   PERSIAN_CURATED_TOURS,
@@ -10,6 +10,7 @@ import {
 } from './data/curatedTours';
 import { optimizeGalleryRoute, calculateFixedRoute } from './utils/routeOptimizer';
 import { dedupeGalleries } from './utils/dedupeGalleries';
+import { applyDataCorrections, isShownInTehran } from './utils/dataCorrections';
 import { useLocale } from './i18n/LocaleContext';
 import {
   toPersianDigits,
@@ -19,7 +20,10 @@ import {
   parsePersianDateToScore,
   isThisWeekOpening,
   isExhibitionExpired,
-  isLatestOpeningBatchThisWeek
+  isLatestOpeningBatchThisWeek,
+  normalizeForSearch,
+  matchesAtWordStart,
+  formatGalleryAddress
 } from './utils/persianUtils';
 import {
   getGalleryDisplayNameEn,
@@ -192,17 +196,7 @@ export default function App() {
 
   // Filter for Tehran-only display per user instructions (non-Tehran preserved in DB for future expansion)
   const galleries = useMemo<Gallery[]>(() => {
-    const tehranList = dedupeGalleries(allGalleries).filter((g) => {
-      const city = (g.city || '').toLowerCase();
-      const cityFa = g.cityFa || '';
-      const isTehran = city === 'tehran' || cityFa === 'تهران';
-      if (!isTehran) return false;
-      const addr = (g.addressFa || g.address || '').toLowerCase();
-      if (addr.includes('انزلی') || addr.includes('رشت') || addr.includes('گیلان') || addr.includes('اصفهان') || addr.includes('شیراز') || addr.includes('کاشان') || addr.includes('مشهد') || addr.includes('بجنورد')) {
-        if (!addr.includes('تهران') && !addr.includes('بهار شیراز')) return false;
-      }
-      return true;
-    });
+    const tehranList = dedupeGalleries(applyDataCorrections(allGalleries)).filter(isShownInTehran);
 
     // Link sibling spaces / halls sharing the exact same physical building
     const mapKey = (lat: number, lng: number) => `${lat.toFixed(4)},${lng.toFixed(4)}`;
@@ -320,46 +314,6 @@ export default function App() {
       (window.navigator as any).standalone === true);
 
   // Background Auto-Sync State
-  const [syncStatus, setSyncStatus] = useState<{
-    lastSyncTime: string;
-    nextScheduledSync: string;
-    scheduleDescription: string;
-    isSyncing: boolean;
-  } | null>(null);
-  const [isTriggeringSync, setIsTriggeringSync] = useState(false);
-
-  const fetchSyncStatus = async () => {
-    try {
-      const res = await fetch('/api/sync-status');
-      if (res.ok) {
-        const data = await res.json();
-        setSyncStatus(data);
-      }
-    } catch {
-      // static/offline fallback
-    }
-  };
-
-  useEffect(() => {
-    fetchSyncStatus();
-    const interval = setInterval(fetchSyncStatus, 60000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const handleManualSync = async () => {
-    setIsTriggeringSync(true);
-    try {
-      const res = await fetch('/api/sync-now', { method: 'POST' });
-      if (res.ok) {
-        await fetchSyncStatus();
-      }
-    } catch (e) {
-      console.warn('Manual sync failed:', e);
-    } finally {
-      setIsTriggeringSync(false);
-    }
-  };
-
   // Unified Standard Toast Notification State & Handler
   const [toastData, setToastData] = useState<ToastData | null>(null);
 
@@ -523,41 +477,32 @@ export default function App() {
       }
 
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const displayName = getGalleryDisplayName(gallery);
-        const displayNameEn = getGalleryDisplayNameEn(gallery);
+        // Names, titles and artists match anywhere; addresses, areas and show types only at the
+        // start of a word, so «ارسیا» no longer finds a gallery whose address has «پارسیان».
+        const q = normalizeForSearch(searchQuery);
+        const has = (s?: string | null) => normalizeForSearch(s).includes(q);
+        const startsWord = (s?: string | null) => matchesAtWordStart(s, q);
         const matchesName =
-          (gallery.nameFa || '').toLowerCase().includes(q) ||
-          (gallery.name || '').toLowerCase().includes(q) ||
-          displayName.toLowerCase().includes(q) ||
-          displayNameEn.toLowerCase().includes(q);
+          has(gallery.nameFa) ||
+          has(gallery.name) ||
+          has(getGalleryDisplayName(gallery)) ||
+          has(getGalleryDisplayNameEn(gallery));
         const matchesAddr =
-          (gallery.addressFa || gallery.address).toLowerCase().includes(q) ||
-          formatGalleryAddressEn(gallery).toLowerCase().includes(q);
+          startsWord(formatGalleryAddress(gallery.addressFa || gallery.address)) ||
+          startsWord(formatGalleryAddressEn(gallery));
         const neighFa = gallery.neighborhoodFa || getPersianNeighborhood(gallery.neighborhood);
         const matchesNeigh =
-          neighFa.toLowerCase().includes(q) ||
-          getNeighborhoodEn(gallery.neighborhood, neighFa).toLowerCase().includes(q);
+          startsWord(neighFa) || startsWord(getNeighborhoodEn(gallery.neighborhood, neighFa));
 
+        const matchesShow = (e: Exhibition) =>
+          has(e.title) ||
+          has(getExhibitionTitleEn(e)) ||
+          has(e.artist) ||
+          has(formatArtistNameEn(e.artist, e.artistEn)) ||
+          startsWord(e.type);
         const activeEx = gallery.activeExhibition;
-        const matchesActiveEx = activeEx && (
-          activeEx.title.toLowerCase().includes(q) ||
-          getExhibitionTitleEn(activeEx).toLowerCase().includes(q) ||
-          (activeEx.artist || '').toLowerCase().includes(q) ||
-          formatArtistNameEn(activeEx.artist, activeEx.artistEn).toLowerCase().includes(q) ||
-          formatArtistNameEn(activeEx.artist).toLowerCase().includes(q) ||
-          (activeEx.type || '').toLowerCase().includes(q) ||
-          (activeEx.openingDate || '').toLowerCase().includes(q)
-        );
-
-        const matchesOtherExhibitions = gallery.exhibitions?.some(
-          (e) =>
-            e.title.toLowerCase().includes(q) ||
-            getExhibitionTitleEn(e).toLowerCase().includes(q) ||
-            (e.artist || '').toLowerCase().includes(q) ||
-            formatArtistNameEn(e.artist, e.artistEn).toLowerCase().includes(q) ||
-            formatArtistNameEn(e.artist).toLowerCase().includes(q)
-        );
+        const matchesActiveEx = Boolean(activeEx && matchesShow(activeEx));
+        const matchesOtherExhibitions = Boolean(gallery.exhibitions?.some(matchesShow));
 
         if (!matchesName && !matchesAddr && !matchesNeigh && !matchesActiveEx && !matchesOtherExhibitions) {
           return false;
@@ -1444,7 +1389,7 @@ export default function App() {
           <div className="mt-4 pt-3.5 border-t border-[#E1E1E1] dark:border-stone-800 flex flex-col gap-3">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-bold text-stone-500 dark:text-stone-400 w-full sm:w-auto">
-              {isEn ? 'Show:' : 'نمایش:'}
+              {isEn ? 'Curated routes:' : 'تنظیم گشت‌های آماده:'}
             </span>
             {/* Mode Switcher Pill (Authentic Claymorphic Segmented Control) */}
             <div className="flex items-center p-1 rounded-full bg-[#eaedf4] dark:bg-[#121620] border border-[#d2d9e6] dark:border-[#262f40] shadow-inner text-xs sm:text-xs font-bold shrink-0 me-1">
@@ -1456,10 +1401,10 @@ export default function App() {
                     ? 'bg-white dark:bg-gradient-to-b dark:from-[#252e40] dark:to-[#1a2130] text-[#F76B1C] dark:text-white shadow-sm dark:shadow-md border border-black/5 dark:border-white/10'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
                 }`}
-                title={isEn ? 'Only tours of galleries opening this week' : 'فقط تورهای گالری‌هایی که این هفته افتتاحیه دارند'}
+                title={isEn ? 'The ready-made routes below include only galleries with an opening this week. The gallery list is not filtered.' : 'گشت‌های آمادهٔ پایین فقط گالری‌هایی را دارند که این هفته افتتاحیه دارند. فهرست گالری‌ها فیلتر نمی‌شود.'}
               >
                 <Flame className={`w-3.5 h-3.5 shrink-0 ${curatedTourMode === 'openings-only' ? 'text-[#F76B1C]' : 'text-stone-400 dark:text-stone-500'}`} />
-                <span>{isEn ? 'Openings Only' : 'فقط افتتاحیه'}</span>
+                <span>{isEn ? "This week's openings" : 'افتتاحیه‌های این هفته'}</span>
               </button>
               <button
                 type="button"
@@ -1469,10 +1414,10 @@ export default function App() {
                     ? 'bg-white dark:bg-gradient-to-b dark:from-[#252e40] dark:to-[#1a2130] text-[#1856C7] dark:text-[#93c5fd] shadow-sm dark:shadow-md border border-black/5 dark:border-white/10'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
                 }`}
-                title={isEn ? 'All currently open and active exhibitions along the route' : 'همه گالری‌های باز و فعالِ پیوسته در مسیر'}
+                title={isEn ? 'The ready-made routes below include every gallery with a show on now. The gallery list is not filtered.' : 'گشت‌های آمادهٔ پایین همهٔ گالری‌هایی را دارند که الان نمایشگاه دارند. فهرست گالری‌ها فیلتر نمی‌شود.'}
               >
                 <Sparkles className={`w-3.5 h-3.5 shrink-0 ${curatedTourMode === 'all-active' ? 'text-[#1856C7] dark:text-[#93c5fd]' : 'text-stone-400 dark:text-stone-500'}`} />
-                <span>{isEn ? 'All Active' : 'همه فعال و باز'}</span>
+                <span>{isEn ? 'All shows on now' : 'همهٔ نمایشگاه‌های باز'}</span>
               </button>
             </div>
 
@@ -1810,7 +1755,10 @@ export default function App() {
                         value: 'All',
                         label: isEn ? 'District: All Tehran' : 'محدوده: تمام محله‌های تهران'
                       },
-                      ...neighborhoods.map((neigh) => ({ value: neigh.value, label: neigh.label }))
+                      ...neighborhoods.map((neigh) => ({
+                        value: neigh.value,
+                        label: isEn ? `District: ${neigh.label}` : `محدوده: ${neigh.label}`
+                      }))
                     ]}
                     prefix={<MapPin className="w-4 h-4" />}
                     className="w-full"

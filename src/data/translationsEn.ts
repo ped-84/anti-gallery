@@ -5,6 +5,14 @@
  */
 
 export const GALLERY_NAME_EN_BY_ID: Record<number, string> = {
+  // English names from galleryinfo.ir/Gallery/en/<id> (data audit, 17 Azar 1405)
+  16: 'Seyhoun Gallery',
+  58: 'Afrand Gallery',
+  100: 'Mojdeh Gallery',
+  298: 'White Line Gallery',
+  430: 'Entezami Gallery',
+  1004: 'Ashsep Gallery',
+  1015: 'N Gallery',
   1023: 'Dastan +2 (Sam Center)',
   406: '009821 Projects (Kheradmand)',
   666: '009821 Projects (2nd Floor)',
@@ -101,7 +109,7 @@ export const GALLERY_NAME_EN_BY_ID: Record<number, string> = {
   504: 'Shaar Gallery',
   120: 'Dena Gallery',
   429: 'Shamis Gallery',
-  997: 'West Gallery',
+  997: 'Vast Gallery',
   90: 'Zhinous Gallery',
   67: 'Ehsan Art Gallery',
   134: 'Emkan Gallery',
@@ -209,7 +217,6 @@ export const GALLERY_ADDRESS_EN_BY_ID: Record<number, string> = {
   504: 'Unit 15, 3rd Floor, No. 24, 10th Alley, below Beheshti, Ghaem Magham Farahani St., Tehran',
   120: 'No. 4, Sousan Alley, after Karimkhan Bridge, Sepahbod Gharani Ave., Tehran',
   429: 'No. 8, Daniyali St., Andarzgoo Blvd., Farmanieh, Tehran',
-  997: 'No. 39, East Maryam St., Elahiyeh, Tehran',
   90: 'No. 21, entrance of Golha Sq., Dr. Fatemi St., Tehran',
   67: 'No. 22, East 14th St., Ajudaniyeh, Aghdasiyeh, Tehran',
   134: '1st Floor, No. 51, Ghaffari St., Fajr (Jam) St., Motahari Ave., Tehran',
@@ -219,7 +226,15 @@ export const GALLERY_ADDRESS_EN_BY_ID: Record<number, string> = {
   1031: '1st Floor, No. 51, Ghaffari St., Fajr (Jam) St., Motahari Ave., Tehran',
   1032: 'No. 409, corner of Bamshad Alley, Hafez St., Tehran',
   1033: 'No. 1788, Shariati St., Tehran',
-  1034: 'No. 2, Khedri Alley, Sanai St., Tehran'
+  1034: 'No. 2, Khedri Alley, Sanai St., Tehran',
+  // Hand-written after the bug report of 17 Azar 1405 (machine transliteration was wrong)
+  1015: 'No. 20 (opposite Bldg. No. 7), 7th Alley (Bahman Keshavarz), Vozara St., Tehran',
+  16: 'No. 11, 4th Alley, Vozara St., Tehran',
+  58: 'No. 48, after the Ashkshahr junction, 19th St. (Jalal Hosseini), Jahan-Ara St., Jalal Al-e Ahmad Expy., Tehran',
+  1004: 'No. 43, Kamkarha Alley (formerly Karaneh), above Mellat Park, Valiasr St., Tehran',
+  100: 'No. 27 (bell 1), 18th East St., North Allameh St., Saadat Abad, Tehran',
+  298: 'Unit 7, 4th Floor, No. 50, Golfam St., Nelson Mandela (Jordan) Blvd., Tehran',
+  997: 'No. 6 & 8, Henry Corbin St., Neauphle-le-Château St., Tehran'
 };
 
 export const EXHIBITION_TITLE_EN_BY_ID: Record<number | string, string> = {
@@ -353,6 +368,22 @@ export const EXHIBITION_TITLE_EN_BY_FA: Record<string, string> = {
 };
 
 export const ARTIST_NAME_EN_MAP: Record<string, string> = {
+  // Found by the data audit (17 Azar 1405): automatic transliteration got these wrong
+  'محمد شاه مرادی': 'Mohammad Shahmoradi',
+  'نرگس خالقی': 'Narges Khaleghi',
+  'زهرا سیدان': 'Zahra Seyedan',
+  'پانته آ ماهرو': 'Pantea Mahrou',
+  'پانته‌آ ماهرو': 'Pantea Mahrou',
+  'کتایون مقدم': 'Katayoun Moghaddam',
+  'لیلا محمدی': 'Leila Mohammadi',
+  'فیروزه اخلاقی': 'Firouzeh Akhlaghi',
+  'حسین کهفی': 'Hossein Kahfi',
+  'سعید صادقی': 'Saeed Sadeghi',
+  'حمید فاتح': 'Hamid Fateh',
+  'مهشاد صفوی': 'Mahshad Safavi',
+  'ایلگار رحیمی': 'Ilgar Rahimi',
+  'نرگس شیخی': 'Narges Sheikhi',
+  'کاظم خراسانی': 'Kazem Khorasani',
   'شعیب گرگانی': 'Shoaib Gorgani',
   'امین فتاحی': 'Amin Fattahi',
   'سوده باقری تیرتاش': 'Soudeh Bagheri Tirtash',

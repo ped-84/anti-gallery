@@ -10,7 +10,9 @@
     "postinstall": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "audit:data": "tsx scripts/audit-data.ts",
+    "audit:site": "node scripts/audit-site.mjs"
   },
   "dependencies": {
     "express": "^4.21.2",

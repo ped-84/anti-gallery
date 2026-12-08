@@ -199,6 +199,8 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
     ? (formatHoursEn(activeExhibition?.openingHours || gallery.hoursFa || gallery.hours) || 'Not listed')
     : (formatHoursFa(activeExhibition?.openingHours || gallery.hoursFa || gallery.hours) || 'ثبت نشده');
 
+  const hasShortHours = hoursDisplay !== 'Not listed' && hoursDisplay !== 'ثبت نشده' && hoursDisplay.length <= 18;
+
   const openingDateEn = activeExhibition?.openingDate
     ? parsePersianDateToGregorian(activeExhibition.openingDate)?.formattedWithWeekday
     : undefined;
@@ -362,9 +364,10 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
                   let clockColor = 'text-[#3D5B99] dark:text-[#A3C2E4]';
                   let timeBadge = (
                     <span className="text-xs sm:text-xs font-bold bg-[#10335e] dark:bg-[#253555] text-white px-2.5 py-1 rounded-xl shadow-xs shrink-0 whitespace-nowrap">
+                      {/* Real hours of this show; it used to be a fixed «۱۶ تا ۲۰» (bug report, 17 Azar 1405) */}
                       {isEn
-                        ? (hoursDisplay && hoursDisplay !== 'Not listed' && hoursDisplay.length <= 16 ? hoursDisplay : '16:00 – 20:00')
-                        : 'ساعت ۱۶ تا ۲۰'}
+                        ? (hasShortHours ? hoursDisplay : 'Hours not listed')
+                        : (hasShortHours ? `ساعت ${hoursDisplay}` : 'ساعت ثبت نشده')}
                     </span>
                   );
 
@@ -373,7 +376,9 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
                     clockColor = 'text-[#F76B1C]';
                     timeBadge = (
                       <span className="text-xs sm:text-xs font-bold bg-[#F76B1C] text-white px-2.5 py-1 rounded-xl shadow-xs shrink-0 whitespace-nowrap">
-                        {isEn ? 'Opening 16–20' : 'افتتاحیه ۱۶ تا ۲۰'}
+                        {isEn
+                          ? (hasShortHours ? hoursDisplay : 'Opening')
+                          : (hasShortHours ? `ساعت ${hoursDisplay}` : 'افتتاحیه')}
                       </span>
                     );
                   } else if (isClosingToday) {

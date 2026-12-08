@@ -7,7 +7,8 @@ import {
   getExhibitionMedium,
   parsePersianDateToScore,
   parsePersianEndDateToScore,
-  getTodayPersianScore
+  getTodayPersianScore,
+  formatGalleryAddress
 } from './persianUtils';
 import {
   GALLERY_NAME_EN_BY_ID,
@@ -531,7 +532,7 @@ export function formatGalleryAddressEn(gallery?: {
     return GALLERY_ADDRESS_EN_BY_ID[gallery.id];
   }
 
-  let raw = toLatinDigits(gallery.addressFa || gallery.address || '')
+  let raw = toLatinDigits(formatGalleryAddress(gallery.addressFa || gallery.address || ''))
     .replace(/&nbsp;/gi, ' ')
     .replace(/&zwnj;/gi, ' ')
     .replace(/روزهای تعطیل[\s\S]*/i, '')
@@ -569,8 +570,25 @@ export function formatGalleryAddressEn(gallery?: {
     [/شمالی/g, 'North'],
     [/شرقی/g, 'East'],
     [/غربی/g, 'West'],
-    [/همکف/g, 'Ground']
+    [/همکف/g, 'Ground'],
+    [/وزرا/g, 'Vozara'],
+    [/تقاطع/g, 'Junction of'],
+    [/زنگ\s*(یک|1)/g, 'Bell 1'],
+    [/غرفه/g, 'Booth']
   ];
+  // «کوچه هفتم» → «7th Alley», «خیابان 19ام» → «19th St.»
+  const ORDINALS: Record<string, number> = {
+    اول: 1, دوم: 2, سوم: 3, چهارم: 4, پنجم: 5, ششم: 6, هفتم: 7, هشتم: 8, نهم: 9, دهم: 10,
+    یازدهم: 11, دوازدهم: 12, سیزدهم: 13, چهاردهم: 14, پانزدهم: 15, شانزدهم: 16, هفدهم: 17, هجدهم: 18, هیجدهم: 18, نوزدهم: 19, بیستم: 20
+  };
+  const ordEn = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
+  raw = raw
+    .replace(new RegExp(`(کوچه‌ی|کوچه|خیابان|بن‌بست)\\s+(${Object.keys(ORDINALS).join('|')})(?=[\\s،,(]|$)`, 'g'), (_m, kind, word) => `${ordEn(ORDINALS[word])} ${kind}`)
+    .replace(/(کوچه‌ی|کوچه|خیابان)\s+(\d{1,2})\s*ام(?=[\s،,(]|$)/g, (_m, kind, n) => `${ordEn(Number(n))} ${kind}`)
+    .replace(/(\d)(?=[\u0600-\u06FF])/g, '$1 ')
+    .replace(/([\u0600-\u06FF])(?=\d)/g, '$1 ')
+    .replace(/\(\s+/g, '(')
+    .replace(/([^\s])\(/g, '$1 (');
   for (const [re, rep] of replacements) {
     raw = raw.replace(re, rep);
   }
@@ -581,6 +599,7 @@ export function formatGalleryAddressEn(gallery?: {
 const TITLE_EN_TYPOS: Array<[RegExp, string]> = [
   [/\bAssosiation\b/g, 'Association'],
   [/\bExhibtion\b/g, 'Exhibition'],
+  [/\bNootebook\b/g, 'Notebook'],
   [/\bNo\.(\d)/g, 'No. $1']
 ];
 const fixTitleEn = (t: string): string => TITLE_EN_TYPOS.reduce((acc, [re, rep]) => acc.replace(re, rep), t.trim());

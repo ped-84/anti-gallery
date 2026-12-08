@@ -21,6 +21,7 @@ export interface Exhibition {
   info?: string;
   url?: string;
   isNews?: boolean;
+  isExpired?: boolean;
 }
 
 export interface Gallery {

@@ -62,3 +62,6 @@ jobs:
           curl -fsS -m 5 -o /dev/null -w 'index.html %{http_code}\n' http://127.0.0.1:3000/
           docker exec artgasht-ci sh -c 'du -sh /app/node_modules; ls /app/node_modules | wc -l'
           docker rm -f artgasht-ci
+
+      - name: Data audit of the bundled seed (report only)
+        run: npx tsx scripts/audit-data.ts --md data-audit.md && cat data-audit.md >> "$GITHUB_STEP_SUMMARY"

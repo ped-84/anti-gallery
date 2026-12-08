@@ -512,17 +512,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   {isEn ? 'Sign In to Server Admin' : 'ورود به پنل مدیریت سرور'}
                 </h3>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
-                  {isEn ? (
-                    <>
-                      Enter the admin password configured in{' '}
-                      <code className="font-ubuntu text-2xs bg-stone-200 dark:bg-stone-800 px-1.5 py-0.5 rounded">ADMIN_PASSWORD</code>:
-                    </>
-                  ) : (
-                    <>
-                      رمز عبور مدیریت تنظیم‌شده در متغیر محیطی{' '}
-                      <code className="font-ubuntu text-2xs bg-stone-200 dark:bg-stone-800 px-1.5 py-0.5 rounded">ADMIN_PASSWORD</code> را وارد کنید:
-                    </>
-                  )}
+                  {isEn ? 'Enter the admin password:' : 'رمز عبور مدیریت را وارد کنید:'}
                 </p>
               </div>
 

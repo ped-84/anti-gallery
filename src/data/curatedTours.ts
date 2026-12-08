@@ -178,7 +178,7 @@ export const PERSIAN_ACTIVE_TOURS: PersianCuratedTour[] = [
     description:
       'Four celebrated active galleries along Kheradmand, Karimkhan, and Haft-e Tir with max hop under 450 meters.',
     descriptionFa:
-      'مسیر پیاده‌روی محبوب خیابان خردمند، کریم‌خان و میدان هفت‌تیر شامل پروژه ۰۰۹۸۲۱ (واحد فعال خردمند ۱۸)، گالری اِو، گالری ثالث و گالری اعتماد ۱ (فواصل زیر ۴۵۰ متر).',
+      'مسیر پیاده‌روی محبوب خیابان خردمند، کریم‌خان و میدان هفت‌تیر شامل گالری ۰۰۹۸۲۱ پراجکتس، گالری اِو، گالری ثالث و گالری اعتماد ۱ (فواصل زیر ۴۵۰ متر).',
     estimatedHours: 2.5,
     maxHopKm: 0.45
   },
