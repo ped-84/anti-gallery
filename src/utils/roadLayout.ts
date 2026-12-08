@@ -970,9 +970,9 @@ export function getCuratedRoadRoutes(
 
   // Walking: the keyword templates above only know five neighbourhoods, so most walkable pairs
   // (e.g. Vali-Asr/Vazra, Jordan, Beheshti side streets) never became a tour. Group whatever is left
-  // purely by distance: galleries linked by hops <= 850 m form one walkable tour.
+  // purely by distance: galleries linked by hops <= 800 m form one walkable tour.
   if (travelMode === 'walking') {
-    const WALK_HOP_KM = 0.85;
+    const WALK_HOP_KM = 0.8;
     const MAX_STOPS = 8;
     const used = new Set<number>(dynamicRoutes.flatMap((r) => r.galleryIds));
     const rest = openings.filter((g) => !used.has(g.id) && Number.isFinite(g.lat) && Number.isFinite(g.lng));
@@ -1008,13 +1008,13 @@ export function getCuratedRoadRoutes(
           }
         }
       }
-      if (cluster.length >= 2) clusters.push(cluster);
+      if (cluster.length >= 3) clusters.push(cluster);
     }
     clusters.sort((a, b) => b.length - a.length);
     const usedLabels = new Set<string>(dynamicRoutes.map((r) => r.label));
     clusters.forEach((cluster, i) => {
       const chain = pickBestWalkableChain(cluster, WALK_HOP_KM).slice(0, MAX_STOPS);
-      if (chain.length < 2) return;
+      if (chain.length < 3) return;
       const hood = mostCommon(chain.map((g) => g.neighborhoodFa || ''));
       const street = mostCommon(chain.map(streetOf));
       let label = hood && street && !hood.includes(street) ? `${hood}، ${street}` : hood || street || 'گشت پیاده';
