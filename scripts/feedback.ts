@@ -1,7 +1,8 @@
 /**
  * «گزارش مشکل»: POST /api/report from the 10-second report dialog.
  * Stored in data/reports.jsonl on the volume and forwarded to the ambassador-bot admins.
- * No names, contacts or raw IPs are stored; a salted IP hash is kept only in memory for rate limiting.
+ * No names or raw IPs are stored; a salted IP hash is kept only in memory for rate limiting.
+ * A Telegram ID is stored only when the person types one (optional field, for the bug-hunt prize).
  */
 import fs from 'fs';
 import path from 'path';
@@ -26,6 +27,12 @@ const clean = (v: unknown, max: number) =>
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
     .trim()
     .slice(0, max);
+
+/** Optional Telegram ID typed by the reporter: keep only a valid @username, else nothing. */
+function telegramId(v: unknown): string {
+  const s = clean(v, 40).replace(/^https?:\/\/t\.me\//i, '').replace(/^@/, '');
+  return /^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(s) ? '@' + s : '';
+}
 
 export function setupFeedback(app: express.Express, opts: { dataDir: string; isPrimary: boolean }) {
   const file = path.join(opts.dataDir, 'reports.jsonl');
@@ -52,6 +59,7 @@ export function setupFeedback(app: express.Express, opts: { dataDir: string; isP
       lang: clean(req.body?.lang, 4),
       viewport: clean(req.body?.viewport, 20),
       context: clean(req.body?.context, 120),
+      contact: telegramId(req.body?.contact),
       ua: clean(req.headers['user-agent'], 160)
     };
     try {
@@ -61,7 +69,7 @@ export function setupFeedback(app: express.Express, opts: { dataDir: string; isP
       return res.status(500).json({ error: 'write' });
     }
     void notifyAdmins(
-      `گزارش مشکل تازه\nنوع: ${KINDS[kind]}\n${entry.text ? 'متن: ' + entry.text + '\n' : ''}صفحه: ${entry.page} · ${entry.lang} · ${entry.viewport}\n${entry.context} · ${entry.version}`
+      `گزارش مشکل تازه\nنوع: ${KINDS[kind]}\n${entry.text ? 'متن: ' + entry.text + '\n' : ''}${entry.contact ? 'گزارش‌دهنده: ' + entry.contact + '\n' : ''}صفحه: ${entry.page} · ${entry.lang} · ${entry.viewport}\n${entry.context} · ${entry.version}`
     );
     res.json({ ok: true });
   });

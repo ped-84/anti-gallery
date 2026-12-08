@@ -25,6 +25,7 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({ isOpen, 
   const { isEn, dir } = useLocale();
   const [kind, setKind] = useState<string | null>(null);
   const [text, setText] = useState('');
+  const [contact, setContact] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   useBodyScrollLock(isOpen);
 
@@ -40,6 +41,7 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({ isOpen, 
         body: JSON.stringify({
           kind,
           text: text.trim().slice(0, 500),
+          contact: contact.trim().slice(0, 40),
           page: window.location.pathname,
           version: APP_VERSION,
           lang: isEn ? 'en' : 'fa',
@@ -61,6 +63,7 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({ isOpen, 
     setTimeout(() => {
       setKind(null);
       setText('');
+      setContact('');
       setState('idle');
     }, 200);
   };
@@ -88,7 +91,7 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({ isOpen, 
                 {isEn ? 'Report a problem' : 'گزارش مشکل'}
               </h2>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                {isEn ? 'Takes 10 seconds. No name or contact needed.' : '۱۰ ثانیه وقت می‌گیرد. نام یا شماره لازم نیست.'}
+                {isEn ? 'Takes 10 seconds. Contact is optional.' : '۱۰ ثانیه وقت می‌گیرد. آیدی تلگرام اختیاری است.'}
               </p>
             </div>
           </div>
@@ -148,6 +151,22 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({ isOpen, 
               placeholder={isEn ? 'Optional: what happened? Which gallery?' : 'اختیاری: چه شد؟ کدام گالری؟'}
               className="w-full rounded-2xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-[#131722] text-sm text-stone-800 dark:text-stone-100 p-3 outline-none focus:border-[#3D5B99] resize-none"
             />
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold text-stone-600 dark:text-stone-300">
+                {isEn ? 'Telegram ID (optional, for the bug-hunt prize)' : 'آیدی تلگرام (اختیاری، برای جایزهٔ چالش باگ)'}
+              </span>
+              <input
+                type="text"
+                value={contact}
+                onChange={(e) => setContact(e.target.value)}
+                maxLength={40}
+                dir="ltr"
+                inputMode="text"
+                autoComplete="off"
+                placeholder="@username"
+                className="w-full rounded-2xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-[#131722] text-sm text-stone-800 dark:text-stone-100 px-3 py-2.5 outline-none focus:border-[#3D5B99] font-ubuntu"
+              />
+            </label>
             {state === 'error' && (
               <p className="text-xs text-red-600 dark:text-red-400">
                 {isEn ? 'Could not send. Please try again.' : 'ارسال نشد. دوباره امتحان کن.'}
