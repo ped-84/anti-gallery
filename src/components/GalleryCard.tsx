@@ -4,6 +4,7 @@ import {
   toPersianDigits,
   getGalleryDisplayName,
   getExhibitionMedium,
+  MEDIUM_UNKNOWN,
   formatGalleryAddress,
   formatArtistName,
   getExhibitionStatus,
@@ -329,10 +330,13 @@ export const GalleryCard: React.FC<GalleryCardProps> = ({
                 </span>
               )}
 
+              {/* Unknown medium is hidden rather than shown as «نامشخص» (user report, 17 Azar) */}
+              {exhibitionMedium && exhibitionMedium !== MEDIUM_UNKNOWN && exhibitionMedium !== 'Unspecified' && (
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold bg-[#edf3ff] dark:bg-blue-950/50 text-[#1856C7] dark:text-[#93c5fd] border border-blue-200/60 dark:border-blue-800/50 whitespace-nowrap max-w-full">
                 <Palette className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate">{exhibitionMedium}</span>
               </span>
+              )}
             </div>
           </div>
         ) : (

@@ -40,7 +40,7 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({ isOpen, 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           kind,
-          text: text.trim().slice(0, 500),
+          text: text.trim().slice(0, 1500),
           contact: contact.trim().slice(0, 40),
           page: window.location.pathname,
           version: APP_VERSION,
@@ -146,8 +146,8 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({ isOpen, 
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
-              maxLength={500}
-              rows={3}
+              maxLength={1500}
+              rows={4}
               placeholder={isEn ? 'Optional: what happened? Which gallery?' : 'اختیاری: چه شد؟ کدام گالری؟'}
               className="w-full rounded-2xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-[#131722] text-sm text-stone-800 dark:text-stone-100 p-3 outline-none focus:border-[#3D5B99] resize-none"
             />

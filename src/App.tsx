@@ -384,6 +384,28 @@ export default function App() {
     setToastData(null);
   }, []);
 
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get('report') !== '1') return;
+      url.searchParams.delete('report');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    } catch {
+      return;
+    }
+    const t = setTimeout(() => {
+      showToast(
+        isEn ? 'Art Gasht bug hunt' : 'چالش شکار باگ آرت‌گشت',
+        isEn ? 'Look around; whenever something is wrong, send it from «Report a problem».' : 'سایت را بگرد؛ هر جا مشکلی دیدی، از «گزارش مشکل» بفرست.',
+        'info',
+        15000,
+        { label: isEn ? 'Report a problem' : 'گزارش مشکل', onClick: () => setIsReportOpen(true) }
+      );
+    }, 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Dark Mode Toggle
   const toggleDarkMode = () => {
     setIsDarkMode((prev) => {
@@ -595,14 +617,9 @@ export default function App() {
   const [isLocatingGps, setIsLocatingGps] = useState<boolean>(false);
   const [isDesktop, setIsDesktop] = useState<boolean>(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
   const [isMapActive, setIsMapActive] = useState<boolean>(false);
-  // «گزارش مشکل»: footer link, the route panel, or ?report=1 (bug-challenge link).
-  const [isReportOpen, setIsReportOpen] = useState<boolean>(() => {
-    try {
-      return new URLSearchParams(window.location.search).get('report') === '1';
-    } catch {
-      return false;
-    }
-  });
+  // «گزارش مشکل»: footer link or the route panel. The bug-challenge link (?report=1) no longer
+  // opens the dialog over the page (user report, 17 Azar): it shows a toast with a button instead.
+  const [isReportOpen, setIsReportOpen] = useState<boolean>(false);
   useEffect(() => {
     const open = () => setIsReportOpen(true);
     window.addEventListener('ag-open-report', open);

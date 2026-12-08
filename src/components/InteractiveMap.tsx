@@ -952,7 +952,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       {((!isMapReady && isTimedOut) || mapError) && (
         <div className="absolute inset-0 z-20 bg-white/92 dark:bg-[#131722]/92 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center gap-3">
           <p className="text-xs sm:text-sm font-bold text-stone-700 dark:text-stone-200">
-            {mapError || (isEn ? 'Map tiles are taking longer than expected.' : 'بارگذاری تایل‌های نقشه زمان‌بر شد.')}
+            {mapError && /webgl/i.test(mapError)
+              ? (isEn
+                  ? 'This browser cannot draw the map (WebGL is off). The gallery list and routes still work.'
+                  : 'این مرورگر نقشه را نمی‌تواند نشان دهد (WebGL خاموش است). فهرست گالری‌ها و مسیر بدون نقشه هم کار می‌کنند.')
+              : mapError || (isEn ? 'Map tiles are taking longer than expected.' : 'بارگذاری تایل‌های نقشه زمان‌بر شد.')}
           </p>
           <p className="text-2xs text-stone-500 dark:text-stone-400 max-w-xs">
             {isEn
