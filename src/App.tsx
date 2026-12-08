@@ -1423,8 +1423,12 @@ export default function App() {
             </button>
           </div>
 
-          {/* Quick Tour Presets */}
-          <div className="mt-4 pt-3.5 border-t border-[#E1E1E1] dark:border-stone-800 flex items-center gap-2 flex-wrap">
+          {/* Quick Tour Presets: filters on one row, tours on another (user report, 17 Azar) */}
+          <div className="mt-4 pt-3.5 border-t border-[#E1E1E1] dark:border-stone-800 flex flex-col gap-3">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-bold text-stone-500 dark:text-stone-400 w-full sm:w-auto">
+              {isEn ? 'Show:' : 'نمایش:'}
+            </span>
             {/* Mode Switcher Pill (Authentic Claymorphic Segmented Control) */}
             <div className="flex items-center p-1 rounded-full bg-[#eaedf4] dark:bg-[#121620] border border-[#d2d9e6] dark:border-[#262f40] shadow-inner text-xs sm:text-xs font-bold shrink-0 me-1">
               <button
@@ -1485,9 +1489,12 @@ export default function App() {
               </button>
             </div>
 
-            {currentCuratedTours.length > 0 && (
-              <span className="text-stone-300 dark:text-stone-700 hidden sm:inline">|</span>
-            )}
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap pt-2.5 border-t border-dashed border-[#d2d9e6] dark:border-stone-700">
+            <span className="text-xs font-bold text-stone-500 dark:text-stone-400 w-full sm:w-auto">
+              {isEn ? 'Curated tours (pick one):' : 'گشت‌های آماده (یکی را بزن):'}
+            </span>
 
             {/* Tour buttons for current mode */}
             {currentCuratedTours.length > 0 ? (
@@ -1557,6 +1564,7 @@ export default function App() {
                 <span>{isEn ? 'Show All Active Exhibition Tours' : 'نمایش مسیرهای همه نمایشگاه‌های فعال'}</span>
               </button>
             )}
+          </div>
           </div>
         </section>
 
