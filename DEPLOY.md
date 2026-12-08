@@ -1,176 +1,159 @@
-# راهنمای جامع استقرار سرور فرانکفورت (PRIMARY) و معماری دو-سروره
-## اپلیکیشن «آرت‌گشت» (Anti-Gallery)
+# راهنمای جامع استقرار و معماری دو-سروره «آرت‌گشت» (Anti-Gallery)
 
 > [!NOTE]
-> **استقرار روزمره خودکار است.** هر Merge به `main` با GitHub Actions (`.github/workflows/deploy.yml`) ایمیج را می‌سازد، روی سرور فرانکفورت بالا می‌آورد، `/health` را چک می‌کند و در صورت شکست به نسخه‌ی قبل برمی‌گردد. این راهنما برای **راه‌اندازی اولیه‌ی سرور**، استقرار دستی و سرور آینه‌ی ایران است. گردش کار کامل: `PROJECT_HANDOFF.md` بخش ۵.
+> این راهنما سه سناریوی رسمی استقرار را پوشش می‌دهد:
+> 1. **حالت عادی (Normal):** Push به `main` ← GitHub Actions روی فرانکفورت (`artgasht.com`) دیپلوی می‌کند ← آینه‌ی ایران (`artgasht.ir`) هر ۵ دقیقه داده و کد جدید را خودکار Pull می‌کند.
+> 2. **قطعی GitHub (Fallback):** استقرار مستقیم از لپ‌تاپ با `scripts/deploy.ps1` (همین منطق Health-check و Rollback).
+> 3. **قطعی اینترنت بین‌الملل (International Shutdown):** استقرار آینه با ایمیج کش‌شده (`-SkipBuild`)، فعال‌سازی حالت `STANDALONE` روی ایران و `merge-back` پس از بازگشت اینترنت.
 
 ---
 
-## ۱. مشخصات سرور اصلی (Primary Server Specifications)
+## ۱. مشخصات معماری و سرورها
 
-* **موقعیت:** فرانکفورت، آلمان (Frankfurt VPS)
-* **آدرس IP سرور:** `62.144.51.43`
-* **دامنه فعال:** `artgasht.com` و `www.artgasht.com` (DNS تایید شده و متصل به این آی‌پی)
-* **کاربر استقرار:** `deploy` (دارای دسترسی sudo، احراز هویت فقط با کلید SSH، ورود کاربر root غیرفعال است)
-* **فایروال (UFW):** پورت‌های ۲۲ (SSH)، ۸۰ (HTTP) و ۴۴۳ (HTTPS) باز هستند.
-* **مسیر پروژه در سرور:** `/opt/artgasht`
-* **نقش در معماری:** **PRIMARY** (منبع اصلی داده‌ها / پنل مدیریت فعال / دیتابیس مرجع).
+* **سرور اصلی (PRIMARY — `artgasht.com`):** فرانکفورت، کاربر `deploy`، مسیر `/opt/artgasht`. منبع حقیقت داده‌ها، پنل مدیریت فعال، اسکرپر زنده فعال.
+* **سرور آینه (MIRROR — `artgasht.ir`):** ایران، کاربر `deploy`، مسیر `/opt/artgasht`. فقط‌خواندنی (`ADMIN_ENABLED=false`, `SCRAPER_ENABLED=false`)، بدون نیاز به دسترسی Docker Hub یا npm.
+* **همگام‌سازی کششی (Pull Model):** سرور ایران هر ۵ دقیقه با `scripts/sync-pull.sh` از فرانکفورت (با کلید SSH فقط‌خواندنی `rrsync -ro` و پین کردن کلید میزبان در `known_hosts` و اتصال مستقیم به IP، نه نام DNS) داده‌ها و فایل `release/artgasht.tar.gz` را می‌گیرد.
 
 ---
 
 ## ۲. راه‌اندازی اولیه سرور با یک اسکریپت (One-Time Bootstrap)
 
-روی سرور فرانکفورت هنوز داکر و پوشه `/opt/artgasht` وجود ندارد. با کاربر `deploy` وارد سرور شده و دستور زیر را اجرا کنید:
+روی سرور جدید (فرانکفورت یا ایران) با کاربر `deploy` دارای `sudo` اجرا کنید:
 
 ```bash
-# ایجاد پوشه و دریافت اسکریپت راه‌اندازی اولیه
 mkdir -p ~/setup && cd ~/setup
 curl -fsSL https://raw.githubusercontent.com/ped-84/anti-gallery/main/scripts/setup-server.sh -o setup-server.sh
 sudo bash setup-server.sh
 ```
 
-### اقداماتی که `setup-server.sh` به صورت خودکار انجام می‌دهد:
-1. نصب بسته‌های سیستمی: `curl`, `gnupg`, `rsync`, `tar`, `gzip`, `ca-certificates`.
-2. نصب رسمی **Docker CE** و افزونه **Docker Compose** و فعال‌سازی سرویس داکر.
-3. افزودن کاربر `deploy` به گروه `docker` (امکان اجرای دستورات داکر بدون sudo).
-4. نصب وب‌سرور **Caddy** از مخزن رسمی APT و راه‌اندازی سرویس systemd آن.
-5. نصب **Node.js LTS** (جهت اجرای اسکریپت‌های ادغام دیتابیس).
-6. ساخت ساختار پوشه‌های `/opt/artgasht/{data,data/uploads,data/backups,scripts}` و واگذاری مالکیت به `deploy:deploy` (UID/GID 1000:1000).
-7. فعال‌سازی تایمر خودکار بکاپ شبانه (`artgasht-backup.timer` ساعت ۰۳:۰۰ بامداد با چرخش ۷ روزه).
-8. تنظیم خودکار فایروال UFW برای پورت‌های ۲۲، ۸۰ و ۴۴۳.
+`setup-server.sh` به صورت خودکار Docker CE، Docker Compose، Caddy، Node.js، ساختار `/opt/artgasht/{data,data/uploads,data/backups,release,scripts}`، فایل لاگ `/var/log/artgasht-sync.log` و تایمرهای systemd را تنظیم می‌کند.
 
 ---
 
-## ۳. تنظیم فایل پیکربندی محلی روی لپ‌تاپ (`deploy.config`)
+## ۳. امن‌سازی SSH و دسترسی فقط‌خواندنی بین ایران و فرانکفورت
 
-روی لپ‌تاپ خود در ریشه پروژه، فایل `deploy.config.example` را به `deploy.config` کپی کنید (این فایل در `.gitignore` است و هرگز به گیت کامیت نمی‌شود):
+سرور ایران **هرگز** نباید به `.env` یا کلیدهای فرانکفورت دسترسی داشته باشد و نباید از `root` یا نام DNS استفاده کند.
 
-```json
-{
-  "primary": {
-    "name": "Germany VPS (artgasht.com - Primary)",
-    "host": "62.144.51.43",
-    "user": "deploy",
-    "port": 22,
-    "key": "~/.ssh/id_rsa",
-    "remoteDir": "/opt/artgasht",
-    "domain": "artgasht.com",
-    "role": "primary"
-  },
-  "mirror": {
-    "name": "Iran VPS (artgasht.ir - Mirror)",
-    "host": "YOUR_IRAN_IP",
-    "user": "deploy",
-    "port": 22,
-    "key": "~/.ssh/id_rsa",
-    "remoteDir": "/opt/artgasht",
-    "domain": "artgasht.ir",
-    "role": "mirror"
-  }
-}
-```
-
----
-
-## ۴. مراحل گام‌به‌گام اولین استقرار از روی لپ‌تاپ (First Deploy Execution Order)
-
-فرآیند استقرار در ویندوز پاورشل به صورت فایل‌محور (`docker save -o` + `scp` + `docker load -i`) پیاده‌سازی شده تا باگ شناخته‌شده تخریب بایت‌های باینری در خط لوله SSH پاورشل ۵.۱ رخ ندهد.
-
-### گام اول: اجرای اسکریپت استقرار روی لپ‌تاپ
-در ترمینال PowerShell لپ‌تاپ در پوشه پروژه اجرا کنید:
-
-```powershell
-.\scripts\deploy.ps1 -Target primary
-```
-
-مراحل خودکاری که اسکریپت طی می‌کند:
-1. اجرای اعتبارسنجی تایپ‌اسکریپت (`npm.cmd exec tsc -- --noEmit`).
-2. بیلد بهینه فایل‌های فرانت‌اند توسط Vite در پوشه `dist/`.
-3. ساخت ایمیج داکر `artgasht:latest` روی داکر محلی لپ‌تاپ.
-4. خروجی ایمیج در فایل محلی `artgasht_temp.tar`.
-5. آپلود `artgasht_temp.tar` از طریق SCP با کاربر `deploy` به سرور فرانکفورت.
-6. اجرای `docker load -i /opt/artgasht/artgasht_temp.tar` در سرور و حذف خودکار فایل tar.
-7. کپی فایل‌های `docker-compose.yml`, `Caddyfile` و کلیه اسکریپت‌ها به `/opt/artgasht`.
-8. ایجاد فایل `.env` اولیه روی سرور در صورت نبود آن.
-9. کپی `Caddyfile` به `/etc/caddy/Caddyfile` و ریلود وب‌سرور Caddy.
-10. راه‌اندازی کانتینر اپلیکیشن با دستور `docker compose up -d --force-recreate` تحت کاربر غیرریشه `1000:1000`.
-11. استعلام و چاپ خروجی اندپوینت سلامت `/health`.
-12. پاکسازی خودکار فایل موقت `artgasht_temp.tar` از روی لپ‌تاپ.
-
----
-
-## ۵. تنظیم رمز عبور پنل مدیریت روی سرور
-
-پس از اولین استقرار، یک‌بار وارد سرور شده و رمز عبور تصادفی و قوی برای ادمین تنظیم کنید:
+### الف) در سرور فرانکفورت (PRIMARY):
+یک دایرکتوری export بسازید که **فقط** `data/` و `release/` را به صورت read-only bind-mount کند:
 
 ```bash
-ssh deploy@62.144.51.43
-nano /opt/artgasht/.env
+sudo mkdir -p /opt/artgasht/export/data /opt/artgasht/export/release
+sudo mount --bind -o ro /opt/artgasht/data /opt/artgasht/export/data
+sudo mount --bind -o ro /opt/artgasht/release /opt/artgasht/export/release
+```
+
+برای ماندگاری پس از ریبوت، این دو خط را به `/etc/fstab` اضافه کنید:
+```fstab
+/opt/artgasht/data     /opt/artgasht/export/data     none  bind,ro  0  0
+/opt/artgasht/release  /opt/artgasht/export/release  none  bind,ro  0  0
+```
+
+سپس کلید عمومی اختصاصی سرور ایران (`/home/deploy/.ssh/id_ed25519.pub` از سرور ایران) را با محدودیت کامل `rrsync -ro` در `/home/deploy/.ssh/authorized_keys` فرانکفورت قرار دهید:
+
+```text
+from="<IRAN_IP>",command="/usr/bin/rrsync -ro /opt/artgasht/export",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-user-rc ssh-ed25519 <IRAN_SYNC_PUBLIC_KEY> artgasht-iran-mirror-sync
 ```
 
 > [!IMPORTANT]
-> **قانون حیاتی رمزهای عبور:** مقادیر `ADMIN_PASSWORD` و `ADMIN_SECRET` باید **صرفاً الفبانمایی (Alphanumeric)** شامل حروف انگلیسی و ارقام (`[a-zA-Z0-9]`) باشند (بدون کاراکترهای خاص مانند `$`, `!`, `&`, `"`)، زیرا اسکریپت‌های شل لینوکس این فایل را با دستور `source` فراخوانی می‌کنند.
->
-> **از v1.164:** اگر `ADMIN_PASSWORD` کمتر از ۱۲ یا `ADMIN_SECRET` کمتر از ۱۶ کاراکتر باشد، خالی باشد یا یکی از مقادیر نمونه‌ی قدیمی این راهنما باشد، پنل ادمین خاموش می‌شود. ساخت مقدار تصادفی: `openssl rand -hex 16`. بعد از استقرار، `curl -s https://artgasht.com/health` باید `"adminConfigured": true` نشان دهد.
+> مسیر `rrsync` را با `command -v rrsync` بررسی کنید (در Ubuntu 24.04 معمولاً `/usr/bin/rrsync` است). با این خط، کلید ایران فقط از `<IRAN_IP>` پذیرفته می‌شود، پوسته (shell) ندارد و تنها قادر به خواندن `data/` و `release/` داخل `/opt/artgasht/export` است (هیچ دسترسی به `.env` یا نوشتن ندارد).
 
-نمونه محتوای `/opt/artgasht/.env` در سرور فرانکفورت:
-```env
-SERVER_ROLE=primary
-DOMAIN=artgasht.com
-ADMIN_ENABLED=true
-ADMIN_PASSWORD=<یک رمز تصادفی ۳۲ کاراکتری الفبانمایی>
-ADMIN_SECRET=<یک رشته‌ی تصادفی ۳۲ کاراکتری دیگر>
-SCRAPER_ENABLED=true
-PORT=3000
-NODE_ENV=production
-DATA_DIR=/app/data
-NESHAN_KEY_COM=<کلید وب نشان برای artgasht.com>
-```
-
-پس از ویرایش `.env`، کانتینر را بازنشانی کنید:
+### ب) در سرور ایران (MIRROR):
+۱. کلید اختصاصی ED25519 بسازید:
 ```bash
-cd /opt/artgasht && docker compose up -d
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ""
+```
+۲. کلید میزبان فرانکفورت را در `known_hosts` پین کنید (`StrictHostKeyChecking=yes`):
+```bash
+ssh-keyscan -H <FRANKFURT_IP> >> ~/.ssh/known_hosts
+chmod 600 ~/.ssh/known_hosts
+```
+۳. فایل `/opt/artgasht/.env` را از روی `.env.example` بسازید و مقادیر زیر را تنظیم کنید (از IP مستقیم فرانکفورت استفاده کنید، نه DNS):
+```env
+SERVER_ROLE=mirror
+DOMAIN=artgasht.ir
+ADMIN_ENABLED=false
+SCRAPER_ENABLED=false
+PRIMARY_HOST=<FRANKFURT_IP>
+PRIMARY_USER=deploy
+PRIMARY_PORT=22
+PRIMARY_KEY=/home/deploy/.ssh/id_ed25519
+PRIMARY_KNOWN_HOSTS=/home/deploy/.ssh/known_hosts
+PRIMARY_DATA_PATH=data
+PRIMARY_RELEASE_PATH=release
 ```
 
 ---
 
-## ۶. تحلیل دسترسی اسکرپر و جریان داده‌ها (Data Flow Architecture)
+## ۴. سناریوی ۱: استقرار عادی (Normal — Push to GitHub)
 
-### بررسی دسترس‌پذیری زیرساخت‌ها از سرور فرانکفورت:
-* وب‌سایت مرجع کاتالوگ رویدادها (`https://galleryinfo.ir/Event/fa`): دارای وب‌سرور عمومی روی اینترنت جهانی است و از سرورهای اروپایی قابل واکشی است.
-* وب‌سرویس و نقشه نشان (`https://api.neshan.org` و `https://static.neshan.org`): نودهای CDN بین‌المللی ستون (Sotoon CDN) پاسخگو هستند.
-
-### جریان داده‌های پایگاه داده (Data Flow):
-برای جلوگیری از رونویسی تصادفی اطلاعات:
-1. **اسکرپر به صورت پیش‌فرض روی سرور اصلی آلمان (PRIMARY) فعال است (`SCRAPER_ENABLED=true`).**
-2. نمایشگاه‌های جدید استخراج‌شده مستقیماً در دیتابیس مرجع سرور آلمان ذخیره شده و با فیلد `updatedAt` نشانه‌گذاری می‌شوند.
-3. تغییرات ایجادشده توسط مدیر در پنل ادمین (`artgasht.com/#admin`) نیز در همین دیتابیس مرجع ذخیره می‌شوند.
-4. سرور ایران (MIRROR) هر ۵ دقیقه با اسکریپت `sync-pull.sh` اطلاعات را دانلود کرده و با اسکریپت هوشمند `merge-galleries.cjs` ادغام می‌کند. بدین ترتیب هیچ رویدادی هرگز گم یا رونویسی نمی‌شود.
+۱. تغییرات روی شاخه‌ی جدا توسعه داده شده و پس از سبز شدن `ci.yml` به `main` مرج می‌شوند.
+۲. `.github/workflows/deploy.yml` به صورت خودکار:
+   - تایپ‌چک و بیلد داکر (`node:22-alpine`) را انجام می‌دهد و `public/version.json` را با SHA کامیت مهر می‌زند.
+   - ایمیج را به فرانکفورت منتقل و جایگزین می‌کند (`artgasht:previous` نگه داشته می‌شود).
+   - اندپوینت `/health` را تا ۲ دقیقه چک می‌کند و در صورت شکست خودکار به `artgasht:previous` برمی‌گردد.
+   - پس از موفقیت، آخرین رلیز را در `/opt/artgasht/release/artgasht.tar.gz` و `/opt/artgasht/release/VERSION` (`<sha> <APP_VERSION>`) ذخیره می‌کند (فقط آخرین رلیز نگه داشته می‌شود).
+۳. سرور ایران هر ۵ دقیقه توسط `artgasht-sync.timer` اسکریپت `scripts/sync-pull.sh` را اجرا می‌کند:
+   - `data/galleries.json` (با ادغام هوشمند `merge-galleries.cjs`) و `data/uploads/` را سینک می‌کند.
+   - `release/VERSION` را با نسخه‌ی محلی مقایسه می‌کند؛ در صورت تغییر، `release/artgasht.tar.gz` را دانلود، `docker load` و `docker compose up -d --force-recreate` اجرا می‌کند، `/health` را تا ۲ دقیقه چک می‌کند و در صورت شکست به `artgasht:previous` برمی‌گردد.
+   - همه‌ی رویدادها در `/var/log/artgasht-sync.log` ثبت شده و `runningVersion` و `lastSyncFromPrimary` در `/health` نمایش داده می‌شوند.
 
 ---
 
-## ۷. چک‌لیست نهایی اعتبارسنجی (Verification Checklist)
+## ۵. سناریوی ۲: قطعی GitHub (Fallback با `scripts/deploy.ps1`)
 
-پس از استقرار، مراحل زیر را به ترتیب بررسی فرمایید:
+وقتی GitHub یا GitHub Actions در دسترس نیست، استقرار مستقیم از روی لپ‌تاپ انجام می‌شود:
 
-- [ ] **۱. تست اندپوینت سلامت سرور:**
-  ```bash
-  curl -s https://artgasht.com/health | jq
-  ```
-  *خروجی باید دارای وضعیت `"status": "ok"`, `"serverRole": "primary"`, `"adminEnabled": true` باشد.*
+۱. فایل `deploy.config.example` را به `deploy.config` کپی کنید (این فایل در `.gitignore` است) و `<FRANKFURT_IP>` / `<IRAN_IP>` را با مسیر کلید `~/.ssh/id_ed25519` وارد کنید.
+۲. در PowerShell اجرا کنید:
+```powershell
+.\scripts\deploy.ps1 -Target primary   # استقرار روی فرانکفورت (همچنین release/ را برای آینه به‌روز می‌کند)
+.\scripts\deploy.ps1 -Target mirror    # استقرار مستقیم روی ایران
+.\scripts\deploy.ps1 -Target all       # هر دو سرور
+```
 
-- [ ] **۲. بارگذاری صفحه اصلی در مرورگر:**
-  به آدرس [https://artgasht.com](https://artgasht.com) مراجعه کنید. نقشه وکتور نشان، لیست گالری‌ها با فونت شبنم و فونت انگلیسی اوبونتو، بج‌های نارنجی افتتاحیه و گشت‌های پیشنهادی باید بدون هیچ خطایی در کنسول لود شوند.
+`deploy.ps1` با کاربر `deploy` و `ServerAliveInterval=15` متصل می‌شود، ایمیج را منتقل و لود می‌کند، `/health` را تا ۲ دقیقه چک می‌کند و در صورت شکست به `artgasht:previous` رول‌بک می‌کند.
 
-- [ ] **۳. تست ورود به پنل مدیریت:**
-  به [https://artgasht.com/admin](https://artgasht.com/admin) بروید (آیکون قفل از هدر حذف شده است). با رمز عبور `ADMIN_PASSWORD` وارد شوید.
+---
 
-- [ ] **۴. افزودن گالری تستی و آپلود پوستر:**
-  یک نمایشگاه تستی جدید اضافه کنید، یک عکس به عنوان پوستر آپلود نمایید و تغییرات را ذخیره کنید. پوستر باید در مسیر `/opt/artgasht/data/uploads/` با مالکیت `deploy:deploy` (نه root) ذخیره شود و در سایت نمایش یابد.
+## ۶. سناریوی ۳: قطعی اینترنت بین‌الملل (Standalone و Merge-Back)
 
-- [ ] **۵. تست تایمر پشتیبان‌گیری:**
-  در ترمینال سرور دستور زیر را اجرا کرده و فایل آرشیو تولیدشده را تایید نمایید:
-  ```bash
-  sudo systemctl start artgasht-backup.service
-  ls -lh /opt/artgasht/data/backups/
-  ```
+در زمان قطعی اینترنت بین‌الملل (اتصال فقط داخلی از لپ‌تاپ به ایران):
+
+### الف) دیپلوی کد روی آینه با اینترنت داخلی:
+```powershell
+.\scripts\deploy.ps1 -Target mirror -SkipBuild
+```
+سوئیچ `-SkipBuild` ایمیج کش‌شده‌ی `artgasht:latest` روی لپ‌تاپ را بدون تماس با Docker Hub یا npm به سرور ایران ارسال می‌کند (اگر `package.json` تغییر نکرده باشد، `docker build` هم از کش لایه‌های داکر بدون اینترنت بین‌الملل کار می‌کند).
+
+### ب) فعال‌سازی حالت مستقل (`STANDALONE`) روی سرور ایران:
+```bash
+sudo /opt/artgasht/scripts/mirror-mode.sh standalone
+```
+این دستور فایل `/opt/artgasht/data/STANDALONE` را می‌سازد و تایمر `artgasht-sync.timer` را متوقف می‌کند تا:
+- `sync-pull.sh` همگام‌سازی داده و کد را متوقف کند.
+- پنل ادمین (`/<ADMIN_PATH>`) روی آینه موقتاً باز شود (در صورت تنظیم `ADMIN_PATH`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SECRET` در `.env`).
+
+### ج) بازگشت به حالت عادی و ادغام پس از وصل اینترنت (`merge-back`):
+پس از بازگشت ارتباط بین‌الملل، تغییرات اعمال‌شده روی آینه را با سرور اصلی ادغام کنید (این مرحله از کلید دسترسی نوشتن/لپ‌تاپ استفاده می‌کند، نه کلید فقط‌خواندنی `rrsync`):
+
+```bash
+sudo /opt/artgasht/scripts/mirror-mode.sh merge-back
+```
+یا در صورت نبود تغییر روی ایران، فقط حالت آینه را برگردانید:
+```bash
+sudo /opt/artgasht/scripts/mirror-mode.sh mirror
+```
+
+---
+
+## ۷. قانون رمز عبور `.env` و چک‌لیست تست
+
+> [!IMPORTANT]
+> مقادیر `ADMIN_PATH`، `ADMIN_USERNAME`، `ADMIN_PASSWORD` (حداقل ۱۲ کاراکتر) و `ADMIN_SECRET` (حداقل ۱۶ کاراکتر) باید **صرفاً الفبانمایی (`[a-zA-Z0-9-]`)** و بدون کاراکترهای خاص (`$`, `!`, `&`, `"`) باشند تا `source .env` در اسکریپت‌های شل خطا ندهد.
+
+```bash
+curl -s https://artgasht.com/health | jq
+curl -s https://artgasht.ir/health | jq
+```
+خروجی باید `status: "ok"`، `runningVersion` و (در آینه) `lastSyncFromPrimary`، `adminEnabled: false` و `scraperEnabled: false` را نشان دهد.

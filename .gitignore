@@ -14,8 +14,6 @@ deploy.config
 STANDALONE
 *.tar.gz
 *.tar
-.github/*
-!.github/workflows/
 cloudflared.exe
 scratch/
 

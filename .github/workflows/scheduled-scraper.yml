@@ -33,11 +33,11 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps
+        run: npm ci
 
       - name: Run GalleryInfo Scraper
         env:
@@ -59,11 +59,3 @@ jobs:
           else
             echo "No new exhibition data detected."
           fi
-
-      - name: Build static frontend
-        run: npm run build
-
-      - name: Deploy to GitHub Pages
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/deploy-ghpages.cjs

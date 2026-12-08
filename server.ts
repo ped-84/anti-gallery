@@ -217,12 +217,29 @@ function isAdminAllowed(): boolean {
   return isStandaloneMode();
 }
 
+const APP_VERSION = 'بتا V 1.212';
+
 function getLastSyncTime(): string | null {
   try {
     if (fs.existsSync(LAST_SYNC_FILE)) {
       return fs.readFileSync(LAST_SYNC_FILE, 'utf-8').trim();
     }
   } catch {}
+  return null;
+}
+
+function getBuildVersionInfo(): { sha?: string; builtAt?: string } | null {
+  for (const candidate of [
+    path.join(__dirname, 'dist', 'version.json'),
+    path.join(__dirname, 'public', 'version.json')
+  ]) {
+    try {
+      if (fs.existsSync(candidate)) {
+        const parsed = JSON.parse(fs.readFileSync(candidate, 'utf-8'));
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch {}
+  }
   return null;
 }
 
@@ -563,13 +580,17 @@ setupAmbassadors(app, { dataDir: DATA_DIR, isPrimary: SERVER_ROLE === 'primary' 
 // «گزارش مشکل»: /api/report (stored in data/reports.jsonl, forwarded to bot admins). See scripts/feedback.ts.
 setupFeedback(app, { dataDir: DATA_DIR, isPrimary: SERVER_ROLE === 'primary' });
 
-// Health check endpoint (exposing role, admin state, sync status)
+// Health check endpoint (exposing role, admin state, running version, sync status)
 app.get('/health', (req, res) => {
   const galleries = getVisibleGalleries();
+  const buildInfo = getBuildVersionInfo();
+  const runningVersion = buildInfo?.sha ? `${APP_VERSION} (${buildInfo.sha.slice(0, 7)})` : APP_VERSION;
   res.json({
     status: 'ok',
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.211',
+    version: APP_VERSION,
+    runningVersion,
+    commitSha: buildInfo?.sha || null,
     serverRole: SERVER_ROLE, // 'primary' | 'mirror'
     adminEnabled: isAdminAllowed(),
     adminConfigured: ADMIN_CREDENTIALS_OK,
@@ -589,7 +610,7 @@ app.get('/health', (req, res) => {
 app.get('/api/config', (req, res) => {
   res.json({
     appName: 'آرت‌گشت',
-    version: 'بتا V 1.211',
+    version: APP_VERSION,
     serverRole: SERVER_ROLE,
     // adminEnabled / isStandalone are no longer published (security report, 17 Azar 1405);
     // the login endpoint itself refuses when the panel is off.

@@ -1,20 +1,20 @@
 {
   "primary": {
     "name": "Germany VPS (artgasht.com - Source of Truth)",
-    "host": "62.144.51.43",
+    "host": "YOUR_FRANKFURT_IP",
     "user": "deploy",
     "port": 22,
-    "key": "~/.ssh/id_rsa",
+    "key": "~/.ssh/id_ed25519",
     "remoteDir": "/opt/artgasht",
     "domain": "artgasht.com",
     "role": "primary"
   },
   "mirror": {
     "name": "Iran VPS (artgasht.ir - Read-Only Replica)",
-    "host": "YOUR_IRAN_IP_OR_DOMAIN",
+    "host": "YOUR_IRAN_IP",
     "user": "deploy",
     "port": 22,
-    "key": "~/.ssh/id_rsa",
+    "key": "~/.ssh/id_ed25519",
     "remoteDir": "/opt/artgasht",
     "domain": "artgasht.ir",
     "role": "mirror"

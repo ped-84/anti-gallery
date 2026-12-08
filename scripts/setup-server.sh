@@ -13,6 +13,7 @@ APP_DIR="/opt/artgasht"
 DATA_DIR="${APP_DIR}/data"
 UPLOADS_DIR="${DATA_DIR}/uploads"
 BACKUP_DIR="${DATA_DIR}/backups"
+RELEASE_DIR="${APP_DIR}/release"
 SCRIPTS_DIR="${APP_DIR}/scripts"
 
 echo -e "\n\033[1;36m========================================================\033[0m"
@@ -64,8 +65,8 @@ fi
 # 3. Install Caddy Web Server (Idempotent)
 echo -e "\033[1;33m[۳/۶] بررسی و نصب وب‌سرور Caddy...\033[0m"
 if ! command -v caddy &> /dev/null; then
-    curl -1sLF 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg --yes
-    curl -1sLF 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | tee /etc/apt/sources.list.d/caddy-stable.list > /dev/null
+    curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg --yes
+    curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | tee /etc/apt/sources.list.d/caddy-stable.list > /dev/null
     apt-get update -qq
     apt-get install -y -qq caddy
     systemctl enable --now caddy
@@ -86,7 +87,9 @@ fi
 
 # 5. Create Directory Structure and Set Ownership (deploy:deploy 1000:1000)
 echo -e "\033[1;33m[۵/۶] ساخت ساختار پوشه‌ها در ${APP_DIR}...\033[0m"
-mkdir -p "$DATA_DIR" "$UPLOADS_DIR" "$BACKUP_DIR" "$SCRIPTS_DIR"
+mkdir -p "$DATA_DIR" "$UPLOADS_DIR" "$BACKUP_DIR" "$RELEASE_DIR" "$SCRIPTS_DIR"
+touch /var/log/artgasht-sync.log
+chown "${ACTUAL_USER}:${ACTUAL_USER}" /var/log/artgasht-sync.log
 
 # Copy operational scripts if running from project directory
 SCRIPT_SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

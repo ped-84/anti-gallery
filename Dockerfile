@@ -4,20 +4,20 @@
 # ========================================================
 
 # Stage 1: Build Frontend Assets
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
 # Cache dependencies
 COPY package*.json ./
-RUN npm ci --legacy-peer-deps --ignore-scripts
+RUN npm ci
 
 # Copy source code and build Vite static files
 COPY . .
 RUN npm run build
 
 # Stage 2: Production Self-Contained Runner
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS runner
 
 WORKDIR /app
 ENV NODE_ENV=production
@@ -27,7 +27,7 @@ ENV DATA_DIR=/app/data
 # Install production dependencies only: express + tsx. Frontend packages (react, vite,
 # map SDKs...) are devDependencies, needed only in the builder stage.
 COPY package*.json ./
-RUN npm ci --omit=dev --legacy-peer-deps --ignore-scripts && npm cache clean --force
+RUN npm ci --omit=dev && npm cache clean --force
 
 # Copy built frontend assets from builder stage
 COPY --from=builder /app/dist ./dist

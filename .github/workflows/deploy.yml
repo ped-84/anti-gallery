@@ -29,21 +29,24 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps
+        run: npm ci
 
       - name: Typecheck
         run: npx tsc --noEmit
 
       # Stamp the exact commit into the build so https://artgasht.com/version.json
       # always says which commit is live (read by the project dashboard).
-      - name: Stamp build with commit sha
+      - name: Stamp build with commit sha and extract APP_VERSION
+        id: meta
         run: |
           printf '{"sha":"%s","builtAt":"%s"}\n' "${GITHUB_SHA}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > public/version.json
           cat public/version.json
+          APP_VERSION=$(node -e "const s=require('fs').readFileSync('src/components/Header.tsx','utf8'); console.log(s.match(/APP_VERSION = '([^']+)'/)[1])")
+          echo "app_version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Build Docker image
         run: |
@@ -77,7 +80,7 @@ jobs:
 
       - name: Upload image and files
         run: |
-          ssh production "mkdir -p $REMOTE_DIR/data/uploads $REMOTE_DIR/scripts"
+          ssh production "mkdir -p $REMOTE_DIR/data/uploads $REMOTE_DIR/scripts $REMOTE_DIR/release"
           scp artgasht.tar.gz production:$REMOTE_DIR/artgasht_new.tar.gz
           scp docker-compose.yml Caddyfile production:$REMOTE_DIR/
           scp scripts/*.sh scripts/*.cjs production:$REMOTE_DIR/scripts/
@@ -104,9 +107,14 @@ jobs:
             | ssh production "cd $REMOTE_DIR && cp .env .env.bak && grep -v -E '^(ADMIN_PATH|ADMIN_USERNAME|ADMIN_PASSWORD)=' .env.bak > .env.new; cat >> .env.new && mv .env.new .env && chmod 600 .env .env.bak && echo 'Admin settings written to .env'"
 
       - name: Switch to new version with health check and rollback
+        env:
+          RELEASE_SHA: ${{ github.sha }}
+          RELEASE_APP_VERSION: ${{ steps.meta.outputs.app_version }}
         run: |
-          ssh production "bash -s" <<'REMOTE'
+          ssh production "bash -s" -- "$RELEASE_SHA" "$RELEASE_APP_VERSION" <<'REMOTE'
           set -euo pipefail
+          RELEASE_SHA="${1:-unknown}"
+          RELEASE_APP_VERSION="${2:-unknown}"
           cd /opt/artgasht
 
           if docker image inspect artgasht:latest >/dev/null 2>&1; then
@@ -114,7 +122,6 @@ jobs:
           fi
 
           gunzip -c artgasht_new.tar.gz | docker load
-          rm -f artgasht_new.tar.gz
           docker compose up -d --force-recreate
 
           ok=0
@@ -130,10 +137,18 @@ jobs:
             echo "Health check passed:"
             curl -sS -m 5 http://127.0.0.1:3000/health
             echo
+            mkdir -p release
+            # Keep only the latest release for the Iran mirror pull-sync (publish tar before VERSION)
+            mv -f artgasht_new.tar.gz release/artgasht.tar.gz.tmp
+            mv -f release/artgasht.tar.gz.tmp release/artgasht.tar.gz
+            printf '%s %s\n' "$RELEASE_SHA" "$RELEASE_APP_VERSION" > release/VERSION.tmp
+            mv -f release/VERSION.tmp release/VERSION
+            echo "Published release/VERSION: $(cat release/VERSION)"
             docker image prune -f >/dev/null 2>&1 || true
             exit 0
           fi
 
+          rm -f artgasht_new.tar.gz
           echo "Health check FAILED. Last container logs:"
           docker logs --tail 40 artgasht-app || true
           if docker image inspect artgasht:previous >/dev/null 2>&1; then

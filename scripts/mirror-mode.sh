@@ -25,12 +25,13 @@ if [ -f "$ENV_FILE" ]; then
     source "$ENV_FILE" 2>/dev/null || true
 fi
 
-PRIMARY_HOST="${PRIMARY_HOST:-62.144.51.43}"
+PRIMARY_HOST="${PRIMARY_HOST:-}"
 PRIMARY_USER="${PRIMARY_USER:-deploy}"
 PRIMARY_PORT="${PRIMARY_PORT:-22}"
-PRIMARY_KEY="${PRIMARY_KEY:-/home/deploy/.ssh/id_rsa}"
+PRIMARY_KEY="${PRIMARY_KEY:-/home/deploy/.ssh/id_ed25519}"
+PRIMARY_KNOWN_HOSTS="${PRIMARY_KNOWN_HOSTS:-/home/deploy/.ssh/known_hosts}"
 PRIMARY_DATA_DIR="${PRIMARY_DATA_DIR:-/opt/artgasht/data}"
-SSH_CMD="ssh -p ${PRIMARY_PORT} -i ${PRIMARY_KEY} -o ConnectTimeout=15"
+SSH_CMD="ssh -p ${PRIMARY_PORT} -i ${PRIMARY_KEY} -o IdentitiesOnly=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${PRIMARY_KNOWN_HOSTS}"
 
 case "$MODE" in
     standalone)
@@ -54,6 +55,10 @@ case "$MODE" in
         ;;
 
     merge-back)
+        if [ -z "$PRIMARY_HOST" ] || [ "$PRIMARY_HOST" = "YOUR_FRANKFURT_IP" ]; then
+            echo "Error: PRIMARY_HOST is not configured in ${ENV_FILE}."
+            exit 1
+        fi
         echo -e "\n\033[1;36m🔄 [آرت‌گشت] آغاز فرآیند ادغام دوطرفه اطلاعات (Merge-Back to Primary)...\033[0m"
         TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 
@@ -68,7 +73,7 @@ case "$MODE" in
 
         # 3. Pull primary galleries.json
         echo "📥 [۳/۶] دانلود galleries.json از سرور اصلی آلمان..."
-        scp -P "${PRIMARY_PORT}" -i "${PRIMARY_KEY}" "${PRIMARY_USER}@${PRIMARY_HOST}:${PRIMARY_DATA_DIR}/galleries.json" "${DATA_DIR}/galleries_primary.json"
+        scp -P "${PRIMARY_PORT}" -i "${PRIMARY_KEY}" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="${PRIMARY_KNOWN_HOSTS}" "${PRIMARY_USER}@${PRIMARY_HOST}:${PRIMARY_DATA_DIR}/galleries.json" "${DATA_DIR}/galleries_primary.json"
 
         # 4. Execute merger script (ID-based, newest updatedAt wins)
         echo "🔀 [۴/۶] ادغام هوشمند گالری‌ها بر اساس شناسه و تاریخ آخرین ویرایش (updatedAt)..."
@@ -81,7 +86,7 @@ case "$MODE" in
 
         # 6. Apply merged data to both sides
         echo "📤 [۶/۶] استقرار فایل ادغام شده بر روی هر دو سرور..."
-        scp -P "${PRIMARY_PORT}" -i "${PRIMARY_KEY}" "${DATA_DIR}/galleries_merged.json" "${PRIMARY_USER}@${PRIMARY_HOST}:${PRIMARY_DATA_DIR}/galleries.json"
+        scp -P "${PRIMARY_PORT}" -i "${PRIMARY_KEY}" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="${PRIMARY_KNOWN_HOSTS}" "${DATA_DIR}/galleries_merged.json" "${PRIMARY_USER}@${PRIMARY_HOST}:${PRIMARY_DATA_DIR}/galleries.json"
         mv "${DATA_DIR}/galleries_merged.json" "${DATA_DIR}/galleries.json"
         rm -f "${DATA_DIR}/galleries_primary.json"
 
