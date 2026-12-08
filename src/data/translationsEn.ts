@@ -5,6 +5,14 @@
  */
 
 export const GALLERY_NAME_EN_BY_ID: Record<number, string> = {
+  // English names from galleryinfo.ir/Gallery/en/<id> (data audit, 17 Azar 1405)
+  16: 'Seyhoun Gallery',
+  58: 'Afrand Gallery',
+  100: 'Mojdeh Gallery',
+  298: 'White Line Gallery',
+  430: 'Entezami Gallery',
+  1004: 'Ashsep Gallery',
+  1015: 'N Gallery',
   1023: 'Dastan +2 (Sam Center)',
   406: '009821 Projects (Kheradmand)',
   666: '009821 Projects (2nd Floor)',
@@ -360,6 +368,22 @@ export const EXHIBITION_TITLE_EN_BY_FA: Record<string, string> = {
 };
 
 export const ARTIST_NAME_EN_MAP: Record<string, string> = {
+  // Found by the data audit (17 Azar 1405): automatic transliteration got these wrong
+  'محمد شاه مرادی': 'Mohammad Shahmoradi',
+  'نرگس خالقی': 'Narges Khaleghi',
+  'زهرا سیدان': 'Zahra Seyedan',
+  'پانته آ ماهرو': 'Pantea Mahrou',
+  'پانته‌آ ماهرو': 'Pantea Mahrou',
+  'کتایون مقدم': 'Katayoun Moghaddam',
+  'لیلا محمدی': 'Leila Mohammadi',
+  'فیروزه اخلاقی': 'Firouzeh Akhlaghi',
+  'حسین کهفی': 'Hossein Kahfi',
+  'سعید صادقی': 'Saeed Sadeghi',
+  'حمید فاتح': 'Hamid Fateh',
+  'مهشاد صفوی': 'Mahshad Safavi',
+  'ایلگار رحیمی': 'Ilgar Rahimi',
+  'نرگس شیخی': 'Narges Sheikhi',
+  'کاظم خراسانی': 'Kazem Khorasani',
   'شعیب گرگانی': 'Shoaib Gorgani',
   'امین فتاحی': 'Amin Fattahi',
   'سوده باقری تیرتاش': 'Soudeh Bagheri Tirtash',

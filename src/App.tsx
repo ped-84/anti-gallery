@@ -10,7 +10,7 @@ import {
 } from './data/curatedTours';
 import { optimizeGalleryRoute, calculateFixedRoute } from './utils/routeOptimizer';
 import { dedupeGalleries } from './utils/dedupeGalleries';
-import { applyDataCorrections } from './utils/dataCorrections';
+import { applyDataCorrections, isShownInTehran } from './utils/dataCorrections';
 import { useLocale } from './i18n/LocaleContext';
 import {
   toPersianDigits,
@@ -196,17 +196,7 @@ export default function App() {
 
   // Filter for Tehran-only display per user instructions (non-Tehran preserved in DB for future expansion)
   const galleries = useMemo<Gallery[]>(() => {
-    const tehranList = dedupeGalleries(applyDataCorrections(allGalleries)).filter((g) => {
-      const city = (g.city || '').toLowerCase();
-      const cityFa = g.cityFa || '';
-      const isTehran = city === 'tehran' || cityFa === 'تهران';
-      if (!isTehran) return false;
-      const addr = (g.addressFa || g.address || '').toLowerCase();
-      if (addr.includes('انزلی') || addr.includes('رشت') || addr.includes('گیلان') || addr.includes('اصفهان') || addr.includes('شیراز') || addr.includes('کاشان') || addr.includes('مشهد') || addr.includes('بجنورد')) {
-        if (!addr.includes('تهران') && !addr.includes('بهار شیراز')) return false;
-      }
-      return true;
-    });
+    const tehranList = dedupeGalleries(applyDataCorrections(allGalleries)).filter(isShownInTehran);
 
     // Link sibling spaces / halls sharing the exact same physical building
     const mapKey = (lat: number, lng: number) => `${lat.toFixed(4)},${lng.toFixed(4)}`;

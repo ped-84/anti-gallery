@@ -1,0 +1,95 @@
+name: Site and data audit
+
+# Checks the live site the way a visitor, a search engine and a security scanner would.
+# Runs every morning (Tehran), after every production deploy, and by hand (Run workflow).
+# Report: the run's Summary page and the "audit-report" artifact. A red run means an error-level finding.
+on:
+  schedule:
+    - cron: '40 3 * * *' # 07:10 Tehran
+  workflow_run:
+    workflows: ['Deploy to production (Frankfurt)']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps --ignore-scripts
+
+      - name: Wait for a fresh deploy to settle
+        if: github.event_name == 'workflow_run'
+        run: sleep 60
+
+      - name: Live site audit
+        id: site
+        continue-on-error: true
+        run: |
+          VERSION=$(grep -oP "APP_VERSION = '\K[^']+" src/components/Header.tsx)
+          node scripts/audit-site.mjs --base https://artgasht.com --version "$VERSION" --md site.md
+
+      - name: Live data audit
+        id: data
+        continue-on-error: true
+        run: npx tsx scripts/audit-data.ts --url https://artgasht.com/api/galleries --md data.md --json data.json --strict
+
+      - name: Lighthouse (mobile)
+        id: lighthouse
+        continue-on-error: true
+        run: |
+          npx -y lighthouse@12 https://artgasht.com --quiet --output=json --output-path=lh.json \
+            --only-categories=performance,accessibility,best-practices,seo \
+            --chrome-flags="--headless=new --no-sandbox" || true
+          node -e '
+            const fs = require("fs");
+            if (!fs.existsSync("lh.json")) { fs.writeFileSync("lh.md", "## Lighthouse\n\nاجرا نشد.\n"); process.exit(0); }
+            const r = JSON.parse(fs.readFileSync("lh.json", "utf8"));
+            const rows = Object.values(r.categories).map(c => `| ${c.title} | ${Math.round(c.score * 100)} |`);
+            const low = Object.values(r.categories).filter(c => c.score < 0.8).map(c => c.title);
+            const failed = Object.values(r.audits).filter(a => a.score === 0 && a.scoreDisplayMode === "binary").map(a => `- ${a.title}`).slice(0, 15);
+            fs.writeFileSync("lh.md", ["## Lighthouse (موبایل)", "", "| بخش | امتیاز |", "|---|---|", ...rows, "",
+              low.length ? `زیر ۸۰: ${low.join("، ")}` : "همه ۸۰ یا بالاتر.", "", failed.length ? "### چک‌های ردشده\n" + failed.join("\n") : "", ""].join("\n"));
+          '
+
+      - name: Report
+        if: always()
+        run: |
+          for f in site.md data.md lh.md; do [ -f "$f" ] && cat "$f" >> "$GITHUB_STEP_SUMMARY" && echo >> "$GITHUB_STEP_SUMMARY"; done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit-report
+          path: |
+            site.md
+            data.md
+            data.json
+            lh.md
+            lh.json
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Fail on error-level findings
+        if: steps.site.outcome == 'failure' || steps.data.outcome == 'failure'
+        run: |
+          echo "Error-level findings: see the run summary." >&2
+          exit 1

@@ -43,3 +43,17 @@ export function applyDataCorrections(galleries: Gallery[]): Gallery[] {
     return out;
   });
 }
+
+// Cities whose galleries sometimes arrive labelled «Tehran» by the scrapers.
+const OTHER_CITY = /انزلی|رشت|گیلان|اصفهان|شیراز|کاشان|مشهد|بجنورد|کیش|تبریز|کرج|قزوین|یزد|کرمان|اهواز|ساری|گرگان|همدان/;
+
+/** The UI shows Tehran only (other cities stay in the data). Shared by the app and the data audit. */
+export function isShownInTehran(g: Gallery): boolean {
+  const city = (g.city || '').toLowerCase();
+  if (city !== 'tehran' && g.cityFa !== 'تهران') return false;
+  const addr = g.addressFa || g.address || '';
+  const m = addr.match(OTHER_CITY);
+  // «بهار شیراز» and «کرج» as a street name are in Tehran; an address that names Tehran is Tehran.
+  if (m && !addr.includes('تهران') && !addr.includes('بهار شیراز')) return false;
+  return true;
+}
