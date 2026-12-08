@@ -22,7 +22,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const PASSWORD = 'smokeTestPassword123';
 const SECRET = 'smokeTestSecretValue0123456789';
 const USERNAME = 'smoke-user';
-const ADMIN_PATH = 'smoke-panel-7x2q9k';
+const ADMIN_PATH = 'mb-sm1';
 const SEED = path.join(ROOT, 'src', 'data', 'galleries.json');
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'artgasht-smoke-'));
