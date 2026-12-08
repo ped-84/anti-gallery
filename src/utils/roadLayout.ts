@@ -968,6 +968,70 @@ export function getCuratedRoadRoutes(
     }
   }
 
+  // Walking: the keyword templates above only know five neighbourhoods, so most walkable pairs
+  // (e.g. Vali-Asr/Vazra, Jordan, Beheshti side streets) never became a tour. Group whatever is left
+  // purely by distance: galleries linked by hops <= 850 m form one walkable tour.
+  if (travelMode === 'walking') {
+    const WALK_HOP_KM = 0.85;
+    const MAX_STOPS = 8;
+    const used = new Set<number>(dynamicRoutes.flatMap((r) => r.galleryIds));
+    const rest = openings.filter((g) => !used.has(g.id) && Number.isFinite(g.lat) && Number.isFinite(g.lng));
+    const seen = new Set<number>();
+    const palette = [
+      { color: '#00A892', pinTone: 'cool' as const },
+      { color: '#E58B2E', pinTone: 'warm' as const },
+      { color: '#6D01AD', pinTone: 'cool' as const },
+      { color: '#BF1932', pinTone: 'warm' as const }
+    ];
+    const streetOf = (g: Gallery): string => {
+      const m = (g.addressFa || g.address || '').match(/خیابان\s+([^،,\-–()\d]+)/);
+      return m ? m[1].replace(/\s+/g, ' ').trim() : '';
+    };
+    const mostCommon = (xs: string[]): string => {
+      const c = new Map<string, number>();
+      xs.filter(Boolean).forEach((x) => c.set(x, (c.get(x) || 0) + 1));
+      return [...c.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+    };
+    const clusters: Gallery[][] = [];
+    for (const start of rest) {
+      if (seen.has(start.id)) continue;
+      const cluster: Gallery[] = [];
+      const queue = [start];
+      seen.add(start.id);
+      while (queue.length) {
+        const cur = queue.pop() as Gallery;
+        cluster.push(cur);
+        for (const o of rest) {
+          if (!seen.has(o.id) && distKm(cur.lat, cur.lng, o.lat, o.lng) <= WALK_HOP_KM) {
+            seen.add(o.id);
+            queue.push(o);
+          }
+        }
+      }
+      if (cluster.length >= 2) clusters.push(cluster);
+    }
+    clusters.sort((a, b) => b.length - a.length);
+    const usedLabels = new Set<string>(dynamicRoutes.map((r) => r.label));
+    clusters.forEach((cluster, i) => {
+      const chain = pickBestWalkableChain(cluster, WALK_HOP_KM).slice(0, MAX_STOPS);
+      if (chain.length < 2) return;
+      const hood = mostCommon(chain.map((g) => g.neighborhoodFa || ''));
+      const street = mostCommon(chain.map(streetOf));
+      let label = hood && street && !hood.includes(street) ? `${hood}، ${street}` : hood || street || 'گشت پیاده';
+      if (usedLabels.has(label)) label = `${label} (${chain.length} گالری)`;
+      usedLabels.add(label);
+      const pal = palette[i % palette.length];
+      dynamicRoutes.push({
+        id: `walk-near-${Math.min(...chain.map((g) => g.id))}`,
+        label,
+        color: pal.color,
+        pinTone: pal.pinTone,
+        maxHopKm: WALK_HOP_KM,
+        galleryIds: chain.map((g) => g.id)
+      });
+    });
+  }
+
   // If dynamic grouping produced at least one valid route, return it
   if (dynamicRoutes.length > 0) {
     return localizeRoutes(dynamicRoutes);
