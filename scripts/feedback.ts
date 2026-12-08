@@ -53,7 +53,7 @@ export function setupFeedback(app: express.Express, opts: { dataDir: string; isP
     const entry = {
       at: new Date(now).toISOString(),
       kind,
-      text: clean(req.body?.text, 500),
+      text: clean(req.body?.text, 1500),
       page: clean(req.body?.page, 80),
       version: clean(req.body?.version, 30),
       lang: clean(req.body?.lang, 4),

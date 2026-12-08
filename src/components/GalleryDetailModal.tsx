@@ -5,6 +5,7 @@ import {
   toPersianDigits,
   getGalleryDisplayName,
   getExhibitionMedium,
+  MEDIUM_UNKNOWN,
   formatGalleryAddress,
   formatArtistName,
   getExhibitionStatus,
@@ -424,7 +425,8 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
                   </div>
                 )}
 
-                {/* Medium */}
+                {/* Medium (hidden when unknown) */}
+                {exhibitionMedium && exhibitionMedium !== MEDIUM_UNKNOWN && exhibitionMedium !== 'Unspecified' && (
                 <div className="flex items-center justify-between gap-2 text-md pt-2 border-t border-[#A3C2E4]/30 dark:border-stone-700/60">
                   <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300 font-bold text-md whitespace-nowrap">
                     <Palette className="w-4.5 h-4.5 text-[#F76B1C] shrink-0" />
@@ -434,6 +436,7 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
                     {exhibitionMedium}
                   </span>
                 </div>
+                )}
               </div>
             ) : (
               <div className="clay-card clay-gray-subtle p-3.5 rounded-2xl border border-[#E1E1E1] dark:border-stone-800 text-stone-600 dark:text-stone-400 text-sm leading-relaxed">
