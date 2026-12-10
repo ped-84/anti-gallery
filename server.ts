@@ -217,7 +217,7 @@ function isAdminAllowed(): boolean {
   return isStandaloneMode();
 }
 
-const APP_VERSION = 'بتا V 1.214';
+const APP_VERSION = 'بتا V 1.215';
 
 function getLastSyncTime(): string | null {
   try {
@@ -428,45 +428,37 @@ let syncState = {
   lastSource: (initialReport.source || '') as string, // 'galleryinfo' | 'telegram' | 'darz' | 'telegram+darz' | 'bridge'
   activeExhibitionsCount: getInitialActiveExhibitionsCount(),
   scheduleDescription: SCRAPER_ENABLED
-    ? 'پنجشنبه شب هر ۳۰ دقیقه · جمعه صبح تا ظهر هر ۱۵ دقیقه · چهارشنبه و پنجشنبه روز هر ۱ ساعت'
+    ? 'شنبه تا چهارشنبه روزی یک بار ساعت ۱ بامداد · پنجشنبه هر ۳ ساعت · از ۲۲ پنجشنبه تا پایان جمعه هر ۳۰ دقیقه'
     : 'کران‌جاب اسکرپر در این سرور غیرفعال است'
 };
 
-function getTehranSyncIntervalMs(): number {
-  const now = new Date();
-  const tehranParts = new Intl.DateTimeFormat('en-US', {
+// Sync schedule (Tehran time, Pedram's decision 19 Azar 1405):
+// - Thursday 22:00 until Friday midnight: every 30 minutes (openings are posted then).
+// - Thursday before 22:00: every 3 hours.
+// - Saturday to Wednesday: once a day at 01:00 (almost nothing changes).
+function getTehranClock(now: Date): { weekday: string; hour: number } {
+  const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Tehran',
     weekday: 'short',
     hour: 'numeric',
     hour12: false
   }).formatToParts(now);
+  const weekday = parts.find((p) => p.type === 'weekday')?.value || '';
+  const hour = parseInt(parts.find((p) => p.type === 'hour')?.value || '12', 10) % 24;
+  return { weekday, hour };
+}
 
-  const weekday = tehranParts.find((p) => p.type === 'weekday')?.value || '';
-  const hour = parseInt(tehranParts.find((p) => p.type === 'hour')?.value || '12', 10);
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
 
-  // Friday (جمعه): Peak exhibition opening day!
-  // From midnight to 14:00 (جمعه صبح تا ظهر): run every 15 minutes!
-  // After 14:00 on Friday: run every 30 minutes
-  if (weekday === 'Fri') {
-    if (hour <= 14) return 15 * 60 * 1000;
-    return 30 * 60 * 1000;
-  }
-
-  // Thursday (پنجشنبه): Heavy gallery upload night!
-  // From 18:00 to midnight (پنجشنبه شب): run every 30 minutes!
-  // Daytime Thursday: run every 1 hour
-  if (weekday === 'Thu') {
-    if (hour >= 18) return 30 * 60 * 1000;
-    return 60 * 60 * 1000;
-  }
-
-  // Wednesday (چهارشنبه): First wave of upcoming exhibitions
-  if (weekday === 'Wed') {
-    return 2 * 60 * 60 * 1000;
-  }
-
-  // Other days (Sat, Sun, Mon, Tue): 4 times a day
-  return 6 * 60 * 60 * 1000;
+function isSyncDue(now: Date, lastSyncAt: number): boolean {
+  const elapsed = now.getTime() - lastSyncAt;
+  const { weekday, hour } = getTehranClock(now);
+  if (weekday === 'Fri' || (weekday === 'Thu' && hour >= 22)) return elapsed >= 30 * MINUTE_MS;
+  if (weekday === 'Thu') return elapsed >= 3 * HOUR_MS;
+  // Saturday to Wednesday: one run in the 01:00 hour; a safety run if a whole day was missed.
+  if (hour === 1 && elapsed >= 2 * HOUR_MS) return true;
+  return elapsed >= 26 * HOUR_MS;
 }
 
 const SYNC_REPORT_FILE = path.join(DATA_DIR, 'sync-report.json');
@@ -560,10 +552,7 @@ if (SCRAPER_ENABLED) {
   }, 5000);
 
   setInterval(async () => {
-    const requiredInterval = getTehranSyncIntervalMs();
-    const elapsed = Date.now() - lastSyncTimestamp;
-
-    if (elapsed >= requiredInterval) {
+    if (isSyncDue(new Date(), lastSyncTimestamp)) {
       console.log(`[Scheduler] Interval elapsed. Running sync...`);
       lastSyncTimestamp = Date.now();
       await syncExhibitions();
