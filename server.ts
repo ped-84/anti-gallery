@@ -218,7 +218,7 @@ function isAdminAllowed(): boolean {
   return isStandaloneMode();
 }
 
-const APP_VERSION = 'بتا V 1.221';
+const APP_VERSION = 'بتا V 1.222';
 
 function getLastSyncTime(): string | null {
   try {
@@ -846,7 +846,97 @@ function bridgePage(res: express.Response, status: number, title: string, messag
     .send(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title></head><body style="font-family:Tahoma,sans-serif;padding:24px;line-height:1.9;max-width:560px;margin:auto"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(message)}</p><p><a href="/">بازگشت به آرت‌گشت</a></p></body></html>`);
 }
 
-app.post('/api/admin/galleryinfo-import', express.urlencoded({ extended: false, limit: '5mb' }), async (req, res) => {
+// ── Posters from the browser bridge (11 Dey 1405) ─────────────────────────────────────────────
+// galleryinfo.ir does not answer servers outside Iran, so new posters never reach the image cache.
+// The bridge bookmarklet (run on galleryinfo.ir inside Iran) asks which posters are missing,
+// fetches them same-origin and posts them with the events; we write them into the proxy cache.
+function imageCachePathFor(url: string): string {
+  const hash = crypto.createHash('sha256').update(url).digest('hex').slice(0, 24);
+  // Must match /api/image-proxy exactly (it keeps a #fragment in the extension).
+  const ext = path.extname(url.split('?')[0]) || '.jpg';
+  return path.join(IMAGE_CACHE_DIR, `${hash}${ext}`);
+}
+
+function galleryinfoPosterUrls(): string[] {
+  let galleries: any[] = [];
+  try {
+    galleries = JSON.parse(fs.readFileSync(GALLERIES_FILE, 'utf-8'));
+  } catch {
+    return [];
+  }
+  const out = new Set<string>();
+  for (const g of Array.isArray(galleries) ? galleries : []) {
+    if (!g || g.deleted) continue;
+    for (const u of [g.activeExhibition?.poster, g.activeExhibition?.posterSmall, g.posterImage, g.posterSmall]) {
+      if (typeof u === 'string' && /^https?:\/\/galleryinfo\.ir\//.test(u)) out.add(u);
+    }
+  }
+  return [...out];
+}
+
+const pathOfUrl = (u: string) => {
+  try {
+    return new URL(u).pathname;
+  } catch {
+    return '';
+  }
+};
+
+function missingGalleryinfoPosterPaths(): string[] {
+  const paths = new Set<string>();
+  for (const u of galleryinfoPosterUrls()) {
+    if (!fs.existsSync(imageCachePathFor(u))) {
+      const p = pathOfUrl(u);
+      if (p.startsWith('/Images/')) paths.add(p);
+    }
+  }
+  return [...paths].slice(0, 80);
+}
+
+function saveBridgePosters(raw: unknown): number {
+  if (typeof raw !== 'string' || !raw) return 0;
+  let map: Record<string, unknown>;
+  try {
+    map = JSON.parse(raw);
+  } catch {
+    return 0;
+  }
+  if (!map || typeof map !== 'object') return 0;
+  const urls = galleryinfoPosterUrls();
+  let saved = 0;
+  for (const [p, dataUrl] of Object.entries(map).slice(0, 120)) {
+    if (!p.startsWith('/Images/') || typeof dataUrl !== 'string') continue;
+    const m = dataUrl.match(/^data:image\/(jpeg|jpg|png|webp);base64,(.+)$/);
+    if (!m) continue;
+    const buf = Buffer.from(m[2], 'base64');
+    if (buf.length < 200 || buf.length > 4 * 1024 * 1024) continue;
+    const isJpeg = buf[0] === 0xff && buf[1] === 0xd8;
+    const isPng = buf[0] === 0x89 && buf[1] === 0x50;
+    const isWebp = buf.slice(8, 12).toString() === 'WEBP';
+    if (!isJpeg && !isPng && !isWebp) continue;
+    let wrote = false;
+    for (const u of urls) {
+      if (pathOfUrl(u) !== p) continue;
+      try {
+        fs.writeFileSync(imageCachePathFor(u), buf);
+        wrote = true;
+      } catch (e: any) {
+        console.warn('[Bridge] poster write failed', e?.message);
+      }
+    }
+    if (wrote) saved++;
+  }
+  return saved;
+}
+
+// Public list of poster paths the server could not fetch (no secrets: these are public URLs).
+app.get('/api/missing-posters', (_req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', 'https://galleryinfo.ir');
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ paths: missingGalleryinfoPosterPaths() });
+});
+
+app.post('/api/admin/galleryinfo-import', express.urlencoded({ extended: false, limit: '40mb' }), async (req, res) => {
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
   const rateCheck = checkRateLimit(clientIp);
   if (!rateCheck.allowed) {
@@ -885,7 +975,14 @@ app.post('/api/admin/galleryinfo-import', express.urlencoded({ extended: false, 
       return bridgePage(res, 500, 'به‌روزرسانی نشد', result.error || 'خطای ناشناخته');
     }
     console.log(`[Bridge] Imported ${list.length} galleryinfo events from a browser`);
-    return bridgePage(res, 200, 'به‌روز شد ✓', `${list.length} نمایشگاه از گالری‌اینفو دریافت شد؛ الان ${result.count} نمایشگاه فعال روی سایت است.`);
+    const savedPosters = saveBridgePosters((req.body as any)?.posters);
+    const stillMissing = missingGalleryinfoPosterPaths().length;
+    return bridgePage(
+      res,
+      200,
+      'به‌روز شد ✓',
+      `${list.length} نمایشگاه از گالری‌اینفو دریافت شد؛ الان ${result.count} نمایشگاه فعال روی سایت است. ${savedPosters} پوستر ذخیره شد${stillMissing ? `؛ ${stillMissing} پوستر هنوز نیست` : ''}.`
+    );
   } finally {
     fs.rm(importFile, { force: true }, () => {});
   }
