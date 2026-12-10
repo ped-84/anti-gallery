@@ -216,8 +216,9 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
     );
   };
 
-  const handleCopySummary = () => {
+  const handleCopySummary = async () => {
     if (!routeResult) return;
+    const routeLink = await getRouteLink();
     const originName = getOriginDisplayName(routeResult.originPoint);
     const originText = originName
       ? (isEn ? `Origin: ${originName}\n\n` : `مبدأ حرکت: ${originName}\n\n`)
@@ -232,10 +233,10 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
       .join('\n\n');
 
     const textToCopy = isEn
-      ? `Art Gasht Gallery Tour Itinerary (${routeResult.orderedGalleries.length} Galleries)\n${originText}Total distance: ${formatDistanceEn(routeResult.totalDistanceKm)}, travel time approx. ${routeResult.totalDurationMin} min\n\n${summary}\n\nGoogle Maps link: ${buildGoogleMapsUrl(routeResult.orderedGalleries, routeResult.originPoint, mode, routeResult.isRoundTrip)}`
-      : `برنامه بازدید و تور بهینه گالری‌های هنری (${toPersianDigits(routeResult.orderedGalleries.length)} گالری)\n${originText}مسافت کل: ${formatDistanceFa(routeResult.totalDistanceKm)}، زمان جابه‌جایی حدود ${toPersianDigits(routeResult.totalDurationMin)} دقیقه\n\n${summary}\n\nلینک مستقیم گوگل مپس: ${buildGoogleMapsUrl(routeResult.orderedGalleries, routeResult.originPoint, mode, routeResult.isRoundTrip)}`;
+      ? `Art Gasht Gallery Tour Itinerary (${routeResult.orderedGalleries.length} Galleries)\n${originText}Total distance: ${formatDistanceEn(routeResult.totalDistanceKm)}, travel time approx. ${routeResult.totalDurationMin} min\n\n${summary}\n\nOpen this route in Art Gasht: ${routeLink}\nGoogle Maps link: ${buildGoogleMapsUrl(routeResult.orderedGalleries, routeResult.originPoint, mode, routeResult.isRoundTrip)}`
+      : `برنامه بازدید و تور بهینه گالری‌های هنری (${toPersianDigits(routeResult.orderedGalleries.length)} گالری)\n${originText}مسافت کل: ${formatDistanceFa(routeResult.totalDistanceKm)}، زمان جابه‌جایی حدود ${toPersianDigits(routeResult.totalDurationMin)} دقیقه\n\n${summary}\n\nهمین گشت در آرت‌گشت: ${routeLink}\nلینک مستقیم گوگل مپس: ${buildGoogleMapsUrl(routeResult.orderedGalleries, routeResult.originPoint, mode, routeResult.isRoundTrip)}`;
 
-    navigator.clipboard.writeText(textToCopy);
+    await navigator.clipboard.writeText(textToCopy).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
     onShowToast?.(
@@ -250,14 +251,13 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
 
   // «ارسال مسیر برای همراه»: a link that opens this same route (?g=ids) for a friend.
   // No ref= here on purpose: ref is reserved for ambassador codes.
-  const [shared, setShared] = useState(false);
-  const handleShareRoute = async () => {
-    if (!routeResult) return;
+  // Short link to this exact route (artgasht.com/s/<code>); falls back to the long ?g= link.
+  const getRouteLink = async (): Promise<string> => {
+    if (!routeResult) return '';
     const ids = routeResult.orderedGalleries.map((g) => g.id).join(',');
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://artgasht.com';
     const query = `g=${ids}&mode=${mode === 'walking' ? 'walk' : 'drive'}&utm_source=invite&utm_medium=share&utm_campaign=intro`;
     let url = `${origin}/${isEn ? 'en' : ''}?${query}`;
-    // Short link (artgasht.com/s/<code>); if the server does not answer in 3 s, share the long one.
     try {
       const ctl = new AbortController();
       const timer = window.setTimeout(() => ctl.abort(), 3000);
@@ -275,10 +275,24 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
     } catch {
       // keep the long link
     }
+    return url;
+  };
+
+  const [shared, setShared] = useState(false);
+  const handleShareRoute = async () => {
+    if (!routeResult) return;
+    const url = await getRouteLink();
     const n = routeResult.orderedGalleries.length;
+    const stops = routeResult.orderedGalleries
+      .map((g, i) =>
+        isEn
+          ? `${i + 1}. ${getGName(g)} - ${getGNeighborhood(g)}`
+          : `${toPersianDigits(i + 1)}. ${getGalleryDisplayName(g)} - ${g.neighborhoodFa || g.cityFa || g.city}`
+      )
+      .join('\n');
     const text = isEn
-      ? `Join me for a gallery walk: ${n} galleries, planned with Art Gasht.`
-      : `بیا با هم گالری‌گردی کنیم: ${toPersianDigits(n)} گالری، مسیرش را با آرت‌گشت چیده‌ام.`;
+      ? `Gallery tour with Art Gasht (${n} galleries):\n${stops}`
+      : `گالری‌گردی با آرت‌گشت (${toPersianDigits(n)} گالری):\n${stops}`;
     try {
       if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
         await navigator.share({ title: isEn ? 'Art Gasht route' : 'مسیر آرت‌گشت', text, url });
@@ -1146,7 +1160,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
               className="clay-button w-full py-3 px-4 text-white text-sm font-black rounded-full flex items-center justify-center gap-2 transition-all bg-[#3D5B99] hover:brightness-105 shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
             >
               {shared ? <Check className="w-4 h-4 shrink-0" /> : <Send className="w-4 h-4 shrink-0" />}
-              <span>{shared ? (isEn ? 'Link copied!' : 'لینک کپی شد!') : isEn ? 'Send route to a friend' : 'ارسال مسیر برای همراه'}</span>
+              <span>{shared ? (isEn ? 'Link copied!' : 'لینک کپی شد!') : isEn ? 'Send route (short)' : 'ارسال مسیر (خلاصه)'}</span>
             </button>
 
             <button
@@ -1173,7 +1187,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                 ) : (
                   <>
                     <Share2 className="w-4 h-4 text-[#3D5B99] dark:text-[#A3C2E4] shrink-0" />
-                    <span>{isEn ? 'Copy Tour Itinerary' : 'کپی متن برنامه بازدید'}</span>
+                    <span>{isEn ? 'Copy full itinerary + link' : 'کپی متن کامل + لینک'}</span>
                   </>
                 )}
               </button>
