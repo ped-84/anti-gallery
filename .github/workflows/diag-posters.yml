@@ -1,0 +1,26 @@
+name: diag posters (temporary)
+on:
+  push:
+    branches: ['claude/diag-posters']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -s https://artgasht.com/api/galleries > g.json
+          python3 - <<'P'
+          import json,urllib.parse,subprocess
+          g=json.load(open('g.json'))
+          rows=[(x['name'],(x.get('activeExhibition') or {}).get('poster') or '',(x.get('activeExhibition') or {}).get('openingDate','')) for x in g if x.get('activeExhibition') and x.get('city')=='Tehran']
+          empty=[r for r in rows if not r[1]]
+          print('active tehran',len(rows),'empty poster',len(empty))
+          bad=0
+          for n,u,o in rows:
+            if not u: continue
+            p='https://artgasht.com/api/image-proxy?url='+urllib.parse.quote(u,safe='')
+            out=subprocess.run(['curl','-s','-o','/dev/null','-w','%{http_code} %{content_type}','-m','25',p],capture_output=True,text=True).stdout
+            if not out.startswith('200 image'): bad+=1; print('FAIL',out,o,n,u)
+          print('proxy failures',bad)
+          P
+          echo direct galleryinfo from runner:
+          curl -s -o /dev/null -w '%{http_code}\n' -m 20 https://galleryinfo.ir/Images/Events/EventSmall_21732.jpg || echo timeout
