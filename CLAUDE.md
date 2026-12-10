@@ -24,3 +24,13 @@ Read `PROJECT_HANDOFF.md` first; it is the single source of truth (architecture,
 
 Every document you create for Pedram (plans, specs, reports, handoffs, decision records, sheets) is created in his Google Drive, account p.e.maleki@gmail.com, inside this project's folder under «AI product»: https://drive.google.com/drive/folders/1XmsTd7H_uXOP_VRjRtv5rNxsmMKLK9tZ
 Create it as a Google Doc or Sheet there, not in My Drive root and not only as a local or repository file. Then add its link to this project's `docs` in ped-84/project-hub data/projects.json. If this chat has no Google Drive access, say so in one line instead of saving it somewhere else.
+
+## Lessons from incidents (keep adding)
+Standing rule (Pedram, 11 Dey 1405): after every incident or surprising bug, add one line here in the same PR as the fix: what broke, why, and the rule that prevents it. Never delete old lines; edit one only if the rule changed.
+
+- 2026-12-11 · v1.222 · New posters blank (16 cards, 502 from `/api/image-proxy`). Frankfurt cannot reach galleryinfo.ir and the bridge sent text only. Rule: any new data from galleryinfo must bring its images through a path that runs inside Iran (bridge with `posters`, or the relay); after each sync check `/api/missing-posters` is empty or near empty.
+- 2026-12-11 · Cache key of `/api/image-proxy` keeps a `#fragment` in the file extension (`.jpg#zsi`). Rule: anything that writes into the image cache must use the exact same key function as the proxy (`imageCachePathFor`).
+- 2026-12-08 · v1.214 · Only one ready tour showed: walking tours came from 5 keyword templates only. Rule: tour building must not depend on address keywords alone; check tour counts for both travel modes with real data before shipping.
+- 2026-12-10 · Search sat below a 530 px map placeholder (y≈1016 px). Rule: on a UI change, check where the primary controls land on a 1487×602 and a 375×812 viewport.
+- Verification limits: the Claude shell cannot reach artgasht.com or galleryinfo.ir (proxy); WebFetch cannot fetch images. To test the live site from outside, use a GitHub Actions run (and delete the temporary branch afterwards).
+
