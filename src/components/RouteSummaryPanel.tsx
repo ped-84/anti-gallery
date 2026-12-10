@@ -255,7 +255,26 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
     if (!routeResult) return;
     const ids = routeResult.orderedGalleries.map((g) => g.id).join(',');
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://artgasht.com';
-    const url = `${origin}/${isEn ? 'en' : ''}?g=${ids}&mode=${mode === 'walking' ? 'walk' : 'drive'}&utm_source=invite&utm_medium=share&utm_campaign=intro`;
+    const query = `g=${ids}&mode=${mode === 'walking' ? 'walk' : 'drive'}&utm_source=invite&utm_medium=share&utm_campaign=intro`;
+    let url = `${origin}/${isEn ? 'en' : ''}?${query}`;
+    // Short link (artgasht.com/s/<code>); if the server does not answer in 3 s, share the long one.
+    try {
+      const ctl = new AbortController();
+      const timer = window.setTimeout(() => ctl.abort(), 3000);
+      const r = await fetch('/api/short', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q: query, en: isEn }),
+        signal: ctl.signal
+      });
+      window.clearTimeout(timer);
+      if (r.ok) {
+        const d = await r.json();
+        if (d?.code) url = `${origin}/s/${d.code}`;
+      }
+    } catch {
+      // keep the long link
+    }
     const n = routeResult.orderedGalleries.length;
     const text = isEn
       ? `Join me for a gallery walk: ${n} galleries, planned with Art Gasht.`

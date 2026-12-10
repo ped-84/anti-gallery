@@ -224,6 +224,7 @@ export default function App() {
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const listToolbarRef = useRef<HTMLDivElement | null>(null);
   const [selectedNeighborhood, setSelectedNeighborhood] = useState<string>('All');
   const [galleryFilterTab, setGalleryFilterTab] = useState<'this-week' | 'all-active' | 'all'>('this-week');
   const [sortBy, setSortBy] = useState<'latest' | 'name'>('latest');
@@ -384,6 +385,18 @@ export default function App() {
     } catch {}
     return 'driving';
   });
+
+  // Typing in the top search: on the first character show the list and scroll to it.
+  const handleTopSearchChange = (value: string) => {
+    const wasEmpty = !searchQuery.trim();
+    setSearchQuery(value);
+    if (wasEmpty && value.trim()) {
+      if (mobileActiveTab === 'map') setMobileActiveTab('catalog');
+      window.setTimeout(() => {
+        listToolbarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
+  };
 
   useEffect(() => {
     try {
@@ -1312,6 +1325,32 @@ export default function App() {
 
       {/* Main Content Layout */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+        {/* Search lives at the very top (bug-hunt report, 10 Dey 1405): typing jumps to the list. */}
+        <div className="clay-card p-2.5 sm:p-3 bg-white dark:bg-[#181d27] border border-[#E1E1E1] dark:border-stone-800">
+        <div className="relative">
+          <Search className="w-5 h-5 text-[#10335e] dark:text-[#A3C2E4] absolute start-4 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder={
+              isEn
+                ? 'Search artist, show, or gallery...'
+                : 'جستجوی نام هنرمند (مثلاً داریوش حسینی)، عنوان نمایشگاه، نگارخانه...'
+            }
+            value={searchQuery}
+            onChange={(e) => handleTopSearchChange(e.target.value)}
+            className="clay-input clay-track w-full ps-12 pe-16 py-3 bg-[#f6f8fb] dark:bg-[#141822] text-sm sm:text-base placeholder:text-stone-400 focus:outline-none text-[#1d2d4c] dark:text-white transition-all font-medium border border-[#E1E1E1]/50 rounded-2xl"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute end-3 top-1/2 -translate-y-1/2 text-sm text-[#F76B1C] hover:text-[#de5508] font-bold whitespace-nowrap cursor-pointer"
+            >
+              {isEn ? 'Clear' : 'پاک کردن'}
+            </button>
+          )}
+        </div>
+        </div>
+
         {/* Editorial Claymorphic Banner */}
         <section className="clay-card p-3.5 sm:p-6 bg-white dark:bg-[#181d27] border border-[#E1E1E1] dark:border-stone-800">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -1519,7 +1558,7 @@ export default function App() {
 
         {/* FULL-WIDTH IMMERSIVE MAP (Desktop, Tablet & Mobile) */}
         <section className={`w-full ${mobileActiveTab === 'catalog' ? 'hidden lg:block' : 'block'}`}>
-          <div className="h-[420px] sm:h-[480px] lg:h-[530px] w-full rounded-2xl overflow-hidden border border-[#E1E1E1] dark:border-stone-800 shadow-md">
+          <div className="h-[420px] sm:h-[480px] lg:h-[400px] w-full rounded-2xl overflow-hidden border border-[#E1E1E1] dark:border-stone-800 shadow-md">
             {(isMapActive && (isDesktop || mobileActiveTab === 'map')) ? (
               <Suspense
                 fallback={
@@ -1572,32 +1611,8 @@ export default function App() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
           {/* START COLUMN: Gallery Directory, Search & Cards (7 cols on lg) */}
           <section className={`lg:col-span-7 flex flex-col space-y-4 sm:space-y-5 ${mobileActiveTab === 'map' ? 'hidden lg:flex' : 'flex'}`}>
-            {/* Filter & Search Toolbar */}
-            <div className="clay-card p-3.5 sm:p-4.5 bg-white dark:bg-[#181d27] border border-[#E1E1E1] dark:border-stone-800 space-y-3">
-              {/* Search input with clay inset */}
-              <div className="relative">
-                <Search className="w-5 h-5 text-[#10335e] dark:text-[#A3C2E4] absolute start-4 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder={
-                    isEn
-                      ? 'Search artist, show, or gallery...'
-                      : 'جستجوی نام هنرمند (مثلاً داریوش حسینی)، عنوان نمایشگاه، نگارخانه...'
-                  }
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="clay-input clay-track w-full ps-12 pe-16 py-3 bg-[#f6f8fb] dark:bg-[#141822] text-sm sm:text-base placeholder:text-stone-400 focus:outline-none text-[#1d2d4c] dark:text-white transition-all font-medium border border-[#E1E1E1]/50 rounded-2xl"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    className="absolute end-3 top-1/2 -translate-y-1/2 text-sm text-[#F76B1C] hover:text-[#de5508] font-bold whitespace-nowrap cursor-pointer"
-                  >
-                    {isEn ? 'Clear' : 'پاک کردن'}
-                  </button>
-                )}
-              </div>
-
+            {/* Filter Toolbar (search is at the top of the page) */}
+            <div ref={listToolbarRef} className="clay-card scroll-mt-20 p-3.5 sm:p-4.5 bg-white dark:bg-[#181d27] border border-[#E1E1E1] dark:border-stone-800 space-y-3">
               {/* View filter tabs & Controls (Authentic Claymorphic Segmented Control) */}
               <div className="space-y-2.5 w-full">
                 {/* 1. Sleek Claymorphic Segmented Control: 3 tabs on one line, no scroll, authentic Clay style */}

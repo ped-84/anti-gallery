@@ -7,6 +7,7 @@ import crypto from 'crypto';
 import { fork } from 'child_process';
 import { setupAmbassadors, ambassadorStatus } from './scripts/ambassadors.ts';
 import { setupFeedback } from './scripts/feedback.ts';
+import { setupShortLinks } from './scripts/shortlinks.ts';
 import { buildSitemap, buildSecurityTxt, buildEventsJsonLd, isKnownPage } from './scripts/seo.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -217,7 +218,7 @@ function isAdminAllowed(): boolean {
   return isStandaloneMode();
 }
 
-const APP_VERSION = 'بتا V 1.215';
+const APP_VERSION = 'بتا V 1.216';
 
 function getLastSyncTime(): string | null {
   try {
@@ -568,6 +569,8 @@ if (SCRAPER_ENABLED) {
 setupAmbassadors(app, { dataDir: DATA_DIR, isPrimary: SERVER_ROLE === 'primary' });
 // «گزارش مشکل»: /api/report (stored in data/reports.jsonl, forwarded to bot admins). See scripts/feedback.ts.
 setupFeedback(app, { dataDir: DATA_DIR, isPrimary: SERVER_ROLE === 'primary' });
+// Short share links: /api/short + /s/<code> (own shortener, redirects only to this site). See scripts/shortlinks.ts.
+setupShortLinks(app, { dataDir: DATA_DIR });
 
 // Health check endpoint (exposing role, admin state, running version, sync status)
 app.get('/health', (req, res) => {
