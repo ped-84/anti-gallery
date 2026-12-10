@@ -946,7 +946,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
 
                           {gallery.activeExhibition && (
                             <div className="min-w-0">
-                              <div className="font-exhibit text-xl text-[#E05A10] dark:text-[#ff8a3d] truncate">
+                              <div className="font-exhibit text-xl text-[#10335e] dark:text-[#dbeafe] truncate">
                                 {getExTitle(gallery.activeExhibition)}
                               </div>
                               {gallery.activeExhibition.artist && (
