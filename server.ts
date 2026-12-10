@@ -218,7 +218,7 @@ function isAdminAllowed(): boolean {
   return isStandaloneMode();
 }
 
-const APP_VERSION = 'بتا V 1.222';
+const APP_VERSION = 'بتا V 1.223';
 
 function getLastSyncTime(): string | null {
   try {
@@ -480,6 +480,22 @@ function readSyncReport(): { ok?: boolean; source?: string; error?: string; post
   }
 }
 
+// Fill posters galleryinfo.ir will not give us (blocked outside Iran) from darz.art / Telegram.
+// Runs in a child process: at start, after each sync, and every 6 hours. See scripts/fill-posters-darz.cjs.
+let fillPostersRunning = false;
+function fillMissingPosters() {
+  if (fillPostersRunning) return;
+  fillPostersRunning = true;
+  try {
+    const child = fork(path.join(__dirname, 'scripts', 'run-fill-posters.cjs'), [], { env: { ...process.env, DATA_DIR }, stdio: 'inherit' });
+    child.on('exit', () => (fillPostersRunning = false));
+    child.on('error', () => (fillPostersRunning = false));
+  } catch {
+    fillPostersRunning = false;
+  }
+}
+setInterval(fillMissingPosters, 6 * 3600 * 1000);
+
 async function syncExhibitions(options: { eventsFile?: string } = {}): Promise<{ success: boolean; count: number; error?: string; source?: string }> {
   if (!SCRAPER_ENABLED) {
     return { success: false, count: syncState.activeExhibitionsCount, error: 'اسکرپر روی این سرور غیرفعال است' };
@@ -529,6 +545,7 @@ async function syncExhibitions(options: { eventsFile?: string } = {}): Promise<{
       syncState.activeExhibitionsCount = activeCount || freshGalleries.length;
       syncState.isSyncing = false;
       console.log(`[Auto-Sync] Completed successfully! Fresh count: ${freshGalleries.length} galleries.`);
+      setTimeout(fillMissingPosters, 3000);
       return { success: true, count: syncState.activeExhibitionsCount, source: report.source };
     } else {
       const report = readSyncReport();
@@ -1350,6 +1367,7 @@ async function startServer() {
     setTimeout(() => {
       prewarmTopImages();
     }, 2000);
+    setTimeout(fillMissingPosters, 20000);
   });
 }
 
