@@ -1160,7 +1160,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
               className="clay-button w-full py-3 px-4 text-white text-sm font-black rounded-full flex items-center justify-center gap-2 transition-all bg-[#3D5B99] hover:brightness-105 shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
             >
               {shared ? <Check className="w-4 h-4 shrink-0" /> : <Send className="w-4 h-4 shrink-0" />}
-              <span>{shared ? (isEn ? 'Link copied!' : 'لینک کپی شد!') : isEn ? 'Send route (short)' : 'ارسال مسیر (خلاصه)'}</span>
+              <span>{shared ? (isEn ? 'Link copied!' : 'لینک کپی شد!') : isEn ? 'Send route' : 'ارسال مسیر'}</span>
             </button>
 
             <button
@@ -1171,27 +1171,6 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
               {isEn ? 'Something wrong with this route? Report it' : 'مشکلی در این مسیر دیدی؟ گزارش بده'}
             </button>
 
-            {/* Utility Action: Copy Tour Itinerary */}
-            <div>
-              <button
-                onClick={handleCopySummary}
-                className="clay-button clay-base w-full py-3 px-4 text-stone-700 dark:text-stone-200 text-xs font-bold rounded-full flex items-center justify-center gap-2 transition-all border border-[#E1E1E1] dark:border-stone-700 shadow-sm hover:scale-[1.01] active:scale-95 cursor-pointer whitespace-nowrap"
-              >
-                {copied ? (
-                  <>
-                    <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span className="text-emerald-700 dark:text-emerald-400 font-bold">
-                      {isEn ? 'Itinerary Copied!' : 'متن برنامه بازدید کپی شد!'}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <Share2 className="w-4 h-4 text-[#3D5B99] dark:text-[#A3C2E4] shrink-0" />
-                    <span>{isEn ? 'Copy full itinerary + link' : 'کپی متن کامل + لینک'}</span>
-                  </>
-                )}
-              </button>
-            </div>
           </div>
         );
       })()}
