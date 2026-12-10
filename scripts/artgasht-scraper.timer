@@ -1,20 +1,17 @@
 [Unit]
-Description=Scheduled GalleryInfo Exhibition Sync (Thursday Night & Friday Morning Peak)
+Description=Scheduled GalleryInfo Exhibition Sync (daily; Thursday every 3h; Thursday 22:00 to Friday night every 30 min)
 RefuseManualStart=no
 RefuseManualStop=no
 
 [Timer]
-# Thursday night: every 30 minutes from 18:00 to 23:30
-OnCalendar=Thu *-*-* 18..23:00/30:00
-# Friday morning: every 15 minutes from 00:00 to 14:00
-OnCalendar=Fri *-*-* 00..14:00/15:00
-# Friday afternoon: every 30 minutes from 14:00 to 23:30
-OnCalendar=Fri *-*-* 14..23:00/30:00
-# Wednesday: every 2 hours
-OnCalendar=Wed *-*-* 08..22:00/120:00
-# Daily fallback: 06:00 and 18:00
-OnCalendar=*-*-* 06:00:00
-OnCalendar=*-*-* 18:00:00
+# Tehran time (Pedram, 19 Azar 1405)
+# Saturday to Wednesday: once a day at 01:00
+OnCalendar=Sat,Sun,Mon,Tue,Wed *-*-* 01:00:00 Asia/Tehran
+# Thursday: every 3 hours until 21:00
+OnCalendar=Thu *-*-* 00..21/3:00:00 Asia/Tehran
+# Thursday 22:00 until Friday midnight: every 30 minutes
+OnCalendar=Thu *-*-* 22,23:00/30:00 Asia/Tehran
+OnCalendar=Fri *-*-* *:00/30:00 Asia/Tehran
 Persistent=true
 Unit=artgasht-scraper.service
 
