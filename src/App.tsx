@@ -1368,15 +1368,15 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIsCuratedModalOpen(true)}
-              className="clay-button clay-orange text-white px-4 py-2.5 text-sm font-bold flex items-center justify-center gap-2 rounded-full shadow-md hover:brightness-105 active:scale-95 transition-all shrink-0 cursor-pointer w-full sm:w-auto whitespace-nowrap"
+              className="clay-button clay-base text-[#10335e] dark:text-[#A3C2E4] border border-[#10335e]/15 dark:border-white/10 px-4 py-2.5 text-sm font-bold flex items-center justify-center gap-2 rounded-full active:scale-95 transition-all shrink-0 cursor-pointer w-full sm:w-auto whitespace-nowrap"
             >
-              <Sparkles className="w-4 h-4 text-white stroke-[2.2] shrink-0" aria-hidden="true" />
+              <Sparkles className="w-4 h-4 text-[#F76B1C] stroke-[2.2] shrink-0" aria-hidden="true" />
               <span>{isEn ? 'Curated Routes on Map' : 'گشت‌های آماده روی نقشه'}</span>
             </button>
           </div>
 
           {/* Quick Tour Presets: filters on one row, tours on another (user report, 17 Azar) */}
-          <div className="mt-4 pt-3.5 border-t border-[#E1E1E1] dark:border-stone-800 flex flex-col gap-3">
+          <div className="mt-3 pt-3 border-t border-[#E1E1E1] dark:border-stone-800 flex flex-col gap-2">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-bold text-stone-500 dark:text-stone-400 w-full sm:w-auto">
               {isEn ? 'Curated routes:' : 'تنظیم گشت‌های آماده:'}
@@ -1388,7 +1388,7 @@ export default function App() {
                 onClick={() => setCuratedTourMode('openings-only')}
                 className={`px-3.5 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   curatedTourMode === 'openings-only'
-                    ? 'bg-white dark:bg-gradient-to-b dark:from-[#252e40] dark:to-[#1a2130] text-[#F76B1C] dark:text-white shadow-sm dark:shadow-md border border-black/5 dark:border-white/10'
+                    ? 'bg-white dark:bg-gradient-to-b dark:from-[#252e40] dark:to-[#1a2130] text-[#3D5B99] dark:text-white shadow-sm dark:shadow-md border border-black/5 dark:border-white/10'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
                 }`}
                 title={isEn ? 'The ready-made routes below include only galleries with an opening this week. The gallery list is not filtered.' : 'گشت‌های آمادهٔ پایین فقط گالری‌هایی را دارند که این هفته افتتاحیه دارند. فهرست گالری‌ها فیلتر نمی‌شود.'}
