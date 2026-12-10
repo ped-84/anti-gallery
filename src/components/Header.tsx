@@ -10,7 +10,7 @@ interface HeaderProps {
   isStandalone?: boolean;
 }
 
-export const APP_VERSION = 'بتا V 1.219';
+export const APP_VERSION = 'بتا V 1.220';
 
 export const Header: React.FC<HeaderProps> = ({
   isDarkMode,
@@ -36,7 +36,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* English Brand Wordmark (Primary Logo, Enlarged) */}
             <div className="flex items-center group-hover:opacity-95 transition-opacity">
               <img
-                src="./icons/brand-wordmark-light.svg?v=1.219"
+                src="./icons/brand-wordmark-light.svg?v=1.220"
                 alt="art gasht"
                 width="160"
                 height="48"
@@ -44,7 +44,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="h-8 sm:h-10 md:h-12 w-auto object-contain block dark:hidden"
               />
               <img
-                src="./icons/brand-wordmark-dark.svg?v=1.219"
+                src="./icons/brand-wordmark-dark.svg?v=1.220"
                 alt="art gasht"
                 width="160"
                 height="48"
@@ -84,7 +84,7 @@ export const Header: React.FC<HeaderProps> = ({
             hrefLang={nextLocale}
             title={isEn ? 'مشاهده نسخه فارسی' : 'Switch to English (/en)'}
             aria-label={isEn ? 'Switch language to Persian' : 'Switch language to English'}
-            className="clay-button clay-base h-9 px-2.5 sm:px-3 flex items-center justify-center gap-1 text-2xs sm:text-xs font-bold rounded-full shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition-all no-underline whitespace-nowrap"
+            className="clay-button clay-base font-ubuntu h-9 px-2.5 sm:px-3 flex items-center justify-center gap-1 text-2xs sm:text-xs font-bold rounded-full shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition-all no-underline whitespace-nowrap"
           >
             <span className={locale === 'fa' ? 'text-[#F76B1C]' : 'text-stone-400 dark:text-stone-500'}>
               FA
