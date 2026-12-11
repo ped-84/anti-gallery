@@ -218,7 +218,7 @@ function isAdminAllowed(): boolean {
   return isStandaloneMode();
 }
 
-const APP_VERSION = 'بتا V 1.223';
+const APP_VERSION = 'بتا V 1.224';
 
 function getLastSyncTime(): string | null {
   try {
@@ -902,7 +902,7 @@ const pathOfUrl = (u: string) => {
 function missingGalleryinfoPosterPaths(): string[] {
   const paths = new Set<string>();
   for (const u of galleryinfoPosterUrls()) {
-    if (!fs.existsSync(imageCachePathFor(u))) {
+    if (!fs.existsSync(imageCachePathFor(u)) && !bundledGalleryinfoPoster(u)) {
       const p = pathOfUrl(u);
       if (p.startsWith('/Images/')) paths.add(p);
     }
@@ -1043,6 +1043,16 @@ function isAllowedProxyImageUrl(targetUrl: string): boolean {
 }
 
 // Proxy external gallery posters with persistent disk cache & immutable Cache-Control
+function bundledGalleryinfoPoster(url: string): string | null {
+  const m = String(url || '').match(/^https?:\/\/galleryinfo\.ir\/Images\/Events\/Event(?:Small)?_(\d+)\.jpg/i);
+  if (!m) return null;
+  for (const base of [path.join(process.cwd(), 'dist'), path.join(process.cwd(), 'public')]) {
+    const f = path.join(base, 'assets', 'events', 'gi', `Event_${m[1]}.jpg`);
+    if (fs.existsSync(f)) return f;
+  }
+  return null;
+}
+
 app.get('/api/image-proxy', async (req, res) => {
   const targetUrl = req.query.url as string;
   if (!isAllowedProxyImageUrl(targetUrl)) {
@@ -1060,6 +1070,16 @@ app.get('/api/image-proxy', async (req, res) => {
     res.setHeader('Content-Type', contentType);
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     return res.sendFile(cachedFilePath);
+  }
+
+  // Bundled copies of galleryinfo posters (public/assets/events/gi/Event_<id>.jpg), fetched from
+  // inside Iran when the server cannot reach galleryinfo.ir. EventSmall_<id> uses the same file.
+  const bundled = bundledGalleryinfoPoster(targetUrl);
+  if (bundled) {
+    fs.copyFile(bundled, cachedFilePath, () => {});
+    res.setHeader('Content-Type', 'image/jpeg');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    return res.sendFile(bundled);
   }
 
   try {
