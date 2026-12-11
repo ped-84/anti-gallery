@@ -1368,9 +1368,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIsCuratedModalOpen(true)}
-              className="clay-button clay-base text-[#10335e] dark:text-[#A3C2E4] border border-[#10335e]/15 dark:border-white/10 px-4 py-2.5 text-sm font-bold flex items-center justify-center gap-2 rounded-full active:scale-95 transition-all shrink-0 cursor-pointer w-full sm:w-auto whitespace-nowrap"
+              className="clay-button clay-orange text-white px-4 py-2.5 text-sm font-bold flex items-center justify-center gap-2 rounded-full shadow-sm hover:brightness-105 active:scale-95 transition-all shrink-0 cursor-pointer w-full sm:w-auto whitespace-nowrap"
             >
-              <Sparkles className="w-4 h-4 text-[#F76B1C] stroke-[2.2] shrink-0" aria-hidden="true" />
+              <Sparkles className="w-4 h-4 text-white stroke-[2.2] shrink-0" aria-hidden="true" />
               <span>{isEn ? 'Curated Routes on Map' : 'گشت‌های آماده روی نقشه'}</span>
             </button>
           </div>
