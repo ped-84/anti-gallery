@@ -153,7 +153,7 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({ isOpen, 
             />
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-bold text-stone-600 dark:text-stone-300">
-                {isEn ? 'Telegram ID (optional, for the bug-hunt prize)' : 'آیدی تلگرام (اختیاری، برای جایزهٔ چالش باگ)'}
+                {isEn ? 'Telegram ID (optional, if you want a reply)' : 'آیدی تلگرام (اختیاری، اگر جواب می‌خواهی)'}
               </span>
               <input
                 type="text"
