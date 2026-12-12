@@ -289,6 +289,19 @@ export function getExhibitionStatusEn(
   }
   const endG = parsePersianDateToGregorian(endSource);
 
+  // A gallery with no current show falls back to its last one; never call a finished show «Ongoing».
+  if (isExpired) {
+    return {
+      isThisWeek: false,
+      isExpired: true,
+      isClosingToday: false,
+      isClosingSoon: false,
+      statusBadge: endG ? `Ended (${endG.formattedShort})` : 'Ended',
+      badgeType: 'ended',
+      closingLabel: endG ? `Ended ${endG.formattedShort}` : undefined
+    };
+  }
+
   if (isThisWeek) {
     return {
       isThisWeek: true,

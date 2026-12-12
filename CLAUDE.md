@@ -28,6 +28,7 @@ Create it as a Google Doc or Sheet there, not in My Drive root and not only as a
 ## Lessons from incidents (keep adding)
 Standing rule (Pedram, 11 Dey 1405): after every incident or surprising bug, add one line here in the same PR as the fix: what broke, why, and the rule that prevents it. Never delete old lines; edit one only if the rule changed.
 
+- 2026-12-12 · v1.227 · ~30 finished shows said «در حال برگزاری» in the «همه» tab: GalleryCard falls back to `exhibitions[0]` and getExhibitionStatus had no ended state. Rule: every status function returns `ended` for a past end date; `scripts/test-exhibition-status.ts` must pass in CI.
 - 2026-12-12 · v1.226 · Search «کریمخان» found half of «کریم‌خان» (12 vs 24): ZWNJ became a space but joined and spaced forms never met. Rule: search compares text and query with spaces removed (`searchIncludes`, `matchesAtWordStart`); `scripts/test-search.ts` must pass in CI.
 - 2026-12-11 · v1.222 · New posters blank (16 cards, 502 from `/api/image-proxy`). Frankfurt cannot reach galleryinfo.ir and the bridge sent text only. Rule: any new data from galleryinfo must bring its images through a path that runs inside Iran (bridge with `posters`, or the relay); after each sync check `/api/missing-posters` is empty or near empty.
 - 2026-12-11 · v1.223 · The bridge fix still needed Pedram inside Iran. Rule: a data problem must have an automatic path that runs without him; posters now also come from darz.art and Telegram (`scripts/fill-posters-darz.cjs`, at start, after each sync, every 6 h).
