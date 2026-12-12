@@ -52,8 +52,14 @@ export const EXHIBITION_CORRECTIONS: Record<number, ExhibitionCorrection> = {
       'Amirshahrokh Faryoosefi, Ahmad Mazadi, Alireza Eskandari, Alireza Sadatmand, Azim Fallah, Mahya Toloukian, Omid Khakbaz, Hossein Shirazi, Hossein Bahrami, Hossein Ehsaei, Ali Zandi Shafagh, Kazem Khorasani, Amin Ashrafian, Barbod Yazdani, Marjan Vanaki, Amirhossein Ghoochibeig'
   },
   21689: { titleEn: 'Tonality of the Fist' },
-  21688: { artistEn: 'Hamid Fateh' },
+  // Poster (Iwan Gallery): «TRAUMA / تروما», Hamid Fateh. The site showed the transliteration «Tarouma».
+  21688: { artistEn: 'Hamid Fateh', titleEn: 'Trauma' },
   21667: { artistEn: 'Mahshad Safavi' },
   21670: { artistEn: 'Ilgar Rahimi' },
-  21704: { artistEn: 'Narges Sheikhi' }
+  // Poster (Javid Gallery): «Revision / واخوانی», «Narges Sheykhi».
+  21704: { artistEn: 'Narges Sheykhi', titleEn: 'Revision' },
+  // Poster (Ehsan, group show of 11 artists): «برگزارکننده: پوریا حیدری». galleryinfo leaves the artist empty.
+  21728: { artist: 'برگزارکننده: پوریا حیدری', artistEn: 'Organized by Pouria Heidari', type: 'نمایشگاه گروهی هنرهای تجسمی' },
+  // Poster (Naghsh-e Negar): «چهارمین نمایشگاه گروهی خط و تجربه‌های ساختارشکنانه», «استاد راهنما: مهدی فریمانی».
+  21733: { artist: 'استاد راهنما: مهدی فریمانی', artistEn: 'Supervised by Mehdi Farimani', type: 'نمایشگاه گروهی خوشنویسی' }
 };
