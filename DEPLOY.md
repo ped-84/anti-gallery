@@ -157,3 +157,15 @@ curl -s https://artgasht.com/health | jq
 curl -s https://artgasht.ir/health | jq
 ```
 خروجی باید `status: "ok"`، `runningVersion` و (در آینه) `lastSyncFromPrimary`، `adminEnabled: false` و `scraperEnabled: false` را نشان دهد.
+
+---
+
+## ۸. دامنهٔ artgasht.ir تا آماده شدن سرور ایران (ریدایرکت موقت)
+
+تا وقتی سرور آینه در ایران خریده و راه‌اندازی نشده، `artgasht.ir` و `www.artgasht.ir` با کد ۳۰۱ به `artgasht.com` می‌روند (همان مسیر و پارامترها). یک سایت در موتورهای جست‌وجو می‌ماند و canonical، sitemap و hreflang همه روی `artgasht.com` هستند.
+
+۱. در پنل DNS دامنه (نیم‌سرورهای فعلی `ns1.hostiran.net` و `ns2.hostiran.net`)، رکورد A ریشهٔ `artgasht.ir` را روی `62.144.51.43` بگذار. رکورد `www` همان CNAME به ریشه بماند. در nic.ir کاری لازم نیست.
+۲. وقتی `artgasht.ir` به این IP رسید، در GitHub Actions گردش‌کار «Add artgasht.ir redirect to Caddy» را دستی اجرا کن. این گردش‌کار اول DNS را چک می‌کند، بعد فقط یک بلوک به کانفیگ زندهٔ Caddy اضافه می‌کند (فایل را جایگزین نمی‌کند، چون این سرور سایت‌های دیگر را هم سرو می‌کند)، از آن نسخهٔ پشتیبان می‌گیرد، `caddy validate` می‌زند و reload می‌کند. اگر validate یا reload شکست بخورد، نسخهٔ پشتیبان برمی‌گردد. در آخر ریدایرکت را از بیرون چک می‌کند. دو بار اجرا شدنش ضرری ندارد.
+۳. گواهی را Caddy خودش می‌گیرد؛ اگر چک آخر به‌خاطر گواهی قرمز شد، چند دقیقه بعد دوباره اجرا کن.
+
+وقتی سرور ایران آماده شد: رکورد A را به IP سرور ایران عوض کن، روی آن سرور `Caddyfile.iran.example` را بگذار و بلوک `artgasht.ir` را از Caddy فرانکفورت (و از `Caddyfile` این مخزن) بردار.

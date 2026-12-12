@@ -65,3 +65,15 @@ artgasht.com, www.artgasht.com {
         }
     }
 }
+
+# ========================================================
+# artgasht.ir (Iranian domain, approved 21 Azar 1405)
+# Until the Iran mirror server exists, artgasht.ir only redirects (301) to artgasht.com,
+# so search engines keep one site. Certificate: automatic, once DNS points here.
+# When the Iran VPS is live, point artgasht.ir there (Caddyfile.iran.example) and remove this block.
+# The live server config is applied by the manual workflow "Add artgasht.ir redirect to Caddy".
+# ========================================================
+
+artgasht.ir, www.artgasht.ir {
+    redir https://artgasht.com{uri} permanent
+}
