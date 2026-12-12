@@ -486,7 +486,7 @@ export interface ExhibitionStatusInfo {
   isClosingToday: boolean;
   isClosingSoon: boolean;
   statusBadge: string;
-  badgeType: 'opening' | 'closing-today' | 'closing-soon' | 'ongoing';
+  badgeType: 'opening' | 'closing-today' | 'closing-soon' | 'ongoing' | 'ended';
   closingLabel?: string;
 }
 
@@ -530,6 +530,19 @@ export function getExhibitionStatus(
   }
 
   const closingFormatted = cleanEnd ? toPersianDigits(cleanEnd) : '';
+
+  // A gallery with no current show falls back to its last one; never call a finished show «در حال برگزاری».
+  if (isExpired) {
+    return {
+      isThisWeek: false,
+      isExpired: true,
+      isClosingToday: false,
+      isClosingSoon: false,
+      statusBadge: closingFormatted ? `پایان‌یافته (${closingFormatted})` : 'پایان‌یافته',
+      badgeType: 'ended',
+      closingLabel: closingFormatted ? `پایان ${closingFormatted}` : undefined
+    };
+  }
 
   if (isThisWeek) {
     const rawOpen = exhibition.openingDate ? toPersianDigits(exhibition.openingDate) : 'جمعه این هفته';

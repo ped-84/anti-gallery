@@ -164,6 +164,8 @@ export const GalleryCard: React.FC<GalleryCardProps> = ({
     statusColors = 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800';
   } else if (status?.badgeType === 'closing-soon') {
     statusColors = 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-800';
+  } else if (status?.badgeType === 'ended') {
+    statusColors = 'bg-stone-100 dark:bg-stone-800/60 text-stone-600 dark:text-stone-300 border-stone-300 dark:border-stone-600';
   }
 
   return (
@@ -323,7 +325,7 @@ export const GalleryCard: React.FC<GalleryCardProps> = ({
                 )}
               </span>
 
-              {hoursText && (
+              {hoursText && status?.badgeType !== 'ended' && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-stone-900/80 text-[#1d2d4c] dark:text-stone-200 border border-[#10335e]/10 dark:border-stone-700 whitespace-nowrap">
                   <Clock className="w-3.5 h-3.5 shrink-0 text-[#3D5B99] dark:text-[#A3C2E4]" aria-hidden="true" />
                   <bdi>{hoursText}</bdi>

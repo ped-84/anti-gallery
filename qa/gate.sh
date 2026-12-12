@@ -6,4 +6,5 @@ npx tsc --noEmit
 npm run build
 node scripts/smoke-test.mjs
 npx tsx scripts/test-search.ts
+npx tsx scripts/test-exhibition-status.ts
 echo 'qa/gate.sh: all project checks passed'
