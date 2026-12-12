@@ -5,4 +5,5 @@ npm ci
 npx tsc --noEmit
 npm run build
 node scripts/smoke-test.mjs
+npx tsx scripts/test-search.ts
 echo 'qa/gate.sh: all project checks passed'
