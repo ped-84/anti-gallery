@@ -18,7 +18,11 @@ env:
   REMOTE_DIR: /opt/artgasht
 
 jobs:
+  qa-gate:
+    uses: ./.github/workflows/qa-gate.yml
+
   deploy:
+    needs: qa-gate
     name: Check, build and deploy
     runs-on: ubuntu-latest
     timeout-minutes: 30
