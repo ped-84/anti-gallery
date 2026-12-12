@@ -22,11 +22,22 @@ jobs:
           test -f QA.md || { echo "::error::QA.md is missing (qa-gate Level 0)"; exit 1; }
           test -f qa/gate.sh || { echo "::error::qa/gate.sh is missing"; exit 1; }
           grep -qs "qa-gate" CLAUDE.md AGENTS.md || { echo "::error::the qa-gate rule is missing from CLAUDE.md/AGENTS.md"; exit 1; }
+      - name: Secret scan of the checked-out code, before any install (report-only until 2027-01-11)
+        continue-on-error: true
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.18.4 detect --no-git --source /repo --redact --no-banner --report-format json --report-path /repo/.gitleaks-report.json || true
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, collections
+          d = json.load(open('.gitleaks-report.json'))
+          print(f"secret-scan findings: {len(d)} (values redacted)")
+          c = collections.Counter((x['RuleID'], x['File'].replace('/repo/', '')) for x in d)
+          for (rule, f), n in c.most_common(40):
+              print(f"{n:4d}  {rule:28s} {f}")
+          raise SystemExit(1 if d else 0)
+          PY
+          rm -f .gitleaks-report.json
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Project checks (qa/gate.sh)
         run: bash qa/gate.sh
-      - name: Secret scan of the working tree (report-only until 2027-01-11)
-        continue-on-error: true
-        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.18.4 detect --no-git --source /repo --redact --no-banner
