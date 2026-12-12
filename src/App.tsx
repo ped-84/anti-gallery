@@ -22,6 +22,7 @@ import {
   isExhibitionExpired,
   isLatestOpeningBatchThisWeek,
   normalizeForSearch,
+  searchIncludes,
   matchesAtWordStart,
   formatGalleryAddress
 } from './utils/persianUtils';
@@ -444,7 +445,7 @@ export default function App() {
         // Names, titles and artists match anywhere; addresses, areas and show types only at the
         // start of a word, so «ارسیا» no longer finds a gallery whose address has «پارسیان».
         const q = normalizeForSearch(searchQuery);
-        const has = (s?: string | null) => normalizeForSearch(s).includes(q);
+        const has = (s?: string | null) => searchIncludes(s, q);
         const startsWord = (s?: string | null) => matchesAtWordStart(s, q);
         const matchesName =
           has(gallery.nameFa) ||

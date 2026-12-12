@@ -388,6 +388,14 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
                         {isEn ? 'Ends Today' : 'امروز پایان'}
                       </span>
                     );
+                  } else if (status.badgeType === 'ended') {
+                    badgeColors = 'bg-stone-100/95 dark:bg-stone-800/60 text-stone-600 dark:text-stone-300 border-stone-300 dark:border-stone-600';
+                    clockColor = 'text-stone-500 dark:text-stone-400';
+                    timeBadge = (
+                      <span className="text-xs sm:text-xs font-bold bg-stone-500 dark:bg-stone-600 text-white px-2.5 py-1 rounded-xl shadow-xs shrink-0 whitespace-nowrap">
+                        {isEn ? 'Ended' : 'تمام شده'}
+                      </span>
+                    );
                   } else if (isClosingSoon) {
                     badgeColors = 'bg-amber-50/95 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-800';
                     timeBadge = (

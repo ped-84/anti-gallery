@@ -486,7 +486,7 @@ export interface ExhibitionStatusInfo {
   isClosingToday: boolean;
   isClosingSoon: boolean;
   statusBadge: string;
-  badgeType: 'opening' | 'closing-today' | 'closing-soon' | 'ongoing';
+  badgeType: 'opening' | 'closing-today' | 'closing-soon' | 'ongoing' | 'ended';
   closingLabel?: string;
 }
 
@@ -530,6 +530,19 @@ export function getExhibitionStatus(
   }
 
   const closingFormatted = cleanEnd ? toPersianDigits(cleanEnd) : '';
+
+  // A gallery with no current show falls back to its last one; never call a finished show «در حال برگزاری».
+  if (isExpired) {
+    return {
+      isThisWeek: false,
+      isExpired: true,
+      isClosingToday: false,
+      isClosingSoon: false,
+      statusBadge: closingFormatted ? `پایان‌یافته (${closingFormatted})` : 'پایان‌یافته',
+      badgeType: 'ended',
+      closingLabel: closingFormatted ? `پایان ${closingFormatted}` : undefined
+    };
+  }
 
   if (isThisWeek) {
     const rawOpen = exhibition.openingDate ? toPersianDigits(exhibition.openingDate) : 'جمعه این هفته';
@@ -856,14 +869,46 @@ export function normalizeForSearch(s?: string | null): string {
     .trim();
 }
 
-/** True if `query` (already normalized) starts a word in `text`: «کریم» matches «خیابان کریمخان», «ارسیا» does not match «پارسیان». */
-export function matchesAtWordStart(text: string | null | undefined, query: string): boolean {
-  if (!query) return false;
+const WORD_BREAK = /[\s،,.\-()/:؛«»"']/;
+
+/**
+ * Normalized text with its spaces removed, and for each remaining character whether it starts a word.
+ * Persian writes the same word joined, spaced or with a ZWNJ («کریمخان», «کریم خان», «کریم‌خان»), so
+ * search compares both sides without spaces (escape 21 Azar 1405: «کریمخان» found 12 galleries, «کریم‌خان» 24).
+ */
+function compactWithWordStarts(text: string | null | undefined): { s: string; starts: boolean[] } {
   const t = normalizeForSearch(text);
-  let i = t.indexOf(query);
+  let s = '';
+  const starts: boolean[] = [];
+  for (let i = 0; i < t.length; i++) {
+    if (/\s/.test(t[i])) continue;
+    s += t[i];
+    starts.push(i === 0 || WORD_BREAK.test(t[i - 1]));
+  }
+  return { s, starts };
+}
+
+const compactQuery = (query: string) => query.replace(/\s+/g, '');
+
+/** True if `query` (already normalized) occurs anywhere in `text`, ignoring spaces on both sides. */
+export function searchIncludes(text: string | null | undefined, query: string): boolean {
+  const q = compactQuery(query);
+  if (!q) return false;
+  return normalizeForSearch(text).replace(/\s+/g, '').includes(q);
+}
+
+/**
+ * True if `query` (already normalized) starts a word in `text`, ignoring spaces on both sides:
+ * «کریم» and «کریم خان» match «خیابان کریمخان»; «ارسیا» does not match «پارسیان».
+ */
+export function matchesAtWordStart(text: string | null | undefined, query: string): boolean {
+  const q = compactQuery(query);
+  if (!q) return false;
+  const { s, starts } = compactWithWordStarts(text);
+  let i = s.indexOf(q);
   while (i !== -1) {
-    if (i === 0 || /[\s،,.\-()/:؛«»"']/.test(t[i - 1])) return true;
-    i = t.indexOf(query, i + 1);
+    if (starts[i]) return true;
+    i = s.indexOf(q, i + 1);
   }
   return false;
 }
