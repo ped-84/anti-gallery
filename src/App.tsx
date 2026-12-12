@@ -302,7 +302,7 @@ export default function App() {
     }
     const t = setTimeout(() => {
       showToast(
-        isEn ? 'Art Gasht bug hunt' : 'چالش شکار باگ آرت‌گشت',
+        isEn ? 'Help improve Art Gasht' : 'به بهتر شدن آرت‌گشت کمک کن',
         isEn ? 'Look around; whenever something is wrong, send it from «Report a problem».' : 'سایت را بگرد؛ هر جا مشکلی دیدی، از «گزارش مشکل» بفرست.',
         'info',
         15000,

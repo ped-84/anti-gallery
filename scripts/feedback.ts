@@ -2,7 +2,7 @@
  * «گزارش مشکل»: POST /api/report from the 10-second report dialog.
  * Stored in data/reports.jsonl on the volume and forwarded to the ambassador-bot admins.
  * No names or raw IPs are stored; a salted IP hash is kept only in memory for rate limiting.
- * A Telegram ID is stored only when the person types one (optional field, for the bug-hunt prize).
+ * A Telegram ID is stored only when the person types one (optional field, so we can reply).
  */
 import fs from 'fs';
 import path from 'path';
