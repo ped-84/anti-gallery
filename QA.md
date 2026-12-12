@@ -42,7 +42,7 @@ Quality record for this repo under the qa-gate standard (master: ped-84/project-
 - Data validators run report-only (audit-data.ts).
 - CSP is Report-Only.
 - No production synthetic monitoring or error beacon.
-- Secret scan (report-only) flags 1 item: the Neshan web key `web.cd0b…` hard-coded in server.ts and InteractiveMap.tsx. It is a browser key by design, but no domain restriction was found in the Neshan panel, so anyone can use the credit. Decide before 2027-01-11 (when the scan becomes blocking): restrict the key to artgasht.com, or record it as an accepted exception in `.gitleaksignore` with the reason.
+- Neshan web key `web.cd0b…` is in the client code by design (a web map key must reach the browser). Pedram checked the Neshan panel on 21 Azar 1405: it has no domain restriction. Accepted exception, recorded in `.gitleaksignore`. Mitigation: keep the prepaid credit low and check daily usage in the Neshan panel each week (about 1,200 toman a day on 18 Azar); a sudden jump means the key is being abused, then rotate it. Ask Neshan support whether a referrer or domain lock exists.
 
 ## Escapes
 - Bug challenge, 16–20 Azar 1405: about 35 real defects found by outside testers (Mohsen 7, Erfan 2, Anahita about 25) and fixed in 1.205–1.210. Regression tests still to be written for each; classes: state on refresh/share, contact data inside addresses, open sync endpoint, internal fields in public API, Arabic ی/ک search, SEO tags, security headers.

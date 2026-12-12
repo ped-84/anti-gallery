@@ -1,0 +1,5 @@
+# Accepted secret-scan exceptions (qa-gate). Each line needs a reason in QA.md.
+# Neshan web map key: a browser key by design (it must reach the client to load
+# the map). Neshan's panel has no domain restriction (checked by Pedram, 21 Azar
+# 1405). Mitigation: low prepaid credit and the weekly usage check in QA.md.
+src/components/InteractiveMap.tsx:generic-api-key:51
