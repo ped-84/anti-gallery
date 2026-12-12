@@ -1,0 +1,101 @@
+name: Add artgasht.ir redirect to Caddy
+
+# Manual only (Actions > this workflow > Run workflow). Adds the artgasht.ir → artgasht.com
+# redirect block to the live Caddy config on the Frankfurt server, which also serves other
+# sites, so it never replaces the file: it appends one block, validates, and reloads.
+# Run it only after the A record of artgasht.ir points to the server (it checks this first).
+# Safe to run twice: if artgasht.ir is already in the config it only re-checks the redirect.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+env:
+  DEPLOY_HOST: 62.144.51.43
+  DEPLOY_USER: deploy
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: DNS of artgasht.ir points to the server
+        run: |
+          for name in artgasht.ir www.artgasht.ir; do
+            ip=$(getent ahostsv4 "$name" | awk 'NR==1{print $1}')
+            echo "$name -> ${ip:-none}"
+            if [ "$ip" != "$DEPLOY_HOST" ]; then
+              echo "::error::$name does not point to $DEPLOY_HOST yet. Change the A record at the registrar first, then run this again."
+              exit 1
+            fi
+          done
+
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          chmod 644 ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<CFG
+          Host production
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            IdentityFile ~/.ssh/id_deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking accept-new
+            ServerAliveInterval 15
+          CFG
+
+      - name: Append the block, validate, reload (restore on failure)
+        run: |
+          ssh production 'bash -s' <<'REMOTE'
+          set -eu
+          CF=$(systemctl show -p ExecStart caddy 2>/dev/null | grep -o -- '--config [^ ;]*' | awk '{print $2}' | head -1 || true)
+          CF=${CF:-/etc/caddy/Caddyfile}
+          echo "Live Caddy config: $CF"
+          if sudo -n grep -q 'artgasht\.ir' "$CF"; then
+            echo "artgasht.ir is already in $CF: nothing to add."
+            exit 0
+          fi
+          BAK="$CF.bak-$(date +%Y%m%d%H%M%S)"
+          sudo -n cp "$CF" "$BAK"
+          echo "Backup: $BAK"
+          printf '\n# artgasht.ir: 301 to artgasht.com until the Iran mirror exists (anti-gallery repo, Caddyfile)\nartgasht.ir, www.artgasht.ir {\n    redir https://artgasht.com{uri} permanent\n}\n' | sudo -n tee -a "$CF" > /dev/null
+          if ! sudo -n caddy validate --config "$CF" --adapter caddyfile; then
+            echo "Validation failed: restoring the backup."
+            sudo -n cp "$BAK" "$CF"
+            exit 1
+          fi
+          if ! sudo -n systemctl reload caddy; then
+            echo "Reload failed: restoring the backup and reloading the old config."
+            sudo -n cp "$BAK" "$CF"
+            sudo -n systemctl reload caddy || true
+            exit 1
+          fi
+          echo "Caddy reloaded with the artgasht.ir block."
+          REMOTE
+
+      - name: Check the redirect (waits for the certificate)
+        run: |
+          for i in $(seq 1 18); do
+            loc=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' https://artgasht.ir/en?x=1 || true)
+            echo "try $i: $loc"
+            if [ "$loc" = "301 https://artgasht.com/en?x=1" ]; then
+              www=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' https://www.artgasht.ir/ || true)
+              echo "www: $www"
+              [ "$www" = "301 https://artgasht.com/" ] && { echo "Redirect works."; exit 0; }
+            fi
+            sleep 10
+          done
+          echo "::error::https://artgasht.ir does not redirect yet (certificate may still be pending). Run this workflow again in a few minutes."
+          exit 1
