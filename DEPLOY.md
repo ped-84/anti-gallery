@@ -22,7 +22,11 @@
 
 ```bash
 mkdir -p ~/setup && cd ~/setup
-curl -fsSL https://raw.githubusercontent.com/ped-84/anti-gallery/main/scripts/setup-server.sh -o setup-server.sh
+# The repo is private (since 21 Azar 1405): use a fine-grained GitHub token with read-only Contents access to ped-84/anti-gallery.
+# Type it at the prompt; do not save it on the server.
+read -rsp 'GitHub token: ' GH_TOKEN; echo
+curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github.raw' https://api.github.com/repos/ped-84/anti-gallery/contents/scripts/setup-server.sh -o setup-server.sh
+unset GH_TOKEN
 sudo bash setup-server.sh
 ```
 
