@@ -1,0 +1,47 @@
+# QA.md — Art Gasht (artgasht.com)
+
+Quality record for this repo under the qa-gate standard (master: ped-84/project-hub `docs/qa-gate`). Baseline added 21 Azar 1405 (2026-12-12). Anything marked "to define" is filled in by the first Level 2 audit; until then it counts as not checked.
+
+## Status
+- Activity: active
+- ASVS level: L2 (admin panel, ambassador and reporter contact data)
+- Last Level 2 audit: none yet
+- Gate status: baseline only (compliance + project checks)
+
+## How the gate runs here
+- `.github/workflows/qa-gate.yml` runs on every PR, daily, and on demand. Blocking: compliance and `qa/gate.sh`. Report-only until 2027-01-11, then blocking: secret scan.
+- `qa/gate.sh`: npm ci, typecheck, production build, backend smoke test (same as ci.yml).
+- Production lock: `deploy.yml` runs the `qa-gate` job first and deploys only if it passes. Data-bot commits marked [skip ci] do not run deploy.yml.
+
+## Critical journeys
+- Home lists this week's Tehran exhibitions (Persian digits, Tehran only).
+- Pick galleries → route by walk or drive → open in Google Maps, Neshan or Waze.
+- Ready tour link `?tour=karimkhan&mode=walk` opens the tour directly.
+- Shared route link `?g=<ids>&mode=walk` reproduces the same route after refresh.
+- Report a problem (`?report=1`) reaches the bot.
+- Hidden admin path: login, edit, soft delete; `/admin` shows the normal site.
+- Scheduled sync (galleryinfo, Telegram, darz.art) updates data without overwriting the volume.
+
+## Endpoint inventory
+- To define from server.ts. Known: `/health` (public: version, status), `/api/galleries` (public), `/api/sync-status`, admin routes behind ADMIN_PATH and login, `/api/admin/galleryinfo-import` (password).
+
+## Data sources
+- galleryinfo.ir API, Telegram @galleryinfo_ir, darz.art; seed `src/data/galleries.json`; server volume is the source of truth.
+
+## Matrix
+- Widths 360, 768, 1280; light and dark; RTL (Persian).
+
+## Budgets
+- To define after the first Lighthouse and bundle measurement.
+
+## Threat model
+- To define in the first Level 2 audit.
+
+## Known gaps (from the baseline)
+- No E2E journeys yet (Level 0 CI blueprint not built).
+- Data validators run report-only (audit-data.ts).
+- CSP is Report-Only.
+- No production synthetic monitoring or error beacon.
+
+## Escapes
+- Bug challenge, 16–20 Azar 1405: about 35 real defects found by outside testers (Mohsen 7, Erfan 2, Anahita about 25) and fixed in 1.205–1.210. Regression tests still to be written for each; classes: state on refresh/share, contact data inside addresses, open sync endpoint, internal fields in public API, Arabic ی/ک search, SEO tags, security headers.

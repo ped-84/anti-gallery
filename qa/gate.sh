@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# qa-gate project checks. Keep in step with QA.md.
+set -euo pipefail
+npm ci
+npx tsc --noEmit
+npm run build
+node scripts/smoke-test.mjs
+echo 'qa/gate.sh: all project checks passed'

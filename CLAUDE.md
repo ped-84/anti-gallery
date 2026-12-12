@@ -36,3 +36,9 @@ Standing rule (Pedram, 11 Dey 1405): after every incident or surprising bug, add
 - 2026-12-10 · Search sat below a 530 px map placeholder (y≈1016 px). Rule: on a UI change, check where the primary controls land on a 1487×602 and a 375×812 viewport.
 - Verification limits: the Claude shell cannot reach artgasht.com or galleryinfo.ir (proxy); WebFetch cannot fetch images. To test the live site from outside, use a GitHub Actions run (and delete the temporary branch afterwards).
 
+## Quality gate (qa-gate, mandatory since 21 Azar 1405)
+- Follow the qa-gate skill. Master copy: ped-84/project-hub `docs/qa-gate` (read it if your copy is older).
+- Before coding, classify the change S, M or L and meet that tier's gate. No merge without it.
+- No campaign, launch, paid testing or bug bounty without a passing Level 2 audit finished at least 72 hours before.
+- `QA.md` is this repo's quality record (journeys, endpoints, data, budgets, escapes). `qa/gate.sh` is what the `qa-gate` CI job runs. Never weaken, skip or bypass the gate to get a change out; fix the cause.
+- Every bug found outside the gate gets a failing test first, then the fix, then a line under Escapes in `QA.md`.

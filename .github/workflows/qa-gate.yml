@@ -1,0 +1,32 @@
+name: qa-gate
+# Mandatory quality gate (qa-gate standard, ped-84/project-hub docs/qa-gate).
+# Runs on every PR, daily on schedule, on demand, and before production
+# deploys that call it. Do not remove or weaken without Pedram's decision.
+on:
+  pull_request:
+  schedule:
+    - cron: '7 1 * * *'
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  qa-gate:
+    name: qa-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compliance (QA.md, gate script, qa-gate rule)
+        run: |
+          test -f QA.md || { echo "::error::QA.md is missing (qa-gate Level 0)"; exit 1; }
+          test -f qa/gate.sh || { echo "::error::qa/gate.sh is missing"; exit 1; }
+          grep -qs "qa-gate" CLAUDE.md AGENTS.md || { echo "::error::the qa-gate rule is missing from CLAUDE.md/AGENTS.md"; exit 1; }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Project checks (qa/gate.sh)
+        run: bash qa/gate.sh
+      - name: Secret scan of the working tree (report-only until 2027-01-11)
+        continue-on-error: true
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.18.4 detect --no-git --source /repo --redact --no-banner
