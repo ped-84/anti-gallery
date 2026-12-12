@@ -42,3 +42,4 @@ Standing rule (Pedram, 11 Dey 1405): after every incident or surprising bug, add
 - No campaign, launch, paid testing or bug bounty without a passing Level 2 audit finished at least 72 hours before.
 - `QA.md` is this repo's quality record (journeys, endpoints, data, budgets, escapes). `qa/gate.sh` is what the `qa-gate` CI job runs. Never weaken, skip or bypass the gate to get a change out; fix the cause.
 - Every bug found outside the gate gets a failing test first, then the fix, then a line under Escapes in `QA.md`.
+- Merge permission (Pedram, 21 Azar 1405): Claude may merge its own qa-gate PRs (changes only to qa-gate.yml, QA.md, qa/gate.sh and this qa-gate rule text) once CI is green, without asking. App code still follows this repo's own merge rule. ViraChef ships only through its release process.
