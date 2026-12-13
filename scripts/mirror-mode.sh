@@ -4,6 +4,7 @@
 # Controls operational mode of Iran VPS:
 #   standalone  - Unlocks local admin panel, stops automated sync timer.
 #   mirror      - Restores read-only replica mode, restarts sync timer.
+#                 (`mirror --discard` drops unmerged local edits after saving a copy in backups/)
 #   merge-back  - Reconciles and merges edits made during shutdown back to primary.
 #
 # Usage:
@@ -18,6 +19,7 @@ MODE="${1:-}"
 APP_DIR="${APP_DIR:-/opt/artgasht}"
 DATA_DIR="${DATA_DIR:-${APP_DIR}/data}"
 STANDALONE_FILE="${DATA_DIR}/STANDALONE"
+BASE_FILE="${DATA_DIR}/galleries.standalone-base.json"
 ENV_FILE="${APP_DIR}/.env"
 
 if [ -f "$ENV_FILE" ]; then
@@ -41,6 +43,10 @@ SSH_CMD="ssh -p ${PRIMARY_PORT} -i ${PRIMARY_KEY} -o IdentitiesOnly=yes -o Conne
 case "$MODE" in
     standalone)
         echo -e "\n\033[1;33m⚠️  [آرت‌گشت] فعال‌سازی حالت اضطراری مستقل (STANDALONE Mode)...\033[0m"
+        # Snapshot of the data when standalone starts: lets sync-pull tell local edits from stale copies.
+        if [ ! -f "$BASE_FILE" ] && [ -f "${DATA_DIR}/galleries.json" ]; then
+            cp -p "${DATA_DIR}/galleries.json" "$BASE_FILE"
+        fi
         touch "$STANDALONE_FILE"
         systemctl stop artgasht-sync.timer 2>/dev/null || true
         echo -e "\033[1;32m✅ پرچم STANDALONE ایجاد شد.\033[0m"
@@ -53,6 +59,19 @@ case "$MODE" in
     mirror)
         echo -e "\n\033[1;34m🔄 [آرت‌گشت] بازگشت به حالت آینه (Read-Only Mirror Mode)...\033[0m"
         rm -f "$STANDALONE_FILE"
+        if [ -f "$BASE_FILE" ]; then
+            if [ "${2:-}" = "--discard" ]; then
+                mkdir -p "${DATA_DIR}/backups"
+                cp -p "${DATA_DIR}/galleries.json" "${DATA_DIR}/backups/galleries_discarded_$(date +%Y%m%d_%H%M%S).json"
+                rm -f "$BASE_FILE"
+                echo "  - ویرایش‌های محلی دور ریخته شد (نسخه‌ای در backups/ مانده)؛ همگام‌سازی بعدی داده را از آلمان می‌گیرد."
+            elif cmp -s "${DATA_DIR}/galleries.json" "$BASE_FILE"; then
+                rm -f "$BASE_FILE"
+            else
+                echo "  ⚠️ ویرایش محلی ثبت‌نشده در آلمان هست؛ همگام‌سازی فقط ویرایش‌های جدیدتر را نگه می‌دارد."
+                echo "    اول merge-back را اجرا کنید، یا با «mirror --discard» ویرایش‌ها را دور بریزید."
+            fi
+        fi
         systemctl start artgasht-sync.timer 2>/dev/null || true
         echo -e "\033[1;32m✅ پرچم STANDALONE حذف شد.\033[0m"
         echo -e "  - پنل مدیریت مجدداً غیرفعال و سرور به حالت فقط-خواندنی برگشت."
@@ -96,7 +115,7 @@ case "$MODE" in
         rm -f "${DATA_DIR}/galleries_primary.json"
 
         # 7. Restore Mirror mode
-        rm -f "$STANDALONE_FILE"
+        rm -f "$STANDALONE_FILE" "$BASE_FILE"
         systemctl start artgasht-sync.timer 2>/dev/null || true
 
         echo -e "\n\033[1;32m🎉 ادغام اطلاعات با موفقیت کامل انجام شد!\033[0m"

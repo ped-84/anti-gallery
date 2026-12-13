@@ -45,6 +45,7 @@ log() {
 }
 
 # Prevent overlapping runs when a release tar download takes longer than 5 minutes
+BASE_FILE="${DATA_DIR}/galleries.standalone-base.json"
 LOCK_FILE="${DATA_DIR}/.sync.lock"
 exec 9>"$LOCK_FILE"
 if ! flock -n 9; then
@@ -79,7 +80,10 @@ SSH_CMD="ssh -p ${PRIMARY_PORT} -i ${PRIMARY_KEY} -o IdentitiesOnly=yes -o Conne
 # 2. Sync Data (galleries.json + uploads/)
 if rsync -avz --timeout=20 -e "$SSH_CMD" "${PRIMARY_USER}@${PRIMARY_HOST}:${PRIMARY_DATA_PATH}/galleries.json" "${DATA_DIR}/galleries.json.tmp" >>"$LOG_FILE" 2>&1; then
     if node -e "JSON.parse(require('fs').readFileSync('${DATA_DIR}/galleries.json.tmp'))" >/dev/null 2>&1; then
-        if [ -f "${DATA_DIR}/galleries.json" ] && [ -f "${APP_DIR}/scripts/merge-galleries.cjs" ]; then
+        # A mirror is a replica: take Frankfurt's file as is. Only while edits made in STANDALONE mode are
+        # still pending (galleries.standalone-base.json exists) are local records kept, and then only the
+        # ones with a strictly newer updatedAt. (Merging on every sync kept stale copies of 14 galleries.)
+        if [ -f "$BASE_FILE" ] && [ -f "${DATA_DIR}/galleries.json" ] && [ -f "${APP_DIR}/scripts/merge-galleries.cjs" ]; then
             node "${APP_DIR}/scripts/merge-galleries.cjs" "${DATA_DIR}/galleries.json.tmp" "${DATA_DIR}/galleries.json" "${DATA_DIR}/galleries.json.merged" >>"$LOG_FILE" 2>&1 || true
             if [ -f "${DATA_DIR}/galleries.json.merged" ]; then
                 mv "${DATA_DIR}/galleries.json.merged" "${DATA_DIR}/galleries.json"
@@ -98,6 +102,20 @@ if rsync -avz --timeout=20 -e "$SSH_CMD" "${PRIMARY_USER}@${PRIMARY_HOST}:${PRIM
 
     rsync -avz --timeout=45 -e "$SSH_CMD" "${PRIMARY_USER}@${PRIMARY_HOST}:${PRIMARY_DATA_PATH}/uploads/" "${DATA_DIR}/uploads/" >>"$LOG_FILE" 2>&1 || \
         log "Warning: uploads rsync returned non-zero; continuing."
+
+    # Other files the mirror needs to look like Frankfurt (best effort; a miss keeps the local copy).
+    for f in exhibitions_fa.json sync-report.json medium-cache.json; do
+        if rsync -az --timeout=20 -e "$SSH_CMD" "${PRIMARY_USER}@${PRIMARY_HOST}:${PRIMARY_DATA_PATH}/${f}" "${DATA_DIR}/${f}.tmp" >>"$LOG_FILE" 2>&1 \
+           && node -e "JSON.parse(require('fs').readFileSync('${DATA_DIR}/${f}.tmp'))" >/dev/null 2>&1; then
+            mv -f "${DATA_DIR}/${f}.tmp" "${DATA_DIR}/${f}"
+        else
+            rm -f "${DATA_DIR}/${f}.tmp"
+            log "Warning: ${f} not synced; keeping the local copy."
+        fi
+    done
+    mkdir -p "${DATA_DIR}/image_cache"
+    rsync -az --timeout=60 -e "$SSH_CMD" "${PRIMARY_USER}@${PRIMARY_HOST}:${PRIMARY_DATA_PATH}/image_cache/" "${DATA_DIR}/image_cache/" >>"$LOG_FILE" 2>&1 || \
+        log "Warning: image_cache rsync returned non-zero; continuing."
 
     date -u +"%Y-%m-%dT%H:%M:%SZ" > "${DATA_DIR}/last-sync.txt"
     log "Data sync successful from primary (${PRIMARY_HOST})."
