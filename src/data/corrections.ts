@@ -39,6 +39,9 @@ export const GALLERY_CORRECTIONS: Record<number, GalleryCorrection> = {
 };
 
 export const EXHIBITION_CORRECTIONS: Record<number, ExhibitionCorrection> = {
+  // shamis.gallery/inward-recursion (checked 22 Azar 1405): group show, curator Mozhdeh Rezaei, 22 artists.
+  // The feed leaves the artist as the type («نمایشگاه گروهی»), so the daily data audit failed on it.
+  [-615175]: { artist: 'گردآوری: مژده رضایی', artistEn: 'Curated by Mozhdeh Rezaei' },
   // Poster: «نمایشگاه نقاشی‌های هدیه سروری» / Hedieh Soroori. galleryinfo leaves the artist empty.
   21708: { artist: 'هدیه سروری', artistEn: 'Hedieh Soroori', titleEn: 'In the Absence of Gods', type: 'نمایشگاه انفرادی نقاشی' },
   // Poster: «مینا قمری» / Mina Ghamari, «The Seat Game».
