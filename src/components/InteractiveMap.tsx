@@ -925,7 +925,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   };
 
   return (
-    <div className="clay-card relative w-full h-full min-h-[360px] sm:min-h-[420px] overflow-hidden border border-[#E1E1E1] dark:border-stone-800 shadow-md">
+    <div className="clay-card relative w-full h-full min-h-[360px] sm:min-h-[420px] lg:min-h-0 overflow-hidden border border-[#E1E1E1] dark:border-stone-800 shadow-md">
       <style>{`
         .mapboxgl-ctrl-bottom-left,
         .mapboxgl-ctrl-bottom-right,
