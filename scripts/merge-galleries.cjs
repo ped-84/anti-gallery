@@ -2,7 +2,8 @@
 // ========================================================
 // Anti-Gallery (آرت‌گشت) Gallery Merger
 // Merges local and primary galleries.json by gallery ID.
-// Rule: Newest updatedAt wins. Missing updatedAt is populated.
+// Rule: a local record replaces the primary one only when its updatedAt is STRICTLY newer.
+// Ties and records without updatedAt keep the primary version (nothing is stamped with 'now').
 // ========================================================
 
 const fs = require('fs');
@@ -33,7 +34,6 @@ const localList = parseJson(localFile);
 
 console.log(`[Merge] Loaded ${primaryList.length} primary galleries and ${localList.length} local galleries.`);
 
-const nowIso = new Date().toISOString();
 const mergedMap = new Map();
 
 // Helper to get comparable timestamp
@@ -48,7 +48,6 @@ function getTimestamp(g) {
 // 1. Index primary galleries
 primaryList.forEach((g) => {
   if (!g.id) return;
-  if (!g.updatedAt) g.updatedAt = nowIso;
   mergedMap.set(g.id, g);
 });
 
@@ -58,14 +57,13 @@ let newLocalCount = 0;
 // 2. Merge local galleries
 localList.forEach((localG) => {
   if (!localG.id) return;
-  if (!localG.updatedAt) localG.updatedAt = nowIso;
 
   if (mergedMap.has(localG.id)) {
     const primaryG = mergedMap.get(localG.id);
     const localTime = getTimestamp(localG);
     const primaryTime = getTimestamp(primaryG);
 
-    if (localTime >= primaryTime) {
+    if (localTime > primaryTime) {
       mergedMap.set(localG.id, localG);
       updatedFromLocalCount++;
     }

@@ -8,4 +8,5 @@ node scripts/smoke-test.mjs
 npx tsx scripts/test-search.ts
 npx tsx scripts/test-exhibition-status.ts
 npx tsx scripts/test-map-layout.ts
+bash scripts/test-mirror-sync.sh
 echo 'qa/gate.sh: all project checks passed'
