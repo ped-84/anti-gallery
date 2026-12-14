@@ -67,6 +67,7 @@ interface AmbStore {
   visitSeen: Record<string, string>; // `${code}:${vid}` -> iso
   totalCapReachedAt?: string;
   lastDailyReport?: string; // Tehran date YYYY-MM-DD
+  lastDailyReportSig?: string; // report body without the date; unchanged body = no message
 }
 
 // ---------- Helpers ----------
@@ -455,8 +456,15 @@ function startDailyReport() {
     const today = tehranDate();
     if (tehranHour() >= 22 && store.lastDailyReport !== today && store.adminIds.length) {
       store.lastDailyReport = today;
+      // Send only when something changed since the last sent report (Pedram, 23 Azar 1405):
+      // an unchanged daily report is noise. /report still answers on demand.
+      const text = adminReportText();
+      const sig = text.split('\n').slice(1).join('\n');
+      if (sig !== store.lastDailyReportSig) {
+        store.lastDailyReportSig = sig;
+        for (const id of store.adminIds) void send(id, text, false);
+      }
       save();
-      for (const id of store.adminIds) void send(id, adminReportText(), false);
     }
   }, 60_000);
 }

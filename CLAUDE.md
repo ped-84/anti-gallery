@@ -38,6 +38,7 @@ Standing rule (Pedram, 11 Dey 1405): after every incident or surprising bug, add
 - 2026-12-11 · Cache key of `/api/image-proxy` keeps a `#fragment` in the file extension (`.jpg#zsi`). Rule: anything that writes into the image cache must use the exact same key function as the proxy (`imageCachePathFor`).
 - 2026-12-08 · v1.214 · Only one ready tour showed: walking tours came from 5 keyword templates only. Rule: tour building must not depend on address keywords alone; check tour counts for both travel modes with real data before shipping.
 - 2026-12-10 · Search sat below a 530 px map placeholder (y≈1016 px). Rule: on a UI change, check where the primary controls land on a 1487×602 and a 375×812 viewport.
+- 2026-12-14 · v1.232 · The ambassador bot sent Pedram the same unchanged report every night although the programme had stalled. Rule: automatic messages to Pedram go out only when something changed or a decision is needed; an unchanged report is noise.
 - Verification limits: the Claude shell cannot reach artgasht.com or galleryinfo.ir (proxy); WebFetch cannot fetch images. To test the live site from outside, use a GitHub Actions run (and delete the temporary branch afterwards).
 
 ## Quality gate (qa-gate, mandatory since 21 Azar 1405)
