@@ -126,7 +126,7 @@
         "poster": "https://galleryinfo.ir/Images/Events/Event_21686.jpg",
         "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21686.jpg",
         "url": "https://galleryinfo.ir/Event/fa/21686",
-        "isExpired": false,
+        "isExpired": true,
         "medium": "نامشخص",
         "mediumSource": "unknown"
       },
@@ -168,30 +168,12 @@
     "cityFa": "تهران",
     "neighborhoodFa": "کریم‌خان و مرکز",
     "isInTrafficZone": true,
-    "activeExhibition": {
-      "eventId": 21686,
-      "galleryId": 406,
-      "title": "ما هیچه",
-      "titleEn": "Sin-ew",
-      "artist": "پیمان هوشمندزاده",
-      "artistEn": "Peyman Hooshmandzadeh",
-      "type": "نمایشگاه انفرادی",
-      "openingDate": "جمعه 13 آذر 1405",
-      "fullDateRange": "13 آذر 1405 تا 24 آذر 1405",
-      "closingDate": "24 آذر 1405",
-      "openingHours": "16:۰۰ الی 20:۰۰",
-      "poster": "https://galleryinfo.ir/Images/Events/Event_21686.jpg",
-      "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21686.jpg",
-      "url": "https://galleryinfo.ir/Event/fa/21686",
-      "isExpired": false,
-      "medium": "نامشخص",
-      "mediumSource": "unknown"
-    },
+    "activeExhibition": null,
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_406.jpg",
     "addressFa": "تهران، خیابان کریمخان زند، خیابان خردمند، کوچه ۱۸، پلاک ۲۵",
     "hoursFa": "۱۶ - ۲۰",
-    "posterImage": "https://galleryinfo.ir/Images/Events/Event_21686.jpg",
-    "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21686.jpg",
+    "posterImage": "",
+    "posterSmall": "",
     "updatedAt": "2026-12-09T20:05:30.577Z"
   },
   {
@@ -1048,7 +1030,7 @@
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_193.jpg#fmq",
     "addressFa": "تهران، الهیه، خیابان مهدیه، خیابان جبهه، کوچه لسانی، بن‌بست حمید، شماره ۱",
     "hoursFa": "۱۶ - ۲۰",
-    "updatedAt": "2026-12-15T15:32:25.374Z"
+    "updatedAt": "2026-12-16T09:33:31.010Z"
   },
   {
     "id": 196,
@@ -1079,7 +1061,7 @@
         "poster": "https://darz-public.s3.ir-thr-at1.arvanstorage.ir/pub/a07a8e22-fb27-407e-a278-865d2780912b/w800.jpg",
         "posterSmall": "https://darz-public.s3.ir-thr-at1.arvanstorage.ir/pub/a07a8e22-fb27-407e-a278-865d2780912b/w800.jpg",
         "url": "https://darz.art/fa/shows/55494d1b-c102-4cb6-b458-fb1cd128807e",
-        "isExpired": false,
+        "isExpired": true,
         "medium": "نامشخص",
         "mediumSource": "unknown"
       },
@@ -1098,7 +1080,7 @@
         "poster": "https://galleryinfo.ir/Images/Events/Event_21693.jpg",
         "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21693.jpg",
         "url": "https://galleryinfo.ir/Event/fa/21693",
-        "isExpired": false,
+        "isExpired": true,
         "medium": "نامشخص",
         "mediumSource": "unknown"
       },
@@ -1143,30 +1125,12 @@
     "cityFa": "تهران",
     "neighborhoodFa": "کریم‌خان و مرکز",
     "isInTrafficZone": true,
-    "activeExhibition": {
-      "eventId": 21693,
-      "galleryId": 196,
-      "title": "تماشا؛ ۱۵ دقیقه و ۵۴ ثانیه",
-      "titleEn": "Watching; 15 Minutes and  54 Seconds",
-      "artist": "رضا بهاروند",
-      "artistEn": "Reza Baharvand",
-      "type": "نمایشگاه انفرادی",
-      "openingDate": "جمعه 13 آذر 1405",
-      "fullDateRange": "13 آذر 1405 تا 24 آذر 1405",
-      "closingDate": "24 آذر 1405",
-      "openingHours": "9:۰۰ الی 21:۰۰",
-      "poster": "https://galleryinfo.ir/Images/Events/Event_21693.jpg",
-      "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21693.jpg",
-      "url": "https://galleryinfo.ir/Event/fa/21693",
-      "isExpired": false,
-      "medium": "نامشخص",
-      "mediumSource": "unknown"
-    },
+    "activeExhibition": null,
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_196.jpg#qky",
     "addressFa": "تهران، آدرس جدید گالری: خیابان ویلا، کوچه ششم، پلاک ۱۵",
     "hoursFa": "۹ - ۲۱",
-    "posterImage": "https://galleryinfo.ir/Images/Events/Event_21693.jpg",
-    "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21693.jpg",
+    "posterImage": "",
+    "posterSmall": "",
     "updatedAt": "2026-12-09T20:05:30.576Z"
   },
   {
@@ -1483,7 +1447,7 @@
         "poster": "/assets/events/g/Event_21636.jpg",
         "posterSmall": "/assets/events/g/Event_21636.jpg",
         "url": "https://galleryinfo.ir/Event/fa/21636",
-        "isExpired": false,
+        "isExpired": true,
         "medium": "نامشخص",
         "mediumSource": "unknown"
       },
@@ -1508,30 +1472,12 @@
     "cityFa": "تهران",
     "neighborhoodFa": "کریم‌خان و مرکز",
     "isInTrafficZone": true,
-    "activeExhibition": {
-      "eventId": 21636,
-      "galleryId": 301,
-      "title": "اضطراب",
-      "titleEn": "Anxiety",
-      "artist": "علی موسویزاده، امیر موسوی‌زاده، بهداد لاهوتی",
-      "artistEn": "Ali Musavizadeh, Amir Musavizadeh, Behdad Lahooti",
-      "type": "نمایشگاه انفرادی",
-      "openingDate": "جمعه 29 آبان 1405",
-      "fullDateRange": "29 آبان 1405 تا 24 آذر 1405",
-      "closingDate": "24 آذر 1405",
-      "openingHours": "۱۲:۰۰ الی ۲۰:۰۰",
-      "poster": "/assets/events/g/Event_21636.jpg",
-      "posterSmall": "/assets/events/g/Event_21636.jpg",
-      "url": "https://galleryinfo.ir/Event/fa/21636",
-      "isExpired": false,
-      "medium": "نامشخص",
-      "mediumSource": "unknown"
-    },
+    "activeExhibition": null,
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_301.jpg",
     "addressFa": "تهران، میدان هفت تیر، مفتح جنوبى، بن بست شیرودى پلاک ۲۵",
     "hoursFa": "۱۲ - ۲۰",
-    "posterImage": "/assets/events/g/Event_21636.jpg",
-    "posterSmall": "/assets/events/g/Event_21636.jpg",
+    "posterImage": "",
+    "posterSmall": "",
     "updatedAt": "2026-12-09T20:05:30.579Z"
   },
   {
@@ -1697,7 +1643,7 @@
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_467.jpg#tek",
     "addressFa": "تهران، میرزای شیرازی شمالی، خیابان دلاویز، پلاک ۱۸",
     "hoursFa": "۱۶ - ۲۰",
-    "updatedAt": "2026-12-15T15:32:25.373Z"
+    "updatedAt": "2026-12-16T09:33:31.009Z"
   },
   {
     "id": 468,
@@ -1839,7 +1785,7 @@
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_470.jpg#ypa",
     "addressFa": "تهران، الهیه، خیابان مهدیه، خیابان جبهه، کوچه لسانی، بن‌بست حمید، شماره ۱",
     "hoursFa": "۱۶ - ۲۰",
-    "updatedAt": "2026-12-15T15:32:25.374Z"
+    "updatedAt": "2026-12-16T09:33:31.010Z"
   },
   {
     "id": 485,
@@ -2028,7 +1974,7 @@
         "poster": "https://galleryinfo.ir/Images/Events/Event_21671.jpg",
         "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21671.jpg",
         "url": "https://galleryinfo.ir/Event/fa/21671",
-        "isExpired": false,
+        "isExpired": true,
         "medium": "نامشخص",
         "mediumSource": "unknown"
       },
@@ -2070,30 +2016,12 @@
     "cityFa": "تهران",
     "neighborhoodFa": "بهشتی و مطهری",
     "isInTrafficZone": true,
-    "activeExhibition": {
-      "eventId": 21671,
-      "galleryId": 938,
-      "title": "جهان دیگری",
-      "titleEn": "A Possible Universe",
-      "artist": "کیانا خزچین",
-      "artistEn": "Kiana Khazchin",
-      "type": "نمایشگاه انفرادی",
-      "openingDate": "جمعه 13 آذر 1405",
-      "fullDateRange": "13 آذر 1405 تا 24 آذر 1405",
-      "closingDate": "24 آذر 1405",
-      "openingHours": "16:۰۰ الی 20:۰۰",
-      "poster": "https://galleryinfo.ir/Images/Events/Event_21671.jpg",
-      "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21671.jpg",
-      "url": "https://galleryinfo.ir/Event/fa/21671",
-      "isExpired": false,
-      "medium": "نامشخص",
-      "mediumSource": "unknown"
-    },
+    "activeExhibition": null,
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_938.jpg",
     "addressFa": "تهران، خیابان مطهری- خیابان لارستان- نبش بیست و دو- پلاک ۷۱",
     "hoursFa": "۱۶ - ۲۰",
-    "posterImage": "https://galleryinfo.ir/Images/Events/Event_21671.jpg",
-    "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21671.jpg",
+    "posterImage": "",
+    "posterSmall": "",
     "updatedAt": "2026-12-09T20:05:30.578Z"
   },
   {
@@ -2374,7 +2302,7 @@
         "poster": "https://galleryinfo.ir/Images/Events/Event_21670.jpg",
         "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21670.jpg",
         "url": "https://galleryinfo.ir/Event/fa/21670",
-        "isExpired": false,
+        "isExpired": true,
         "medium": "نامشخص",
         "mediumSource": "unknown"
       },
@@ -2401,30 +2329,12 @@
     "cityFa": "تهران",
     "neighborhoodFa": "الهیه و فرشته",
     "isInTrafficZone": false,
-    "activeExhibition": {
-      "eventId": 21670,
-      "galleryId": 5,
-      "title": "میرزا لیزا",
-      "titleEn": "MirzaLiza",
-      "artist": "ایلگار رحیمی",
-      "artistEn": "Solo Exhibition",
-      "type": "نمایش انفرادی",
-      "openingDate": "جمعه 13 آذر 1405",
-      "fullDateRange": "13 آذر 1405 تا 24 آذر 1405",
-      "closingDate": "24 آذر 1405",
-      "openingHours": "۱۶:۰۰ الی ۲۰:۰۰",
-      "poster": "https://galleryinfo.ir/Images/Events/Event_21670.jpg",
-      "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21670.jpg",
-      "url": "https://galleryinfo.ir/Event/fa/21670",
-      "isExpired": false,
-      "medium": "نامشخص",
-      "mediumSource": "unknown"
-    },
+    "activeExhibition": null,
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_5.jpg",
     "addressFa": "تهران، خیابان ولی عصر قبل از چهارراه پارک وی کوچه خاکزاد پلاک ۴۲",
     "hoursFa": "۱۶ - ۲۱",
-    "posterImage": "https://galleryinfo.ir/Images/Events/Event_21670.jpg",
-    "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21670.jpg",
+    "posterImage": "",
+    "posterSmall": "",
     "updatedAt": "2026-12-15T15:32:25.375Z"
   },
   {
@@ -2505,7 +2415,7 @@
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_25.jpg",
     "addressFa": "تهران، خیابان مطهری، خیابان میرزای شیرازی شمالی، کوچه نعیمی، شماره ۱۲",
     "hoursFa": "۱۵ - ۲۰",
-    "updatedAt": "2026-12-15T15:32:25.376Z"
+    "updatedAt": "2026-12-16T09:33:31.011Z"
   },
   {
     "id": 28,
@@ -2645,7 +2555,7 @@
         "poster": "/assets/events/g/Event_21642.jpg",
         "posterSmall": "/assets/events/g/Event_21642.jpg",
         "url": "https://galleryinfo.ir/Event/fa/21642",
-        "isExpired": false,
+        "isExpired": true,
         "medium": "نامشخص",
         "mediumSource": "unknown"
       },
@@ -2670,30 +2580,12 @@
     "cityFa": "تهران",
     "neighborhoodFa": "نیاوران و شمال تهران",
     "isInTrafficZone": false,
-    "activeExhibition": {
-      "eventId": 21642,
-      "galleryId": 162,
-      "title": "سی‌سرا",
-      "titleEn": "Si-Sara",
-      "artist": "صادق ادهم",
-      "artistEn": "Solo Exhibition",
-      "type": "نمایش انفرادی",
-      "openingDate": "جمعه 6 آذر 1405",
-      "fullDateRange": "6 آذر 1405 تا 24 آذر 1405",
-      "closingDate": "24 آذر 1405",
-      "openingHours": "16:۰۰ الی 21:۰۰",
-      "poster": "/assets/events/g/Event_21642.jpg",
-      "posterSmall": "/assets/events/g/Event_21642.jpg",
-      "url": "https://galleryinfo.ir/Event/fa/21642",
-      "isExpired": false,
-      "medium": "نامشخص",
-      "mediumSource": "unknown"
-    },
+    "activeExhibition": null,
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_162.jpg",
     "addressFa": "تهران، بلوار اندرزگو، سلیمی شمالی، پلاک ۱۴۵، باغ انجمن خوشنویسان",
     "hoursFa": "۱۱ - ۲۱",
-    "posterImage": "/assets/events/g/Event_21642.jpg",
-    "posterSmall": "/assets/events/g/Event_21642.jpg",
+    "posterImage": "",
+    "posterSmall": "",
     "updatedAt": "2026-12-15T15:32:25.375Z"
   },
   {
@@ -3552,7 +3444,7 @@
         "poster": "https://galleryinfo.ir/Images/Events/Event_21706.jpg",
         "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21706.jpg",
         "url": "https://galleryinfo.ir/Event/fa/21706",
-        "isExpired": false,
+        "isExpired": true,
         "medium": "نامشخص",
         "mediumSource": "unknown"
       }
@@ -3562,30 +3454,12 @@
     "cityFa": "شیراز",
     "neighborhoodFa": "شیراز",
     "isInTrafficZone": false,
-    "activeExhibition": {
-      "eventId": 21706,
-      "galleryId": 214,
-      "title": "پایان یک روز فرخنده",
-      "titleEn": "The End Of An Auspicious Day",
-      "artist": "واحد خاکدان",
-      "artistEn": "Wahed Khakdan",
-      "type": "نمایشگاه انفرادی",
-      "openingDate": "جمعه 13 آذر 1405",
-      "fullDateRange": "13 آذر 1405 تا 24 آذر 1405",
-      "closingDate": "24 آذر 1405",
-      "openingHours": "17:۰۰ الی 21:۰۰",
-      "poster": "https://galleryinfo.ir/Images/Events/Event_21706.jpg",
-      "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21706.jpg",
-      "url": "https://galleryinfo.ir/Event/fa/21706",
-      "isExpired": false,
-      "medium": "نامشخص",
-      "mediumSource": "unknown"
-    },
+    "activeExhibition": null,
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_214.jpg",
     "addressFa": "شیراز-خیابان قصردشت-بعدازکوچه۸۸",
     "hoursFa": "۱۷ - ۲۱",
-    "posterImage": "https://galleryinfo.ir/Images/Events/Event_21706.jpg",
-    "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21706.jpg",
+    "posterImage": "",
+    "posterSmall": "",
     "updatedAt": "2026-12-09T20:05:30.576Z"
   },
   {
@@ -3859,7 +3733,7 @@
     "isInTrafficZone": false,
     "website": "http://www.",
     "instagram": "https://www.instagram.com/parallelcircuit1400/",
-    "updatedAt": "2026-12-15T15:32:25.376Z"
+    "updatedAt": "2026-12-16T09:33:31.011Z"
   },
   {
     "id": 103,
@@ -4144,7 +4018,7 @@
     "isInTrafficZone": false,
     "website": "http://www.dastangallery.com/",
     "instagram": "https://www.instagram.com/dastanoutside/",
-    "updatedAt": "2026-12-15T15:32:25.375Z"
+    "updatedAt": "2026-12-16T09:33:31.010Z"
   },
   {
     "id": 834,
@@ -4278,7 +4152,7 @@
     "isInTrafficZone": false,
     "website": "http://www.",
     "instagram": "http://instagram.com/galleryinfo.ir",
-    "updatedAt": "2026-12-15T15:32:25.373Z"
+    "updatedAt": "2026-12-16T09:33:31.009Z"
   },
   {
     "id": 1007,
@@ -4358,7 +4232,7 @@
     "website": "http://www.",
     "instagram": "https://www.instagram.com/maadgallery",
     "posterImage": "https://galleryinfo.ir/Images/Events/Event_21682.jpg#sjk",
-    "updatedAt": "2026-12-15T15:32:25.374Z"
+    "updatedAt": "2026-12-16T09:33:31.010Z"
   },
   {
     "id": 952,
@@ -4596,7 +4470,7 @@
     ],
     "isInTrafficZone": false,
     "instagram": "https://www.instagram.com/kavin.artgallery/",
-    "updatedAt": "2026-12-15T15:32:25.374Z"
+    "updatedAt": "2026-12-16T09:33:31.009Z"
   },
   {
     "id": 127,
@@ -5009,7 +4883,7 @@
     "isInTrafficZone": true,
     "website": "http://www.binaartgallery.com",
     "instagram": "http://instagram.com/galleryinfo.ir",
-    "updatedAt": "2026-12-15T15:32:25.374Z"
+    "updatedAt": "2026-12-16T09:33:31.009Z"
   },
   {
     "id": 1014,
@@ -5392,7 +5266,7 @@
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_1005.jpg",
     "addressFa": "تهران، خیابان الهیه، کوچه اخگری، کوچه آناهیتا، پلاک10 09120139055 روزهای تعطیل: روز تعطیل ندارد. ساعات کار: ۱۵ - ۲۱ http://keimangallery.com/",
     "hoursFa": "۱۶:۰۰ تا ۲۰:۰۰",
-    "updatedAt": "2026-12-15T15:32:25.374Z"
+    "updatedAt": "2026-12-16T09:33:31.009Z"
   },
   {
     "id": 65,
@@ -5423,7 +5297,7 @@
         "poster": "https://galleryinfo.ir/Images/Events/Event_21673.jpg#zad",
         "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21673.jpg#zad",
         "url": "https://galleryinfo.ir/Event/fa/21673",
-        "isExpired": false,
+        "isExpired": true,
         "medium": "نامشخص",
         "mediumSource": "unknown"
       },
@@ -5442,7 +5316,7 @@
         "poster": "https://galleryinfo.ir/Images/Events/Event_21680.jpg#ixe",
         "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21680.jpg#ixe",
         "url": "https://galleryinfo.ir/Event/fa/21680",
-        "isExpired": false,
+        "isExpired": true,
         "medium": "نامشخص",
         "mediumSource": "unknown"
       },
@@ -5516,27 +5390,9 @@
     "cityFa": "تهران",
     "neighborhoodFa": "کریم‌خان و مرکز",
     "isInTrafficZone": false,
-    "activeExhibition": {
-      "eventId": 21680,
-      "galleryId": 65,
-      "title": "تن‌کاش",
-      "titleEn": "Tan-Kash",
-      "artist": "آنا رنجبر",
-      "artistEn": "Anna Ranjbar",
-      "type": "نمایشگاه انفرادی",
-      "openingDate": "جمعه 13 آذر 1405",
-      "fullDateRange": "13 آذر 1405 تا 24 آذر 1405",
-      "closingDate": "24 آذر 1405",
-      "openingHours": "12:۰۰ الی 20:۰۰",
-      "poster": "https://galleryinfo.ir/Images/Events/Event_21680.jpg#ixe",
-      "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21680.jpg#ixe",
-      "url": "https://galleryinfo.ir/Event/fa/21680",
-      "isExpired": false,
-      "medium": "نامشخص",
-      "mediumSource": "unknown"
-    },
-    "posterImage": "https://galleryinfo.ir/Images/Events/Event_21680.jpg#ixe",
-    "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21680.jpg#ixe",
+    "activeExhibition": null,
+    "posterImage": "",
+    "posterSmall": "",
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_65.jpg",
     "addressFa": "تهران، خیابان سنایی، خیابان شاهین (خدری)، پلاک ۱۸، طبقه ی اول 02188324828 روزهای تعطیل: شنبه‌ها و یکشنبه‌ها ساعات کار: ۱۲ - ۲۰ http://ogallery.net/ info@ogallery.net",
     "hoursFa": "۱۶:۰۰ تا ۲۰:۰۰",
@@ -5571,7 +5427,7 @@
         "poster": "https://galleryinfo.ir/Images/Events/Event_21695.jpg",
         "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21695.jpg",
         "url": "https://galleryinfo.ir/Event/fa/21695",
-        "isExpired": false,
+        "isExpired": true,
         "medium": "نامشخص",
         "mediumSource": "unknown"
       },
@@ -5611,27 +5467,9 @@
     "cityFa": "تهران",
     "neighborhoodFa": "کریم‌خان و مرکز",
     "isInTrafficZone": false,
-    "activeExhibition": {
-      "eventId": 21695,
-      "galleryId": 24,
-      "title": "آب ما را خواهد برد",
-      "titleEn": "The water will take us",
-      "artist": "شقایق ترابی",
-      "artistEn": "Shaghayegh Torabi",
-      "type": "نمایشگاه انفرادی",
-      "openingDate": "جمعه 13 آذر 1405",
-      "fullDateRange": "13 آذر 1405 تا 24 آذر 1405",
-      "closingDate": "24 آذر 1405",
-      "openingHours": "11:۰۰ الی 19:۰۰",
-      "poster": "https://galleryinfo.ir/Images/Events/Event_21695.jpg",
-      "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21695.jpg",
-      "url": "https://galleryinfo.ir/Event/fa/21695",
-      "isExpired": false,
-      "medium": "نامشخص",
-      "mediumSource": "unknown"
-    },
-    "posterImage": "https://galleryinfo.ir/Images/Events/Event_21695.jpg",
-    "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21695.jpg",
+    "activeExhibition": null,
+    "posterImage": "",
+    "posterSmall": "",
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_24.jpg",
     "addressFa": "تهران، خیابان کریم خان زند، خیابان سنایی، کوچه چهارم غربی، پلاک ۸، واحد یک 02188863596 02188863597 02188863598 روزهای تعطیل: ندارد ساعات کار: ۱۱ - ۱۹ http://www.homaartgallery.com/ info@homaartgallery.com",
     "hoursFa": "۱۶:۰۰ تا ۲۰:۰۰",
@@ -5795,6 +5633,25 @@
     "sourceUrl": "https://galleryinfo.ir/Gallery/fa/26",
     "exhibitions": [
       {
+        "eventId": 21724,
+        "galleryId": 26,
+        "title": "مُمتد؛ روُبروی آسِمان",
+        "titleEn": "Extended; Facing the Sky",
+        "artist": "حسن مهربانی",
+        "artistEn": "Solo Exhibition",
+        "type": "نمایش انفرادی",
+        "openingDate": "جمعه 20 آذر 1405",
+        "fullDateRange": "20 آذر 1405 تا 7 دی 1405",
+        "closingDate": "7 دی 1405",
+        "openingHours": "16:۰۰ الی 20:۰۰",
+        "poster": "https://galleryinfo.ir/Images/Events/Event_21724.jpg",
+        "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21724.jpg",
+        "url": "https://galleryinfo.ir/Event/fa/21724",
+        "isExpired": false,
+        "medium": "نامشخص",
+        "mediumSource": "unknown"
+      },
+      {
         "eventId": -573509,
         "galleryId": 26,
         "title": "ممتد؛ روبروی آسمان",
@@ -5854,30 +5711,30 @@
     "neighborhoodFa": "ونک، میرداماد و ظفر",
     "isInTrafficZone": false,
     "activeExhibition": {
-      "eventId": -573509,
+      "eventId": 21724,
       "galleryId": 26,
-      "title": "ممتد؛ روبروی آسمان",
+      "title": "مُمتد؛ روُبروی آسِمان",
       "titleEn": "Extended; Facing the Sky",
       "artist": "حسن مهربانی",
-      "artistEn": "Hassan Mehrabani",
-      "type": "نمایشگاه انفرادی",
+      "artistEn": "Solo Exhibition",
+      "type": "نمایش انفرادی",
       "openingDate": "جمعه 20 آذر 1405",
       "fullDateRange": "20 آذر 1405 تا 7 دی 1405",
       "closingDate": "7 دی 1405",
       "openingHours": "16:۰۰ الی 20:۰۰",
-      "poster": "https://darz-public.s3.ir-thr-at1.arvanstorage.ir/pub/4763a113-ef5e-4746-b399-3961c8e8ac57/w800.jpg",
-      "posterSmall": "https://darz-public.s3.ir-thr-at1.arvanstorage.ir/pub/4763a113-ef5e-4746-b399-3961c8e8ac57/w800.jpg",
-      "url": "https://darz.art/fa/shows/87026a7f-e912-4ec3-b5be-bf42306d2a51",
+      "poster": "https://galleryinfo.ir/Images/Events/Event_21724.jpg",
+      "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21724.jpg",
+      "url": "https://galleryinfo.ir/Event/fa/21724",
       "isExpired": false,
       "medium": "نامشخص",
       "mediumSource": "unknown"
     },
-    "posterImage": "https://darz-public.s3.ir-thr-at1.arvanstorage.ir/pub/4763a113-ef5e-4746-b399-3961c8e8ac57/w800.jpg",
-    "posterSmall": "https://darz-public.s3.ir-thr-at1.arvanstorage.ir/pub/4763a113-ef5e-4746-b399-3961c8e8ac57/w800.jpg",
+    "posterImage": "https://galleryinfo.ir/Images/Events/Event_21724.jpg",
+    "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21724.jpg",
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_26.jpg",
     "addressFa": "تهران، میدان ونک، خیابان شهید خدامی، پلاک 72 02188047698 روزهای تعطیل: شنبه‌ها و یکشنبه‌ها ساعات کار: ۱۲ - ۲۰ http://www.valiartgallery.com/ info@valiartgallery.com",
     "hoursFa": "۱۶:۰۰ تا ۲۰:۰۰",
-    "updatedAt": "2026-12-15T15:32:25.374Z"
+    "updatedAt": "2026-12-16T09:33:31.008Z"
   },
   {
     "id": 43,
@@ -6003,7 +5860,7 @@
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_497.jpg",
     "addressFa": "تهران، بلوار ارتش غرب، خیابان نخل، خیابان بهاران، بن بست نسترن، پلاک ۱، ساختمان مدرن پلازا، واحد ۶۰۲ و ۶۰۳ 02122454657 روزهای تعطیل: شنبه‌ها ساعات کار: ۱۶ - ۲۰ http://www.bagallerytehran.com ba@bagallerytehran.com",
     "hoursFa": "۱۶:۰۰ تا ۲۰:۰۰",
-    "updatedAt": "2026-12-15T15:32:25.373Z"
+    "updatedAt": "2026-12-16T09:33:31.009Z"
   },
   {
     "id": 93,
@@ -6161,7 +6018,7 @@
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_443.jpg",
     "addressFa": "تهران، خیابان کریم خان زند. خیابان خردمند شمالی . کوچه اعرابی ۳ . پلاک ۵ . طبقه همکف و اول 021-8882 5322 روزهای تعطیل: شنبه‌ها، یکشنبه‌ها ساعات کار: ۱۴ - ۱۹ http://www.ev-artgallery.com info@ev-artgallery.com",
     "hoursFa": "۱۶:۰۰ تا ۲۰:۰۰",
-    "updatedAt": "2026-12-15T15:32:25.374Z"
+    "updatedAt": "2026-12-16T09:33:31.009Z"
   },
   {
     "id": 755,
@@ -6260,7 +6117,7 @@
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_755.jpg",
     "addressFa": "تهران، خیابان مفتح جنوبی، کوچه ی مبینی، پلاک 10 02188301702 02186074037 روزهای تعطیل: پنجشنبه ساعات کار: ۱۶ - ۲۰ http://www.",
     "hoursFa": "۱۶:۰۰ تا ۲۰:۰۰",
-    "updatedAt": "2026-12-15T15:32:25.374Z"
+    "updatedAt": "2026-12-16T09:33:31.009Z"
   },
   {
     "id": 494,
@@ -6581,7 +6438,7 @@
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_256.jpg",
     "addressFa": "تهران، خیابان ولیعصر، بالاتر از پارک‌وی، روبه روی بانک صنعت و معدن، پلاک ۲۷۹۸ 021 2621 5788 روزهای تعطیل: ساعات کار: ۱۴ - ۲۰ http://www.Artibition.net info@arthibition.net",
     "hoursFa": "۱۶:۰۰ تا ۲۰:۰۰",
-    "updatedAt": "2026-12-15T15:32:25.374Z"
+    "updatedAt": "2026-12-16T09:33:31.009Z"
   },
   {
     "id": 147,
@@ -6828,7 +6685,7 @@
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_484.jpg",
     "addressFa": "تهران، میدان هفتم تیر، میدان بهار شیراز، روبروی موزه عکسخانه شهر، پلاک ۱۴۹، واحد۱ 02188815539 روزهای تعطیل: شنبه ها ساعات کار: ۱۵ - ۲۰ https://sheydaeigallery.com/ Info@sheydaeigallery.com",
     "hoursFa": "۱۶:۰۰ تا ۲۰:۰۰",
-    "updatedAt": "2026-12-15T15:32:25.373Z"
+    "updatedAt": "2026-12-16T09:33:31.009Z"
   },
   {
     "id": 492,
@@ -6963,7 +6820,7 @@
         "poster": "https://galleryinfo.ir/Images/Events/Event_21701.jpg#seq",
         "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21701.jpg#seq",
         "url": "https://galleryinfo.ir/Event/fa/21701",
-        "isExpired": false,
+        "isExpired": true,
         "medium": "نامشخص",
         "mediumSource": "unknown"
       },
@@ -6988,26 +6845,9 @@
     "cityFa": "تهران",
     "neighborhoodFa": "نیاوران و شمال تهران",
     "isInTrafficZone": false,
-    "activeExhibition": {
-      "eventId": 21701,
-      "galleryId": 304,
-      "title": "نخست کلمه",
-      "artist": "امیرشاهرخ فریوسفی، احمد مازادی، علیرضا اسکندری، علیرضا سعادتمند، عظیم فلاح، محیا طلوع‌کیان، امید خاکباز، حسین شیرازی، حسین بهرامی، حسین احصایی، علی زندی شفق، کاظم خراسانی، امین اشرفیان، باربد یزدانی، مرجان ونکی، امیرحسین قوچی‌بیگ",
-      "artistEn": "Amirshahrokh faryoosefi, Ahmad Mazadi, Alireza Eskandari, Alireza Sadatmand, Azim Fallah, Mahya Toloukian, Omid Khakbaz, Hossein Shirazi, Hossein Bahrami, Hossein Ehsaei, Ali Zandi shafagh,  ,  , Barbod Yazdani, Marjan Vanaki, Amirhossein Ghoochibeig",
-      "type": "نمایشگاه انفرادی",
-      "openingDate": "جمعه 13 آذر 1405",
-      "fullDateRange": "13 آذر 1405 تا 24 آذر 1405",
-      "closingDate": "24 آذر 1405",
-      "openingHours": "۱۶:۰۰ الی ۲۰:۰۰",
-      "poster": "https://galleryinfo.ir/Images/Events/Event_21701.jpg#seq",
-      "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21701.jpg#seq",
-      "url": "https://galleryinfo.ir/Event/fa/21701",
-      "isExpired": false,
-      "medium": "نامشخص",
-      "mediumSource": "unknown"
-    },
-    "posterImage": "https://galleryinfo.ir/Images/Events/Event_21701.jpg#seq",
-    "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21701.jpg#seq",
+    "activeExhibition": null,
+    "posterImage": "",
+    "posterSmall": "",
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_304.jpg",
     "addressFa": "تهران، پاسداران، نگارستان هقتم (بهرام جعفر)، پلاک 55 02122842358 روزهای تعطیل: شنبه‌ها ساعات کار: ۱۶ - ۲۰ http://www. ghafgallery@yahoo.com",
     "hoursFa": "۱۶:۰۰ تا ۲۰:۰۰",
@@ -7343,7 +7183,7 @@
         "poster": "https://galleryinfo.ir/Images/Events/Event_21669.jpg",
         "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21669.jpg",
         "url": "https://galleryinfo.ir/Event/fa/21669",
-        "isExpired": false,
+        "isExpired": true,
         "medium": "نامشخص",
         "mediumSource": "unknown"
       },
@@ -7365,27 +7205,9 @@
         "isExpired": true
       }
     ],
-    "activeExhibition": {
-      "eventId": 21669,
-      "galleryId": 120,
-      "title": "در آغاز خط بود...",
-      "titleEn": "In The Beginning, There Was a Line...",
-      "artist": "محمد فدایی",
-      "artistEn": "Mohammad Fadaei",
-      "type": "نمایشگاه انفرادی",
-      "openingDate": "جمعه 13 آذر 1405",
-      "fullDateRange": "13 آذر 1405 تا 24 آذر 1405",
-      "closingDate": "24 آذر 1405",
-      "openingHours": "16:۰۰ الی 20:۰۰",
-      "poster": "https://galleryinfo.ir/Images/Events/Event_21669.jpg",
-      "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21669.jpg",
-      "url": "https://galleryinfo.ir/Event/fa/21669",
-      "isExpired": false,
-      "medium": "نامشخص",
-      "mediumSource": "unknown"
-    },
-    "posterImage": "https://galleryinfo.ir/Images/Events/Event_21669.jpg",
-    "posterSmall": "https://galleryinfo.ir/Images/Events/EventSmall_21669.jpg",
+    "activeExhibition": null,
+    "posterImage": "",
+    "posterSmall": "",
     "updatedAt": "2026-12-09T20:05:30.578Z"
   },
   {
@@ -7470,7 +7292,7 @@
     },
     "posterImage": "https://darz-public.s3.ir-thr-at1.arvanstorage.ir/pub/f7cf5fc4-fabf-4d93-989e-84f5087b1467/w800.jpg",
     "posterSmall": "https://darz-public.s3.ir-thr-at1.arvanstorage.ir/pub/f7cf5fc4-fabf-4d93-989e-84f5087b1467/w800.jpg",
-    "updatedAt": "2026-12-15T15:32:25.374Z"
+    "updatedAt": "2026-12-16T09:33:31.009Z"
   },
   {
     "id": 997,
@@ -8130,7 +7952,7 @@
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_1015.jpg",
     "addressFa": "تهران، خیابان وزرا، کوچه هفتم(بهمن کشاورز)، پلاک ۲۰ (روبه روی ساختمان پلاک۷) 021-88557514 روزهای تعطیل: شنبه‌ها ساعات کار: ۱۶ - ۲۰ http://www. Ngalleryteh@gmail.com",
     "hoursFa": "۱۶:۰۰ تا ۲۰:۰۰",
-    "updatedAt": "2026-12-15T15:32:25.374Z"
+    "updatedAt": "2026-12-16T09:33:31.009Z"
   },
   {
     "id": 398,
@@ -8437,7 +8259,7 @@
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_1004.jpg",
     "addressFa": "تهران، خیابان ولیعصر، بالاتر از پارک ملت، کوچه کامکارها( کرانه سابق)، پلاک43 02126216558 روزهای تعطیل: شنبه‌ها ساعات کار: ۱۱ - ۱۹:۳۰ http://ashsep.com ashsepvilla@gmail.com",
     "hoursFa": "۱۶:۰۰ تا ۲۰:۰۰",
-    "updatedAt": "2026-12-15T15:32:25.375Z"
+    "updatedAt": "2026-12-16T09:33:31.010Z"
   },
   {
     "id": 502,
@@ -8502,7 +8324,7 @@
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_502.jpg",
     "addressFa": "تهران، خیابان فرشته، خ آقابزرگی، روبروی بن‌بست یاس، پلاک ۳۱ روزهای تعطیل: یکشنبه‌ ساعات کار: ۱۲ - ۲۱ www.rischee29.com Info@rischee29.com",
     "hoursFa": "",
-    "updatedAt": "2026-12-15T15:32:25.375Z"
+    "updatedAt": "2026-12-16T09:33:31.010Z"
   },
   {
     "id": 100,
@@ -8567,7 +8389,7 @@
     "logoImage": "https://galleryinfo.ir/Images/Galleries/GallerySmall_100.jpg",
     "addressFa": "تهران، سعادت آباد، خیابان علامه شمالی، خیابان 18 شرقی، پلاک27، زنگ یک 02122067442 09121504557 روزهای تعطیل: شنبه‌ها و تعطیلات رسمی ساعات کار: ۱۴ - ۲۰ http://www.mojdehart.gallery/ Mojdeh.artgallery@gmail.com",
     "hoursFa": "",
-    "updatedAt": "2026-12-15T15:32:25.375Z"
+    "updatedAt": "2026-12-16T09:33:31.010Z"
   },
   {
     "id": 298,
@@ -8679,7 +8501,7 @@
     "logoImage": "",
     "addressFa": "تهران، خیابان نوفل‌لوشاتو، خیابان هنری کوربن، پلاک 6، طبقه سوم",
     "hoursFa": "۱۶ - ۲۰",
-    "updatedAt": "2026-12-15T15:32:25.375Z"
+    "updatedAt": "2026-12-16T09:33:31.010Z"
   },
   {
     "id": 549225,
@@ -8745,7 +8567,7 @@
     "logoImage": "",
     "addressFa": "ایران l تهران l الهیه l خیابان آقابزرگی l روبه روی بانک آینده l جنب بانک خاورمیانه l پلاک 31",
     "hoursFa": "۱۶ - ۲۰",
-    "updatedAt": "2026-12-15T15:32:25.375Z"
+    "updatedAt": "2026-12-16T09:33:31.010Z"
   },
   {
     "id": 523317,
@@ -8811,6 +8633,6 @@
     "logoImage": "",
     "addressFa": "تهران، خیابان سمیه، قبل از رامسر، شماره 142",
     "hoursFa": "۱۶ - ۲۰",
-    "updatedAt": "2026-12-15T15:32:25.373Z"
+    "updatedAt": "2026-12-16T09:33:31.009Z"
   }
 ]
