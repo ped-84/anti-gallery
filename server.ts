@@ -8,6 +8,7 @@ import crypto from 'crypto';
 import { fork } from 'child_process';
 import { setupAmbassadors, ambassadorStatus } from './scripts/ambassadors.ts';
 import { setupFeedback } from './scripts/feedback.ts';
+import { setupGalleryInfoRelay } from './scripts/gi-relay';
 import { setupShortLinks } from './scripts/shortlinks.ts';
 import { buildSitemap, buildSecurityTxt, buildEventsJsonLd, isKnownPage } from './scripts/seo.ts';
 
@@ -201,6 +202,12 @@ syncExhibitionsFromSeed();
 // MIRROR  = Iran VPS (artgasht.ir)    - Normally read-only replica synced from primary
 const SERVER_ROLE = (process.env.SERVER_ROLE || 'primary').toLowerCase(); // 'primary' | 'mirror'
 
+// galleryinfo.ir does not open from Frankfurt: the primary reads it through the Iran mirror.
+// The sync script inherits this variable; if the mirror is down it falls back to Telegram + Darz.
+if (SERVER_ROLE === 'primary' && process.env.NODE_ENV === 'production' && !process.env.GALLERYINFO_RELAY_URL) {
+  process.env.GALLERYINFO_RELAY_URL = 'https://artgasht.ir/api/gi-relay';
+}
+
 function isStandaloneMode(): boolean {
   return fs.existsSync(STANDALONE_FILE);
 }
@@ -219,7 +226,7 @@ function isAdminAllowed(): boolean {
   return isStandaloneMode();
 }
 
-const APP_VERSION = 'بتا V 1.238';
+const APP_VERSION = 'بتا V 1.239';
 
 function getLastSyncTime(): string | null {
   try {
@@ -587,6 +594,7 @@ if (SCRAPER_ENABLED) {
 setupAmbassadors(app, { dataDir: DATA_DIR, isPrimary: SERVER_ROLE === 'primary' });
 // «گزارش مشکل»: /api/report (stored in data/reports.jsonl, forwarded to bot admins). See scripts/feedback.ts.
 setupFeedback(app, { dataDir: DATA_DIR, isPrimary: SERVER_ROLE === 'primary' });
+setupGalleryInfoRelay(app, { enabled: SERVER_ROLE === 'mirror', primaryHost: process.env.PRIMARY_DOMAIN || 'artgasht.com' });
 // Short share links: /api/short + /s/<code> (own shortener, redirects only to this site). See scripts/shortlinks.ts.
 setupShortLinks(app, { dataDir: DATA_DIR });
 

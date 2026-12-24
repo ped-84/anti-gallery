@@ -19,6 +19,7 @@ Quality record for this repo under the qa-gate standard (master: ped-84/project-
 - Ready tour link `?tour=karimkhan&mode=walk` opens the tour directly.
 - Shared route link `?g=<ids>&mode=walk` reproduces the same route after refresh.
 - A saved tour is still there within 6 days of its last change and empty after.
+- The Iran mirror relays only the allow-listed galleryinfo paths, and only to the primary.
 - Topic filter on the list: choose a topic → only galleries with a running show of that topic; card and detail show that show; «سایر» keeps the rest.
 - Gallery link `?gallery=<id>` opens that gallery (poster, hours, address, directions) and leaves the visitor's tour alone.
 - Report a problem (`?report=1`) reaches the bot.
