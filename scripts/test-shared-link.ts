@@ -29,6 +29,12 @@ check('a late route for the old tour is not shown after the selection changed', 
 check('a route for the current stops is shown, in any order', () => {
   assert.equal(isRouteForSelection([28, 193, 752], [193, 752, 28]), true);
 });
+check('a stop that arrived with the server list does not discard the finished route', () => {
+  const known = new Set([193, 752]);
+  assert.equal(isRouteForSelection([193, 752], [193, 752, 999001], known), true);
+  assert.equal(isRouteForSelection([193, 752], [193, 999001], known), false);
+  assert.equal(isRouteForSelection([193, 752], [], known), false);
+});
 check('?gallery= takes digits only', () => {
   assert.equal(readGalleryParam('?gallery=193&utm_source=gal_193'), 193);
   for (const bad of ['', '?gallery=', '?gallery=abc', '?gallery=1e3', '?gallery=-5', '?gallery=1234567890', '?g=193']) {

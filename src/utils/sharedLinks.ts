@@ -18,9 +18,12 @@ export function findLinkedGallery(galleries: Gallery[], id: number): Gallery | n
 /**
  * Routes are built asynchronously. A result may be shown only if it was built for the stops that
  * are selected now; otherwise a late answer for the previous tour overwrites a shared link.
+ * `knownIds` are the galleries the builder had: a selected gallery that only arrived with the
+ * server list later must not make the finished route look stale.
  */
-export function isRouteForSelection(builtForIds: number[], selectedIds: number[]): boolean {
-  if (builtForIds.length !== selectedIds.length) return false;
-  const selected = new Set(selectedIds);
+export function isRouteForSelection(builtForIds: number[], selectedIds: number[], knownIds?: Set<number>): boolean {
+  const relevant = knownIds ? selectedIds.filter((id) => knownIds.has(id)) : selectedIds;
+  if (builtForIds.length !== relevant.length) return false;
+  const selected = new Set(relevant);
   return builtForIds.every((id) => selected.has(id));
 }
