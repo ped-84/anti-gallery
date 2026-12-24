@@ -253,6 +253,7 @@ javascript:(async()=>{try{if(!/galleryinfo\.ir$/.test(location.hostname)){alert(
 - **۳ دی ۱۴۰۵ (v1.237):** فیلتر موضوع در فهرست (`src/utils/topicFilter.ts`، `src/components/TopicFilter.tsx`): نقاشی، طراحی، مجسمه و حجم، عکاسی، چاپ دستی، «سایر» (همهٔ بقیه، شامل «نامشخص» و نقاشی‌خط). فقط نمایشگاه در حال برگزاری جواب موضوع است؛ کارت و پنجرهٔ جزئیات همان نمایشگاه را نشان می‌دهند. موضوع خالی پنهان است و انتخاب ذخیره نمی‌شود. تست: `scripts/test-topic-filter.ts`.
 - **۳ دی ۱۴۰۵ (v1.238):** گشت ذخیره‌شده ۶ روز بعد از آخرین تغییر خالی می‌شود (`src/utils/tourExpiry.ts`، تست `scripts/test-tour-expiry.ts`)؛ برچسب داخل ClayDropdown کپسولی شد.
 - **۳ دی ۱۴۰۵ (v1.239):** رله‌ی galleryinfo روی خود آینه‌ی ایران (`scripts/gi-relay.ts`، مسیر `/api/gi-relay` فقط در نقش mirror و فقط برای IP سرور اصلی). PRIMARY در production خودش `GALLERYINFO_RELAY_URL` را روی آن می‌گذارد. آینه ساخته شده و رلیز را خودکار می‌گیرد.
+- **۳ دی ۱۴۰۵ (v1.241):** galleryinfo فهرست نمایشگاه‌ها را از `/AjaxCalls.asmx/GetMoreEvents` به `/API/GetMoreEvents` برده است (`scripts/galleryinfo-api.cjs`). وقتی خواندن مستقیم خراب است، `upstreamError` در `/api/sync-status` علت را می‌گوید.
 
 حدود ۱۴۶ کامیت دستی در ۱۸ روز؛ تقریباً هر درخواست = یک نسخه.
 
