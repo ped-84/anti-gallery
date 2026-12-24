@@ -18,6 +18,7 @@ Quality record for this repo under the qa-gate standard (master: ped-84/project-
 - Pick galleries → route by walk or drive → open in Google Maps, Neshan or Waze.
 - Ready tour link `?tour=karimkhan&mode=walk` opens the tour directly.
 - Shared route link `?g=<ids>&mode=walk` reproduces the same route after refresh.
+- A saved tour is still there within 6 days of its last change and empty after.
 - Topic filter on the list: choose a topic → only galleries with a running show of that topic; card and detail show that show; «سایر» keeps the rest.
 - Gallery link `?gallery=<id>` opens that gallery (poster, hours, address, directions) and leaves the visitor's tour alone.
 - Report a problem (`?report=1`) reaches the bot.

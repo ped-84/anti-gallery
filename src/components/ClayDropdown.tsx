@@ -109,7 +109,7 @@ export const ClayDropdown: React.FC<ClayDropdownProps> = ({
           </span>
           {selectedOption?.badge && (
             <span
-              className={`rounded-md bg-[#3D5B99]/15 text-[#3D5B99] dark:text-[#A3C2E4] shrink-0 font-medium ${
+              className={`rounded-full bg-[#3D5B99]/15 text-[#3D5B99] dark:text-[#A3C2E4] shrink-0 font-medium ${
                 isSmall ? 'text-xs px-1.5 py-0.5' : 'text-xs px-2 py-0.5'
               }`}
             >
@@ -158,7 +158,7 @@ export const ClayDropdown: React.FC<ClayDropdownProps> = ({
                   <span className="truncate">{opt.label}</span>
                   {opt.badge && (
                     <span
-                      className={`rounded-md shrink-0 ${
+                      className={`rounded-full shrink-0 ${
                         isSmall ? 'text-2xs px-1 py-0.2' : 'text-2xs px-1.5 py-0.2'
                       } ${
                         isSelected

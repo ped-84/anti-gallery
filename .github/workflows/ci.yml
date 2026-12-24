@@ -58,6 +58,10 @@ jobs:
         timeout-minutes: 2
         run: npx tsx scripts/test-topic-filter.ts
 
+      - name: Saved tour expiry test
+        timeout-minutes: 2
+        run: npx tsx scripts/test-tour-expiry.ts
+
       - name: Mirror sync test
         timeout-minutes: 2
         run: bash scripts/test-mirror-sync.sh
