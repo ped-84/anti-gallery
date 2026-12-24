@@ -226,7 +226,7 @@ function isAdminAllowed(): boolean {
   return isStandaloneMode();
 }
 
-const APP_VERSION = 'بتا V 1.239';
+const APP_VERSION = 'بتا V 1.240';
 
 function getLastSyncTime(): string | null {
   try {
@@ -828,7 +828,9 @@ app.get('/api/sync-status', (req, res) => {
   res.json({
     lastSyncTime: syncState.lastSyncTime,
     lastSyncStatus: syncState.lastSyncStatus,
-    isSyncing: syncState.isSyncing
+    isSyncing: syncState.isSyncing,
+    // why the direct read failed (null when it worked), so a broken relay can be seen from outside
+    upstreamError: ((readSyncReport() as { upstreamError?: string | null }).upstreamError ?? null)?.slice(0, 200) ?? null
   });
 });
 
