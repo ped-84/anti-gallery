@@ -26,9 +26,19 @@ export function isPrimaryAddress(ip: string, primaryIps: string[]): boolean {
  * No account and no sign-in is involved.
  */
 export async function visitorCookie(get: typeof fetch = fetch): Promise<string> {
-  const page = await get(`${ORIGIN}/Events/fa`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) });
+  const page = await get(`${ORIGIN}/Events/fa`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(25000) });
   await page.arrayBuffer();
   return page.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+}
+
+/** What a browser on the events page would send. galleryinfo refuses the list without Origin. */
+export function relayHeaders(method: string, cookie: string): Record<string, string> {
+  return {
+    'User-Agent': UA,
+    Referer: `${ORIGIN}/Events/fa`,
+    ...(cookie ? { Cookie: cookie, 'X-Requested-With': 'XMLHttpRequest' } : {}),
+    ...(method === 'POST' ? { Origin: ORIGIN, 'Content-Type': 'application/json; charset=utf-8' } : {})
+  };
 }
 
 export function setupGalleryInfoRelay(app: Express, opts: { enabled: boolean; primaryHost: string }): void {
@@ -45,12 +55,7 @@ export function setupGalleryInfoRelay(app: Express, opts: { enabled: boolean; pr
       const upstream = await fetch(ORIGIN + path, {
         method: req.method,
         redirect: 'manual',
-        headers: {
-          'User-Agent': UA,
-          Referer: `${ORIGIN}/Events/fa`,
-          ...(cookie ? { Cookie: cookie, 'X-Requested-With': 'XMLHttpRequest' } : {}),
-          ...(req.method === 'POST' ? { 'Content-Type': 'application/json; charset=utf-8' } : {})
-        },
+        headers: relayHeaders(req.method, cookie),
         body: req.method === 'POST' ? JSON.stringify(req.body || {}).slice(0, 4096) : undefined,
         signal: AbortSignal.timeout(20000)
       });

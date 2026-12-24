@@ -232,7 +232,8 @@ async function fetchEventsPage(skip, count = 18) {
     method: 'POST',
     headers: target.headers,
     body: postData,
-    signal: AbortSignal.timeout(25000)
+    // the relay opens the events page first and galleryinfo is often slow
+    signal: AbortSignal.timeout(target.viaRelay ? 60000 : 25000)
   });
 
   const text = await res.text();
