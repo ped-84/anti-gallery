@@ -228,9 +228,10 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
     }
   };
 
-  const verified = verifiedHours(gallery.id);
-  const openNow = openStatus(gallery.id, isEn);
-  const rawHours = gallery.hoursFa || gallery.hours || activeExhibition?.openingHours;
+  const hall = currentSpace || gallery;
+  const verified = verifiedHours(hall.id);
+  const openNow = openStatus(hall.id, isEn);
+  const rawHours = hall.hoursFa || hall.hours || activeExhibition?.openingHours;
   const listedHours = isEn ? formatHoursEn(rawHours) : formatHoursFa(rawHours);
   const openingHours = isEn ? formatHoursEn(activeExhibition?.openingHours) : formatHoursFa(activeExhibition?.openingHours);
   // Header chip: today's verified hours, otherwise the listed ones (marked unconfirmed below).
@@ -772,16 +773,18 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <a
-                  href={posterUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-white/15 hover:bg-white/25 text-white p-2 rounded-full transition-colors flex items-center gap-1.5 text-xs font-medium whitespace-nowrap"
-                  title={isEn ? 'Open original file in new tab' : 'مشاهده فایل اصلی در برگه جدید'}
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  <span className="hidden sm:inline">{isEn ? 'Original Size' : 'اندازه اصلی'}</span>
-                </a>
+                {!/galleryinfo/i.test(posterUrl) && (
+                  <a
+                    href={posterUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-white/15 hover:bg-white/25 text-white p-2 rounded-full transition-colors flex items-center gap-1.5 text-xs font-medium whitespace-nowrap"
+                    title={isEn ? 'Open original file in new tab' : 'مشاهده فایل اصلی در برگه جدید'}
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    <span className="hidden sm:inline">{isEn ? 'Original Size' : 'اندازه اصلی'}</span>
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={() => setIsPosterEnlarged(false)}

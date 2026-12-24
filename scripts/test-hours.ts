@@ -1,6 +1,8 @@
 // Visiting hours, closed days and source links (run: npx tsx scripts/test-hours.ts).
 import assert from 'node:assert';
 import fs from 'node:fs';
+import { mock } from 'node:test';
+import { getCuratedRoadRoutes } from '../src/utils/roadLayout';
 import { GALLERY_HOURS } from '../src/data/corrections';
 import { stripSourceLinks } from '../src/data/sourceLinks';
 import { applyDataCorrections, isShownInTehran } from '../src/utils/dataCorrections';
@@ -25,9 +27,24 @@ assert.equal(verifiedHours(193, at('2027-03-01T12:00:00')), null); // older than
 assert.deepEqual(scheduleLines(GALLERY_HOURS[497]), ['یکشنبه تا پنجشنبه: ۱۵ تا ۲۰', 'جمعه: ۱۶ تا ۲۰', 'تعطیل: شنبه']);
 assert.doesNotMatch(JSON.stringify([openStatus(443, true, thu), scheduleLines(GALLERY_HOURS[28], true)]), /[\u0600-\u06FF]/);
 
+const raw = JSON.parse(fs.readFileSync('src/data/galleries.json', 'utf8'));
+assert.deepEqual(scheduleLines(GALLERY_HOURS[752]), ['ساعت: ۱۶ تا ۲۰']);
+
+// No ready-made road route stops at a gallery that is closed today.
+for (const day of ['2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28']) {
+  mock.timers.enable({ apis: ['Date'], now: at(`${day}T12:00:00`).getTime() });
+  const all = dedupeGalleries(applyDataCorrections(Array.isArray(raw) ? raw : raw.galleries)).filter(isShownInTehran);
+  for (const travel of ['driving', 'walking'] as const) {
+    for (const mode of ['openings-only', 'all-active'] as const) {
+      const stops = getCuratedRoadRoutes(all, travel, mode).flatMap((r) => r.galleryIds);
+      assert.deepEqual(stops.filter((id) => isClosedToday(id)), [], `${day} ${travel} ${mode}`);
+    }
+  }
+  mock.timers.reset();
+}
+
 // Every listed id is a gallery visitors can actually see (twins: one of the two).
-const seed = JSON.parse(fs.readFileSync('src/data/galleries.json', 'utf8'));
-const shown = dedupeGalleries(applyDataCorrections(Array.isArray(seed) ? seed : seed.galleries)).filter(isShownInTehran);
+const shown = dedupeGalleries(applyDataCorrections(Array.isArray(raw) ? raw : raw.galleries)).filter(isShownInTehran);
 const ids = new Set(shown.map((g) => g.id));
 const missing = Object.keys(GALLERY_HOURS).map(Number).filter((id) => id !== 470 && id !== 549225 && !ids.has(id)); // 549225 is only in the live data
 assert.deepEqual(missing, [], 'hours listed for ids that are not shown');

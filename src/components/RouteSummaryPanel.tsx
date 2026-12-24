@@ -965,7 +965,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                             </div>
                           )}
 
-                          {scheduledStop && (
+                          {scheduledStop && !isClosedToday(gallery.id) && (
                             <div className="flex items-center gap-x-2.5 gap-y-1.5 flex-wrap text-sm tabular-nums">
                               <span className="inline-flex items-center gap-1 font-bold text-stone-700 dark:text-stone-200 whitespace-nowrap">
                                 <Clock className="w-4 h-4 text-[#3D5B99] dark:text-[#A3C2E4] shrink-0" aria-hidden="true" />

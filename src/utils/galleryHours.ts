@@ -103,6 +103,9 @@ export function scheduleLines(h: GalleryHours, isEn = false): string[] {
       .map((r) => (r.length > 2 ? `${names[r[0]]} ${isEn ? 'to' : 'تا'} ${names[r[r.length - 1]]}` : r.map((d) => names[d]).join(isEn ? ', ' : ' و ')))
       .join(isEn ? ', ' : '، ');
   };
+  if (h.closedDayUnknown) {
+    return [...groups.keys()].map((k) => `${isEn ? 'Hours' : 'ساعت'}: ${k}`);
+  }
   const everyDay = groups.size === 1 && !groups.has('');
   const lines = [...groups].filter(([k]) => k).map(([k, days]) => `${everyDay ? (isEn ? 'Every day' : 'هر روز') : label(days)}: ${k}`);
   const closed = groups.get('');
