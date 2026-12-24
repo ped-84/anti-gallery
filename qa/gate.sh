@@ -12,5 +12,6 @@ npx tsx scripts/test-shared-link.ts
 npx tsx scripts/test-corrections.ts
 npx tsx scripts/test-hours.ts
 npx tsx scripts/test-topic-filter.ts
+npx tsx scripts/test-tour-expiry.ts
 bash scripts/test-mirror-sync.sh
 echo 'qa/gate.sh: all project checks passed'

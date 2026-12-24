@@ -38,6 +38,7 @@ import { Header, APP_VERSION } from './components/Header';
 import { GalleryCard } from './components/GalleryCard';
 import { getTourColorTheme } from './utils/roadLayout';
 import { track } from './utils/analytics';
+import { expireSavedTour, saveTour } from './utils/tourExpiry';
 import { TopicFilter } from './components/TopicFilter';
 import { TOPICS, TopicChoice, countTopics, hasUnknownTopic, showForTopic, withShow } from './utils/topicFilter';
 import { noteRouteUser } from './utils/ambassador';
@@ -189,6 +190,7 @@ export default function App() {
   // Restore user selected galleries or default to an empty itinerary
   const [selectedGalleryIds, setSelectedGalleryIds] = useState<number[]>(() => {
     try {
+      expireSavedTour(localStorage);
       const saved = localStorage.getItem(STORAGE_KEYS.SELECTED_IDS);
       if (saved !== null) {
         const parsed = JSON.parse(saved);
@@ -892,7 +894,7 @@ export default function App() {
   // Sync state changes to localStorage
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEYS.SELECTED_IDS, JSON.stringify(selectedGalleryIds));
+      saveTour(localStorage, selectedGalleryIds);
     } catch {}
   }, [selectedGalleryIds]);
 
