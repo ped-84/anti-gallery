@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isAllowedRequest, isPrimaryAddress, visitorCookie } from './gi-relay';
+import { isAllowedRequest, isPrimaryAddress, relayHeaders, visitorCookie } from './gi-relay';
 
 test('only the pages the sync needs can be relayed', () => {
   assert.equal(isAllowedRequest('POST', '/API/GetMoreEvents'), true);
@@ -27,4 +27,12 @@ test('the list is asked for with the cookies of the events page', async () => {
     return new Response('ok', { headers: h });
   }) as typeof fetch;
   assert.equal(await visitorCookie(get), 'ASP.NET_SessionId=abc; v=1');
+});
+
+test('the list request says which site it comes from, as a browser does', () => {
+  // without Origin galleryinfo answers the single word "user" even with the right cookie
+  const post = relayHeaders('POST', 'ASP.NET_SessionId=abc');
+  assert.equal(post.Origin, 'https://galleryinfo.ir');
+  assert.equal(post.Cookie, 'ASP.NET_SessionId=abc');
+  assert.equal(relayHeaders('GET', '').Origin, undefined);
 });
