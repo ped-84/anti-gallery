@@ -457,7 +457,7 @@ export function computeRoadLayout(
           : formatDistanceFa(km!)
         : isEn
         ? 'Distance N/A'
-        : 'فاصله نامعلوم'
+        : 'فاصله نامشخص'
     };
   });
 
@@ -499,14 +499,14 @@ export function computeRoadLayout(
           : `${formatDistanceFa(kmTotal)} رانندگی`
         : isEn
         ? 'Distance N/A'
-        : 'مسافت نامعلوم',
+        : 'مسافت نامشخص',
       time: knownAll
         ? isEn
           ? `~${timeText} incl. visits`
           : `حدود ${timeText} با بازدیدها`
         : isEn
         ? 'Time N/A'
-        : 'زمان نامعلوم'
+        : 'زمان نامشخص'
     },
     carSeconds: Math.max(6, (n + 1) * (travelMode === 'walking' ? 3.2 : 2.6))
   };
