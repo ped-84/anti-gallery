@@ -62,6 +62,10 @@ jobs:
         timeout-minutes: 2
         run: npx tsx scripts/test-tour-expiry.ts
 
+      - name: Relay allow-list test
+        timeout-minutes: 2
+        run: npx tsx scripts/test-gi-relay.ts
+
       - name: Mirror sync test
         timeout-minutes: 2
         run: bash scripts/test-mirror-sync.sh
