@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isAllowedRequest, isPrimaryAddress } from './gi-relay';
+import { isAllowedRequest, isPrimaryAddress, visitorCookie } from './gi-relay';
 
 test('only the pages the sync needs can be relayed', () => {
   assert.equal(isAllowedRequest('POST', '/API/GetMoreEvents'), true);
@@ -16,4 +16,15 @@ test('only the primary may call it', () => {
   assert.equal(isPrimaryAddress('::ffff:1.2.3.4', ['1.2.3.4']), true);
   assert.equal(isPrimaryAddress('5.6.7.8', ['1.2.3.4']), false);
   assert.equal(isPrimaryAddress('1.2.3.4', []), false);
+});
+
+test('the list is asked for with the cookies of the events page', async () => {
+  const get = (async (url: string) => {
+    assert.match(String(url), /\/Events\/fa$/);
+    const h = new Headers();
+    h.append('set-cookie', 'ASP.NET_SessionId=abc; path=/; HttpOnly');
+    h.append('set-cookie', 'v=1; path=/');
+    return new Response('ok', { headers: h });
+  }) as typeof fetch;
+  assert.equal(await visitorCookie(get), 'ASP.NET_SessionId=abc; v=1');
 });

@@ -20,6 +20,17 @@ export function isPrimaryAddress(ip: string, primaryIps: string[]): boolean {
   return primaryIps.includes(ip.replace(/^::ffff:/, ''));
 }
 
+/**
+ * The event list answers only a visitor who opened the events page first (otherwise the body is
+ * the single word "user"), so the relay does what a browser does: open the page, keep its cookies.
+ * No account and no sign-in is involved.
+ */
+export async function visitorCookie(get: typeof fetch = fetch): Promise<string> {
+  const page = await get(`${ORIGIN}/Events/fa`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) });
+  await page.arrayBuffer();
+  return page.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+}
+
 export function setupGalleryInfoRelay(app: Express, opts: { enabled: boolean; primaryHost: string }): void {
   if (!opts.enabled) return;
   const handle = async (req: Request, res: Response) => {
@@ -29,12 +40,14 @@ export function setupGalleryInfoRelay(app: Express, opts: { enabled: boolean; pr
     const path = String(req.query.path || '');
     if (!isAllowedRequest(req.method, path)) return res.status(403).json({ error: 'Path not allowed' });
     try {
+      const cookie = req.method === 'POST' ? await visitorCookie() : '';
       const upstream = await fetch(ORIGIN + path, {
         method: req.method,
         redirect: 'manual',
         headers: {
           'User-Agent': UA,
-          Referer: `${ORIGIN}/`,
+          Referer: `${ORIGIN}/Events/fa`,
+          ...(cookie ? { Cookie: cookie, 'X-Requested-With': 'XMLHttpRequest' } : {}),
           ...(req.method === 'POST' ? { 'Content-Type': 'application/json; charset=utf-8' } : {})
         },
         body: req.method === 'POST' ? JSON.stringify(req.body || {}).slice(0, 4096) : undefined,
