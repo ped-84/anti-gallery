@@ -9,5 +9,6 @@ npx tsx scripts/test-search.ts
 npx tsx scripts/test-exhibition-status.ts
 npx tsx scripts/test-map-layout.ts
 npx tsx scripts/test-shared-link.ts
+npx tsx scripts/test-corrections.ts
 bash scripts/test-mirror-sync.sh
 echo 'qa/gate.sh: all project checks passed'
