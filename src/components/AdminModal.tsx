@@ -353,7 +353,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       posterImage: formData.posterUrl,
       posterSmall: formData.posterUrl,
       activeExhibition: formData.title ? exhibition : null,
-      sourceUrl: editingGallery?.sourceUrl || '#'
+      ...(editingGallery?.sourceUrl ? { sourceUrl: editingGallery.sourceUrl } : {})
     };
 
     try {

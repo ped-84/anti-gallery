@@ -1,3 +1,4 @@
+import { isClosedToday } from '../utils/galleryHours';
 import { CuratedTour, Gallery } from '../types/gallery';
 import { parsePersianDateToScore, isThisWeekOpening, isExhibitionExpired } from '../utils/persianUtils';
 import { getRoadRouteLabelEn } from '../utils/englishUtils';
@@ -383,6 +384,9 @@ export function getCuratedToursByMode(
   locale: Locale = 'fa'
 ): PersianCuratedTour[] {
   if (!allGalleries || allGalleries.length === 0) return [];
+
+  // A gallery closed today is left out of the ready-made tours (it can still be added by hand).
+  allGalleries = allGalleries.filter((g) => !isClosedToday(g.id));
 
   if (mode === 'openings-only') {
     const dynamicOpeningRoutes = getCuratedRoadRoutes(allGalleries, travelMode, 'openings-only', locale);

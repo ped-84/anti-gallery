@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { isClosedToday } from '../utils/galleryHours';
 import { RouteOptimizationResult, Gallery, CustomOrigin } from '../types/gallery';
 import { useLocale } from '../i18n/LocaleContext';
 import {
@@ -944,6 +945,13 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                             </div>
                           </div>
 
+                          {isClosedToday(gallery.id) && (
+                            <div data-testid="closed-today" className="flex items-center gap-1.5 text-sm font-bold text-rose-700 dark:text-rose-300">
+                              <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <span>{isEn ? 'This gallery is closed today' : 'این گالری امروز تعطیل است'}</span>
+                            </div>
+                          )}
+
                           {gallery.activeExhibition && (
                             <div className="min-w-0">
                               <div className="font-exhibit text-xl text-[#10335e] dark:text-[#dbeafe] truncate">
@@ -957,7 +965,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                             </div>
                           )}
 
-                          {scheduledStop && (
+                          {scheduledStop && !isClosedToday(gallery.id) && (
                             <div className="flex items-center gap-x-2.5 gap-y-1.5 flex-wrap text-sm tabular-nums">
                               <span className="inline-flex items-center gap-1 font-bold text-stone-700 dark:text-stone-200 whitespace-nowrap">
                                 <Clock className="w-4 h-4 text-[#3D5B99] dark:text-[#A3C2E4] shrink-0" aria-hidden="true" />

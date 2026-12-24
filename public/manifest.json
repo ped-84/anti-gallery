@@ -1,5 +1,5 @@
 {
-  "id": "artgasht-pwa-v1.234",
+  "id": "artgasht-pwa-v1.235",
   "name": "آرت‌گشت | مسیریاب هوشمند گالری‌های هنری",
   "short_name": "آرت‌گشت",
   "description": "برنامه‌ریزی، مسیریابی و بهینه‌سازی بهترین مسیر بازدید پیوسته از گالری‌های هنری با نقشه دقیق و تخمین ترافیک تهران",
@@ -43,8 +43,7 @@
   ],
   "iarc_rating_id": "e84b072d-71b3-4d3e-86ae-31a8ce4e53b7",
   "scope_extensions": [
-    { "origin": "https://artgasht.ir" },
-    { "origin": "https://galleryinfo.ir" }
+    { "origin": "https://artgasht.ir" }
   ],
   "note_taking": {
     "new_note_url": "./?action=new-note"

@@ -140,7 +140,7 @@ export function buildEventsJsonLd(galleries: any[], today = new Date(), en = fal
             address: { '@type': 'PostalAddress', streetAddress: shortAddress(g.addressFa || g.address), addressLocality: 'Tehran', addressCountry: 'IR' },
             geo: { '@type': 'GeoCoordinates', latitude: g.lat, longitude: g.lng }
           },
-          ...(ex.url && String(ex.url).startsWith('https://') ? { url: ex.url } : {})
+          ...(ex.url && String(ex.url).startsWith('https://') && !/galleryinfo/i.test(String(ex.url)) ? { url: ex.url } : {})
         }
       });
     }

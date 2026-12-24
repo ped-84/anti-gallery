@@ -1,3 +1,4 @@
+import { isClosedToday } from './galleryHours';
 import { Gallery } from '../types/gallery';
 import {
   toPersianDigits,
@@ -652,7 +653,14 @@ function pickBestWalkableChain(matched: Gallery[], maxHopKm: number): Gallery[] 
  * (either THIS WEEK's openings or all non-expired active exhibitions).
  * Guarantees hubs with fewer than 2 galleries are omitted.
  */
-export function getCuratedRoadRoutes(
+/** Ready-made road routes; a gallery closed today is never a stop on one. */
+export function getCuratedRoadRoutes(...args: Parameters<typeof buildRoadRoutes>): RoadRoute[] {
+  return buildRoadRoutes(...args)
+    .map((r) => ({ ...r, galleryIds: r.galleryIds.filter((id) => !isClosedToday(id)) }))
+    .filter((r) => r.galleryIds.length >= 2);
+}
+
+function buildRoadRoutes(
   allGalleries: Gallery[],
   travelMode: 'driving' | 'walking' = 'driving',
   filterMode: 'openings-only' | 'all-active' = 'openings-only',

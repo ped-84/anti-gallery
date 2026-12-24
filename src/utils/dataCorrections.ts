@@ -1,5 +1,6 @@
 import { Exhibition, Gallery } from '../types/gallery';
 import { EXHIBITION_CORRECTIONS, GALLERY_CORRECTIONS } from '../data/corrections';
+import { stripSourceLinks } from '../data/sourceLinks';
 import { NEIGHBORHOOD_FA_MAP } from './persianUtils';
 
 /**
@@ -40,7 +41,7 @@ export function applyDataCorrections(galleries: Gallery[]): Gallery[] {
     if (exhibitions !== out.exhibitions || activeExhibition !== out.activeExhibition) {
       out = { ...out, exhibitions, activeExhibition };
     }
-    return out;
+    return stripSourceLinks(out);
   });
 }
 

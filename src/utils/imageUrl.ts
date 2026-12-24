@@ -24,6 +24,11 @@ export function toOptimizedImageUrl(url?: string | null): string {
     url.includes('darz-public.s3.ir-thr-at1.arvanstorage.ir/') ||
     url.includes('darz.art/pub/');
 
+  const source = url.match(/^https?:\/\/galleryinfo\.ir\/(.+)$/);
+  if (isCustomServer && source) {
+    return `/api/image-proxy?p=${encodeURIComponent(source[1])}`;
+  }
+
   if (isCustomServer && shouldProxy) {
     return `/api/image-proxy?url=${encodeURIComponent(url)}`;
   }
