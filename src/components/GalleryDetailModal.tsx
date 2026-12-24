@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { Gallery } from '../types/gallery';
 import {
@@ -121,6 +121,38 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
 
   useBodyScrollLock(Boolean(gallery));
 
+  // Keyboard and screen reader: focus moves into the dialog, Tab stays inside, focus returns on close.
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const isOpen = Boolean(gallery);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return;
+    const before = document.activeElement as HTMLElement | null;
+    dialog.focus({ preventScroll: true });
+    const keepTabInside = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+      const items = Array.from(
+        dialog.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])')
+      ).filter((el) => el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const at = document.activeElement;
+      if (e.shiftKey && (at === first || at === dialog)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && at === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    dialog.addEventListener('keydown', keepTabInside);
+    return () => {
+      dialog.removeEventListener('keydown', keepTabInside);
+      before?.focus?.({ preventScroll: true });
+    };
+  }, [isOpen]);
+
   // Early return if no gallery selected
   if (!gallery) return null;
 
@@ -214,7 +246,12 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
       <div
         dir={dir}
         onClick={onClose}
-        className="fixed inset-0 z-[1200] flex items-center justify-center p-3 sm:p-4 bg-stone-950/80 backdrop-blur-md animate-fade-in font-sans"
+        role="dialog"
+        ref={dialogRef}
+        tabIndex={-1}
+        aria-label={galleryDisplayName}
+        aria-modal="true"
+        className="fixed inset-0 z-[1200] outline-none flex items-center justify-center p-3 sm:p-4 bg-stone-950/80 backdrop-blur-md animate-fade-in font-sans"
       >
         <div
           onClick={(e) => e.stopPropagation()}
@@ -669,6 +706,8 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
         <div
           dir={dir}
           onClick={() => setIsPosterEnlarged(false)}
+          role="dialog"
+          aria-label={isEn ? 'Poster' : 'پوستر نمایشگاه'}
           className="fixed inset-0 z-[1300] flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-lg animate-fade-in font-sans cursor-zoom-out"
         >
           <div

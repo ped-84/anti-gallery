@@ -9,6 +9,7 @@ import {
   getShortCuratedTourTitle
 } from './data/curatedTours';
 import { optimizeGalleryRoute, calculateFixedRoute } from './utils/routeOptimizer';
+import { readGalleryParam, findLinkedGallery, isRouteForSelection } from './utils/sharedLinks';
 import { dedupeGalleries } from './utils/dedupeGalleries';
 import { applyDataCorrections, isShownInTehran } from './utils/dataCorrections';
 import { useLocale } from './i18n/LocaleContext';
@@ -91,6 +92,13 @@ function isLegacyDefaultList(ids: any): boolean {
   return ids.every((id) => LEGACY_DEFAULT_IDS.includes(id));
 }
 
+function removeGalleryParam() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('gallery')) return;
+  url.searchParams.delete('gallery');
+  window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+}
+
 export default function App() {
   const { locale, isEn, dir } = useLocale();
   // All galleries in database (seeded from bundled rawGalleriesData, synced dynamically with server)
@@ -107,8 +115,12 @@ export default function App() {
     isStandalone: false
   });
 
+  // True once the server list arrived or failed: only then is the list final.
+  const [isServerListSettled, setIsServerListSettled] = useState(false);
+
   // Sync dynamic galleries and config from backend server
   useEffect(() => {
+    const giveUp = setTimeout(() => setIsServerListSettled(true), 5000);
     // 1. Fetch domain-specific Neshan Web Key & app metadata
     fetch('/api/config')
       .then((res) => res.json())
@@ -137,7 +149,9 @@ export default function App() {
       })
       .catch(() => {
         // Graceful offline fallback: already seeded with bundled rawGalleriesData
-      });
+      })
+      .finally(() => setIsServerListSettled(true));
+    return () => clearTimeout(giveUp);
   }, []);
 
   // The admin login opens only on the secret admin address: the server marks that page with
@@ -250,11 +264,15 @@ export default function App() {
         sessionStorage.setItem(STORAGE_KEYS.ACTIVE_MODAL_ID, String(gallery.id));
       } else {
         sessionStorage.removeItem(STORAGE_KEYS.ACTIVE_MODAL_ID);
+        removeGalleryParam();
       }
     } catch {}
   }, []);
 
-  const activeModalGallery = activeModalGalleryState;
+  // Always show the newest data for the open gallery (the server list arrives after first paint).
+  const activeModalGallery = activeModalGalleryState
+    ? findLinkedGallery(galleries, activeModalGalleryState.id) || activeModalGalleryState
+    : null;
   const [isCuratedModalOpen, setIsCuratedModalOpen] = useState<boolean>(false);
   const [highlightedGalleryId, setHighlightedGalleryId] = useState<number | null>(null);
   const [activeCuratedRouteId, setActiveCuratedRouteId] = useState<string | null>(null);
@@ -355,6 +373,35 @@ export default function App() {
       .map((id) => galleries.find((g) => g.id === id))
       .filter((g): g is Gallery => !!g);
   }, [galleries, selectedGalleryIds]);
+
+  // Read by async route builders, so a late answer for an older tour is dropped.
+  const selectedIdsRef = useRef<number[]>(selectedGalleryIds);
+  selectedIdsRef.current = selectedGalleryIds;
+
+  // Direct gallery link: ?gallery=<id> opens that gallery and leaves the visitor's tour alone.
+  // It waits for the server list (it has deletions and newer galleries). The address keeps the
+  // parameter while the gallery is open, so a refresh or «open in browser» shows it again.
+  const [linkedGalleryId] = useState<number | null>(() =>
+    typeof window === 'undefined' ? null : readGalleryParam(window.location.search)
+  );
+  const galleryLinkHandledRef = useRef(false);
+  useEffect(() => {
+    if (linkedGalleryId === null || galleryLinkHandledRef.current || !isServerListSettled) return;
+    galleryLinkHandledRef.current = true;
+    const target = findLinkedGallery(galleries, linkedGalleryId);
+    if (!target) {
+      setActiveModalGallery(null);
+      showToast(
+        isEn ? 'This gallery is no longer listed' : 'این گالری دیگر در فهرست نیست',
+        isEn ? 'See the other galleries below.' : 'گالری‌های دیگر را ببین.',
+        'info',
+        6000
+      );
+      return;
+    }
+    setActiveModalGallery(target);
+    track('gallery_link_opened', { gallery_id: linkedGalleryId });
+  }, [galleries, linkedGalleryId, isServerListSettled]);
 
   const totalWithPosters = useMemo(() => {
     return galleries.filter((g) => {
@@ -779,7 +826,14 @@ export default function App() {
         locale
       });
 
-      if (requestId !== latestRequestIdRef.current) {
+      if (
+        requestId !== latestRequestIdRef.current ||
+        !isRouteForSelection(
+          listToOptimize.map((g) => g.id),
+          selectedIdsRef.current,
+          new Set([...galleries, ...listToOptimize].map((g) => g.id))
+        )
+      ) {
         // Discard stale result from race condition
         return null;
       }
@@ -850,13 +904,16 @@ export default function App() {
             .filter((g): g is Gallery => !!g);
 
           if (matchingGalleries.length === orderedIds.length) {
+            // A shared link or a tap replaces this array, even with the same galleries in it.
+            const restoredSelection = selectedIdsRef.current;
             calculateFixedRoute(matchingGalleries, {
               mode: travelMode,
               locale,
               customStart: originLocation && originLocation.lat !== 0 ? { name: originLocation.name, lat: originLocation.lat, lng: originLocation.lng } : undefined
             }).then((res) => {
-              setRouteResult(res);
+              if (selectedIdsRef.current === restoredSelection) setRouteResult(res);
             }).catch(() => {
+              if (selectedIdsRef.current !== restoredSelection) return;
               runRouteOptimization('driving', false, 'peak', startGalleryId, endGalleryId, originLocation);
             });
             return;
