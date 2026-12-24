@@ -15,6 +15,7 @@ const SRC_EXHIBITIONS = path.join(ROOT_DIR, 'src', 'data', 'exhibitions_fa.json'
 // Same cache the server's /api/image-proxy reads (server.ts IMAGE_CACHE_DIR).
 const IMAGE_CACHE_DIR = path.join(DATA_DIR, 'image_cache');
 // Read by server.ts after each run so /api/sync-status shows which source was used.
+const { EVENTS_PATH, parseEvents } = require('./galleryinfo-api.cjs');
 const REPORT_FILE = path.join(DATA_DIR, 'sync-report.json');
 
 function writeReport(report) {
@@ -221,7 +222,7 @@ async function fetchEventsPage(skip, count = 18) {
     stat: 'current'
   });
 
-  const target = buildGalleryInfoTarget('https://galleryinfo.ir/AjaxCalls.asmx/GetMoreEvents', {
+  const target = buildGalleryInfoTarget(`https://galleryinfo.ir${EVENTS_PATH}`, {
     'Content-Type': 'application/json; charset=utf-8',
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
     'Accept': 'application/json, text/javascript, */*; q=0.01'
@@ -239,8 +240,7 @@ async function fetchEventsPage(skip, count = 18) {
     throw new Error(`HTTP ${res.status}${target.viaRelay ? ' (relay)' : ''}: ${text.slice(0, 120)}`);
   }
   try {
-    const parsed = JSON.parse(text);
-    return parsed.d || [];
+    return parseEvents(text);
   } catch {
     throw new Error(`Invalid JSON response (HTTP ${res.status}): ${text.slice(0, 120)}`);
   }

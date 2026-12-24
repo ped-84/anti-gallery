@@ -112,7 +112,7 @@ if ($path === '/health' && $method === 'GET') {
 }
 
 // لیست سفید سخت‌گیرانه: فقط مسیرهای مورد نیاز galleryinfo.ir
-$isEventsApi = ($path === '/AjaxCalls.asmx/GetMoreEvents');
+$isEventsApi = ($path === '/API/GetMoreEvents');
 $isPage = (bool) preg_match('#^/(Gallery|Event)/(fa|en)/[0-9]+$#', $path);
 $isImage = (bool) preg_match('#^/Images/(Events|Galleries)/[A-Za-z0-9_.\-]+\.(jpg|jpeg|png|webp|gif)$#i', $path);
 

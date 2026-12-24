@@ -14,5 +14,6 @@ npx tsx scripts/test-hours.ts
 npx tsx scripts/test-topic-filter.ts
 npx tsx scripts/test-tour-expiry.ts
 npx tsx scripts/test-gi-relay.ts
+npx tsx scripts/test-galleryinfo-api.ts
 bash scripts/test-mirror-sync.sh
 echo 'qa/gate.sh: all project checks passed'

@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import { isAllowedRequest, isPrimaryAddress } from './gi-relay';
 
 test('only the pages the sync needs can be relayed', () => {
-  assert.equal(isAllowedRequest('POST', '/AjaxCalls.asmx/GetMoreEvents'), true);
+  assert.equal(isAllowedRequest('POST', '/API/GetMoreEvents'), true);
   assert.equal(isAllowedRequest('GET', '/Gallery/fa/174'), true);
   assert.equal(isAllowedRequest('GET', '/Images/Events/a_1.jpg'), true);
-  for (const [m, p] of [['GET', '/AjaxCalls.asmx/GetMoreEvents'], ['POST', '/Gallery/fa/174'], ['GET', '/'], ['GET', '/Images/Events/../x.jpg'], ['GET', '//evil.example/Gallery/fa/1'], ['GET', '/Admin']]) {
+  for (const [m, p] of [['GET', '/API/GetMoreEvents'], ['POST', '/Gallery/fa/174'], ['GET', '/'], ['GET', '/Images/Events/../x.jpg'], ['GET', '//evil.example/Gallery/fa/1'], ['GET', '/Admin']]) {
     assert.equal(isAllowedRequest(m, p), false, `${m} ${p}`);
   }
 });

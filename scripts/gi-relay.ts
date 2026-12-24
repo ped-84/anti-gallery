@@ -11,7 +11,7 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 
 export function isAllowedRequest(method: string, path: string): boolean {
   if (path.includes('..') || /[\s\\]/.test(path)) return false;
-  if (path === '/AjaxCalls.asmx/GetMoreEvents') return method === 'POST';
+  if (path === '/API/GetMoreEvents') return method === 'POST';
   if (method !== 'GET') return false;
   return /^\/(Gallery|Event)\/(fa|en)\/\d+$/.test(path) || /^\/Images\/(Events|Galleries)\/[A-Za-z0-9_.-]+\.(jpe?g|png|webp|gif)$/i.test(path);
 }
