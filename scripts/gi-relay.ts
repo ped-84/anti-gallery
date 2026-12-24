@@ -41,6 +41,7 @@ export function setupGalleryInfoRelay(app: Express, opts: { enabled: boolean; pr
     if (!isAllowedRequest(req.method, path)) return res.status(403).json({ error: 'Path not allowed' });
     try {
       const cookie = req.method === 'POST' ? await visitorCookie() : '';
+      const cookieNames = cookie.split('; ').map((c) => c.split('=')[0]).filter(Boolean).join(',') || 'none';
       const upstream = await fetch(ORIGIN + path, {
         method: req.method,
         redirect: 'manual',
@@ -57,7 +58,10 @@ export function setupGalleryInfoRelay(app: Express, opts: { enabled: boolean; pr
       res.status(upstream.status).set({ 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
       // the relay is for a program, never for a browser to render another site's page as ours
       if (type.includes('html')) res.set('Content-Security-Policy', 'sandbox');
-      res.send(Buffer.from(await upstream.arrayBuffer()));
+      const body = Buffer.from(await upstream.arrayBuffer());
+      // galleryinfo answers the single word "user" when it does not accept the visitor; say what we sent
+      if (req.method === 'POST' && body.toString() === 'user') return res.status(502).json({ error: 'no list for this visitor', cookies: cookieNames });
+      res.send(body);
     } catch (err) {
       res.status(502).json({ error: `galleryinfo.ir: ${(err as Error).message}` });
     }
