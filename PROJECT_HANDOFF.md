@@ -76,7 +76,7 @@ src/components/
   AdminModal.tsx           پنل مدیریت
   ClayDropdown.tsx         دراپ‌داون اختصاصی (جایگزین select)
   ClayThemeToggle, ToastNotification, PwaInstallPrompt, PrivacyPolicyModal, ErrorBoundary, NavIcons
-src/utils/                 persianUtils (ارقام، تاریخ جلالی، وضعیت نمایشگاه، formatDistanceFa/formatDurationFa/formatHoursFa)، routeOptimizer، roadLayout، walkerRig، imageUrl
+src/utils/                 persianUtils (ارقام، تاریخ جلالی، وضعیت نمایشگاه، formatDistanceFa/formatDurationFa/formatHoursFa)، routeOptimizer، roadLayout، walkerRig، imageUrl، topicFilter (فیلتر موضوع فهرست)
 src/data/                  داده‌ی پایه (seed) که داخل ایمیج داکر کپی می‌شود
 public/                    sw.js، manifest.json، آیکون‌ها، فونت‌ها، .well-known
 scripts/                   اسکرپر (sync-galleryinfo.cjs)، استقرار، سینک آینه، بکاپ، تایمرهای systemd
@@ -250,6 +250,7 @@ javascript:(async()=>{try{if(!/galleryinfo\.ir$/.test(location.hostname)){alert(
 - **۱۱ آذر ۱۴۰۵ (v1.185):** اصلاح نسخه‌ی انگلیسی پس از بازبینی: حرف‌نویسی بهتر برای داده‌های بی‌ترجمه (فرهنگ واژه‌ها و نام‌های رایج + افزودن مصوت کوتاه؛ دیگر «Mntghh» و «Ftahi» نه)، ترجمه‌ی موارد درز این هفته و آدرس واقعی گالری‌های ۱۰۳۱–۱۰۳۴، حذف تکراری‌ها در نمای عمومی (`src/utils/dedupeGalleries.ts`: گالری هم‌نام در فاصله‌ی ≤۳۰۰ متر، نمایشگاه هم‌عنوان، کپی منفی‌شناسه‌ی نمایشگاهی که سالن هم‌ساختمان دارد؛ پنل ادمین داده‌ی خام را می‌بیند)، گالری‌های هم‌ساختمان (≤۴۰ متر) در مسیر همیشه پشت‌سرهم (`groupColocatedStops`)، گام‌های زیر ۳۰۰ متر در مسیر خودرو «پیاده» نمایش داده می‌شوند، مدیوم دیگر «نقاشی» حدس زده نمی‌شود (بخش ۶٫۶)، برچسب «این هفته» فقط وقتی آخرین افتتاحیه در هفته‌ی جاری (شنبه تا جمعه) است و در غیر این صورت «آخرین افتتاحیه‌ها/تازه»، شمارنده‌های نقشه هم‌عدد با فهرست (شمارش گالری، نه پین)، تلفن بین‌المللی ‎+98 در `/en`، برچسب‌های انگلیسی نقشه‌ی نشان در `/en` (اگر کاشی `name:en` داشته باشد)، `canonical` و `hreflang`، و طبقه‌بندی سعادت‌آباد در «غرب تهران».
 - **۱۱ آذر ۱۴۰۵ (v1.192):** نقشه‌ی `/en` با OpenFreeMap + MapLibre (برچسب انگلیسی، فال‌بک خودکار به نشان)؛ فونت عنوان نمایشگاه در `/en`: Kalam (v1.190–1.191).
 - **۱۱ آذر ۱۴۰۵ (v1.193):** حذف نوار کردیت نقشه‌ی `/en` به درخواست پدرام (ریسک لایسنس OSM/OpenFreeMap توضیح داده شد و پذیرفته شد).
+- **۳ دی ۱۴۰۵ (v1.237):** فیلتر موضوع در فهرست (`src/utils/topicFilter.ts`، `src/components/TopicFilter.tsx`): نقاشی، طراحی، مجسمه و حجم، عکاسی، چاپ دستی، «سایر» (همهٔ بقیه، شامل «نامشخص» و نقاشی‌خط). فقط نمایشگاه در حال برگزاری جواب موضوع است؛ کارت و پنجرهٔ جزئیات همان نمایشگاه را نشان می‌دهند. موضوع خالی پنهان است و انتخاب ذخیره نمی‌شود. تست: `scripts/test-topic-filter.ts`.
 
 حدود ۱۴۶ کامیت دستی در ۱۸ روز؛ تقریباً هر درخواست = یک نسخه.
 

@@ -38,6 +38,8 @@ import { Header, APP_VERSION } from './components/Header';
 import { GalleryCard } from './components/GalleryCard';
 import { getTourColorTheme } from './utils/roadLayout';
 import { track } from './utils/analytics';
+import { TopicFilter } from './components/TopicFilter';
+import { TOPICS, TopicChoice, countTopics, hasUnknownTopic, showForTopic, withShow } from './utils/topicFilter';
 import { noteRouteUser } from './utils/ambassador';
 import { ClayDropdown } from './components/ClayDropdown';
 import { ToastNotification, ToastData, ToastType } from './components/ToastNotification';
@@ -243,6 +245,7 @@ export default function App() {
   const [selectedNeighborhood, setSelectedNeighborhood] = useState<string>('All');
   const [galleryFilterTab, setGalleryFilterTab] = useState<'this-week' | 'all-active' | 'all'>('this-week');
   const [sortBy, setSortBy] = useState<'latest' | 'name'>('latest');
+  const [topic, setTopic] = useState<TopicChoice>('all');
 
   // Modals (Persist active gallery ID so app switching on mobile never loses modal state)
   const [activeModalGalleryState, setActiveModalGalleryState] = useState<Gallery | null>(() => {
@@ -257,8 +260,10 @@ export default function App() {
     return null;
   });
 
+  const [modalShowId, setModalShowId] = useState<number | null>(null);
   const setActiveModalGallery = useCallback((gallery: Gallery | null) => {
     setActiveModalGalleryState(gallery);
+    setModalShowId(null);
     try {
       if (gallery) {
         sessionStorage.setItem(STORAGE_KEYS.ACTIVE_MODAL_ID, String(gallery.id));
@@ -471,7 +476,7 @@ export default function App() {
   }, [galleries, isEn]);
 
   // Filtered and sorted galleries (Default: Sorted by latest exhibition / latest additions)
-  const filteredGalleries = useMemo(() => {
+  const listedGalleries = useMemo(() => {
     const filtered = galleries.filter((gallery) => {
       const hasPoster = Boolean(gallery.posterImage || gallery.activeExhibition?.poster);
 
@@ -547,6 +552,34 @@ export default function App() {
       return b.id - a.id;
     });
   }, [galleries, searchQuery, selectedNeighborhood, galleryFilterTab, maxOpeningScore, sortBy, isEn]);
+
+  const topicCounts = useMemo(
+    () => countTopics(listedGalleries, galleryFilterTab, maxOpeningScore),
+    [listedGalleries, galleryFilterTab, maxOpeningScore]
+  );
+
+  // Under a topic each card shows the show that matched it.
+  const filteredGalleries = useMemo(() => {
+    if (topic === 'all') return listedGalleries;
+    return listedGalleries.flatMap((g) => {
+      const show = showForTopic(g, topic, galleryFilterTab, maxOpeningScore);
+      return show ? [withShow(g, show)] : [];
+    });
+  }, [listedGalleries, topic, galleryFilterTab, maxOpeningScore]);
+
+  const topicLabel = TOPICS.find((t) => t.id === topic)?.[isEn ? 'en' : 'fa'] || '';
+
+  // Galleries left out of a topic only because nobody knows their topic yet.
+  const unknownTopicCount = useMemo(() => {
+    if (topic === 'all' || topic === 'other') return 0;
+    const shown = new Set(filteredGalleries.map((g) => g.id));
+    return listedGalleries.filter((g) => !shown.has(g.id) && hasUnknownTopic(g, galleryFilterTab, maxOpeningScore)).length;
+  }, [listedGalleries, filteredGalleries, topic, galleryFilterTab, maxOpeningScore]);
+
+  const chooseTopic = (value: TopicChoice) => {
+    setTopic(value);
+    if (value !== 'all') track('topic_filtered', { topic: value });
+  };
 
   const [startGalleryId, setStartGalleryId] = useState<number | null>(() => {
     try {
@@ -1749,6 +1782,9 @@ export default function App() {
                   </button>
                 </div>
 
+                {/* Topic chips */}
+                <TopicFilter value={topic} counts={topicCounts} total={listedGalleries.length} isEn={isEn} onChange={chooseTopic} />
+
                 {/* 2. Sort & Neighborhood Dropdowns Underneath (Taller, spacious, full-width grid) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
                   {/* Sort selector */}
@@ -1793,14 +1829,19 @@ export default function App() {
 
             {/* Catalog Header Info */}
             <div className="flex items-center justify-between text-sm sm:text-base text-[#10335e] dark:text-[#A3C2E4] px-1 font-bold gap-2">
-              <span className="whitespace-nowrap">
+              <span className={topic === 'all' ? 'whitespace-nowrap' : 'min-w-0'} aria-live="polite">
                 {isEn ? (
                   <>
-                    Showing <strong>{filteredGalleries.length}</strong> {filteredGalleries.length === 1 ? 'gallery' : 'galleries'}
+                    {topic === 'all' ? 'Showing ' : `${topicLabel}: `}
+                    <strong>{filteredGalleries.length}</strong> {filteredGalleries.length === 1 ? 'gallery' : 'galleries'}
+                  </>
+                ) : topic === 'all' ? (
+                  <>
+                    نمایش <strong>{toPersianDigits(filteredGalleries.length)}</strong> نگارخانه
                   </>
                 ) : (
                   <>
-                    نمایش <strong>{toPersianDigits(filteredGalleries.length)}</strong> نگارخانه
+                    <strong>{toPersianDigits(filteredGalleries.length)}</strong> نگارخانه {topic === 'other' ? 'در «سایر»' : `با موضوع ${topicLabel}`}
                   </>
                 )}
               </span>
@@ -1828,6 +1869,14 @@ export default function App() {
                   ) : (
                     <ArrowLeft className="w-3.5 h-3.5 text-[#F76B1C] shrink-0 transition-transform group-hover:-translate-x-1" />
                   )}
+                </button>
+              ) : topic !== 'all' ? (
+                <button
+                  type="button"
+                  onClick={() => setTopic('all')}
+                  className="min-h-[44px] px-2 text-sm font-bold text-[#b8470a] dark:text-[#ff8a3d] underline-offset-4 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {isEn ? 'Clear topic' : 'پاک کردن فیلتر'}
                 </button>
               ) : (
                 <span className="text-stone-400 dark:text-stone-500 text-xs sm:text-sm font-medium whitespace-nowrap">
@@ -1857,12 +1906,56 @@ export default function App() {
                   isOpeningThisWeek={isThisWeekOpening(gallery.activeExhibition?.openingDate, maxOpeningScore)}
                   maxOpeningScore={maxOpeningScore}
                   onToggle={handleToggleGallery}
-                  onSelectDetails={(g) => setActiveModalGallery(g)}
+                  onSelectDetails={(g) => {
+                    setActiveModalGallery(g);
+                    if (topic !== 'all') setModalShowId(g.activeExhibition?.eventId ?? null);
+                  }}
                 />
               ))}
             </div>
 
-            {filteredGalleries.length === 0 && (
+            {unknownTopicCount > 0 && filteredGalleries.length > 0 && (
+              <div className="rounded-2xl border border-[#d5e2f1] dark:border-stone-700 bg-[#f0f4fa] dark:bg-[#1b2230] p-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm leading-7 text-stone-700 dark:text-stone-200">
+                  {isEn
+                    ? `${unknownTopicCount} more ${unknownTopicCount === 1 ? 'gallery has' : 'galleries have'} no known topic yet; there may be ${topicLabel.toLowerCase()} among them.`
+                    : `موضوع ${toPersianDigits(unknownTopicCount)} نگارخانهٔ دیگر هنوز مشخص نیست؛ شاید بینشان ${topicLabel} هم باشد.`}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    chooseTopic('other');
+                    listToolbarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className="clay-button clay-base min-h-[44px] px-4 rounded-full text-sm font-bold whitespace-nowrap cursor-pointer"
+                >
+                  {isEn ? 'See “Other”' : 'دیدن «سایر»'}
+                </button>
+              </div>
+            )}
+
+            {filteredGalleries.length === 0 && topic !== 'all' && (
+              <div className="clay-card p-8 text-center bg-white dark:bg-[#181d27] space-y-3 border border-[#E1E1E1] dark:border-stone-800">
+                <p className="text-base font-bold leading-8 text-stone-800 dark:text-stone-200">
+                  {isEn
+                    ? `No ${galleryFilterTab === 'this-week' ? 'openings this week' : 'shows'} under “${topicLabel}” here.`
+                    : galleryFilterTab === 'this-week'
+                    ? `این هفته افتتاحیه‌ای با موضوع «${topicLabel}» نداریم.`
+                    : `با موضوع «${topicLabel}» نمایشگاهی پیدا نشد.`}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => (galleryFilterTab === 'this-week' ? setGalleryFilterTab('all-active') : setTopic('all'))}
+                  className="clay-button clay-base min-h-[44px] px-4 rounded-full text-sm font-bold cursor-pointer"
+                >
+                  {galleryFilterTab === 'this-week'
+                    ? isEn ? 'Look in all shows on now' : 'دیدن در نمایشگاه‌های جاری'
+                    : isEn ? 'Show all topics' : 'دیدن همهٔ موضوع‌ها'}
+                </button>
+              </div>
+            )}
+
+            {filteredGalleries.length === 0 && topic === 'all' && (
               <div className="clay-card p-8 text-center bg-white dark:bg-[#181d27] text-stone-500 space-y-3 border border-[#E1E1E1] dark:border-stone-800">
                 <MapPin className="w-10 h-10 text-stone-300 dark:text-stone-600 mx-auto stroke-1" />
                 <p className="text-base font-bold text-stone-800 dark:text-stone-200">
@@ -2144,6 +2237,7 @@ export default function App() {
         {activeModalGallery && (
           <GalleryDetailModal
             gallery={activeModalGallery}
+            showEventId={modalShowId}
             isSelected={
               activeModalGallery
                 ? selectedGalleryIds.some(
