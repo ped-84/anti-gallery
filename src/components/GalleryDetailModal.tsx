@@ -54,6 +54,8 @@ interface GalleryDetailModalProps {
   selectedGalleryIds?: number[];
   isStartGallery?: boolean;
   maxOpeningScore?: number;
+  /** Open on this show of the gallery (the one a filtered card showed) instead of the main one. */
+  showEventId?: number | null;
   onClose: () => void;
   onToggle: (gallery: Gallery) => void;
   onSetStart?: (galleryId: number) => void;
@@ -65,6 +67,7 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
   selectedGalleryIds,
   isStartGallery,
   maxOpeningScore,
+  showEventId,
   onClose,
   onToggle,
   onSetStart
@@ -95,8 +98,11 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
   }, [gallery?.id]);
 
   const currentSpace = allSpaces[selectedSpaceIndex] || gallery;
+  const chosenShow = showEventId
+    ? [currentSpace?.activeExhibition, ...(currentSpace?.exhibitions || [])].find((e) => e?.eventId === showEventId)
+    : null;
   const activeExhibition =
-    currentSpace?.activeExhibition || (currentSpace?.exhibitions && currentSpace.exhibitions[0]) || null;
+    chosenShow || currentSpace?.activeExhibition || (currentSpace?.exhibitions && currentSpace.exhibitions[0]) || null;
 
   useEffect(() => {
     setUseLocalFallback(false);
@@ -165,9 +171,9 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
     } else {
       const rawPoster =
         activeExhibition?.poster ||
-        currentSpace.posterImage ||
+        (chosenShow && chosenShow !== currentSpace.activeExhibition ? null : currentSpace.posterImage) ||
         activeExhibition?.posterSmall ||
-        currentSpace.posterSmall ||
+        (chosenShow && chosenShow !== currentSpace.activeExhibition ? null : currentSpace.posterSmall) ||
         null;
       posterUrl = useProxy ? toOptimizedImageUrl(rawPoster) : rawPoster;
     }
