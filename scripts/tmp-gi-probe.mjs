@@ -15,17 +15,18 @@ async function get(path) {
     url = new URL(loc, url).href;
   }
 }
-async function post(label, extra = {}) {
-  const r = await fetch(O + '/API/GetMoreEvents', { method: 'POST', redirect: 'manual', headers: { 'User-Agent': UA, Referer: O + '/Events/fa', Origin: O, 'Content-Type': 'application/json; charset=utf-8', 'X-Requested-With': 'XMLHttpRequest', ...(jar.size ? { Cookie: cookie() } : {}), ...extra }, body: JSON.stringify({ count: 18, skip: 0, city: 1, media: 0, year: 0, stat: 'current' }), signal: t() });
+async function post(label, drop = []) {
+  const h = { 'User-Agent': UA, Referer: O + '/Events/fa', Origin: O, 'Content-Type': 'application/json; charset=utf-8', 'X-Requested-With': 'XMLHttpRequest', ...(jar.size ? { Cookie: cookie() } : {}) };
+  for (const d of drop) delete h[d];
+  const r = await fetch(O + '/API/GetMoreEvents', { method: 'POST', redirect: 'manual', headers: h, body: JSON.stringify({ count: 18, skip: 0, city: 0, media: 0, year: 0, stat: 'current' }), signal: t() });
   const text = await r.text();
   console.log('POST', label, r.status, 'len', text.length, JSON.stringify(text.slice(0, 60)));
 }
 const step = async (f) => { try { return await f(); } catch (e) { console.log('ERR', e.message, e.cause?.code || ''); } };
 const html = await step(() => get('/Events/fa'));
 for (const m of (html || '').matchAll(/(?:var\s+(?:city|media|year|stat|langs|memberid)\b[^;\n]*|\/API\/\w+|document\.cookie[^;\n]*)/g)) console.log('inline', m[0].slice(0, 120));
-await step(() => post('first'));
-await step(() => post('second same session'));
-await step(() => get('/'));
-await step(() => post('after home'));
-await step(() => get('/Events/fa'));
-await step(() => post('after events again'));
+await step(() => post('all headers'));
+await step(() => post('no Origin', ['Origin']));
+await step(() => post('no X-Requested-With', ['X-Requested-With']));
+await step(() => post('no Referer', ['Referer']));
+await step(() => post('no Cookie', ['Cookie']));
