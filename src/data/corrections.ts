@@ -56,7 +56,7 @@ export const EXHIBITION_CORRECTIONS: Record<number, ExhibitionCorrection> = {
   },
   21689: { titleEn: 'Tonality of the Fist' },
   // Poster (Iwan Gallery): «TRAUMA / تروما», Hamid Fateh. The site showed the transliteration «Tarouma».
-  21688: { artistEn: 'Hamid Fateh', titleEn: 'Trauma' },
+  21688: { artist: 'حمید فاتح', artistEn: 'Hamid Fateh', titleEn: 'Trauma' },
   21667: { artistEn: 'Mahshad Safavi' },
   21670: { artistEn: 'Ilgar Rahimi' },
   // Poster (Javid Gallery): «Revision / واخوانی», «Narges Sheykhi».
