@@ -9,6 +9,7 @@ import {
   getShortCuratedTourTitle
 } from './data/curatedTours';
 import { optimizeGalleryRoute, calculateFixedRoute } from './utils/routeOptimizer';
+import { readGalleryParam, findLinkedGallery, isRouteForSelection } from './utils/sharedLinks';
 import { dedupeGalleries } from './utils/dedupeGalleries';
 import { applyDataCorrections, isShownInTehran } from './utils/dataCorrections';
 import { useLocale } from './i18n/LocaleContext';
@@ -254,7 +255,10 @@ export default function App() {
     } catch {}
   }, []);
 
-  const activeModalGallery = activeModalGalleryState;
+  // Always show the newest data for the open gallery (the server list arrives after first paint).
+  const activeModalGallery = activeModalGalleryState
+    ? findLinkedGallery(galleries, activeModalGalleryState.id) || activeModalGalleryState
+    : null;
   const [isCuratedModalOpen, setIsCuratedModalOpen] = useState<boolean>(false);
   const [highlightedGalleryId, setHighlightedGalleryId] = useState<number | null>(null);
   const [activeCuratedRouteId, setActiveCuratedRouteId] = useState<string | null>(null);
@@ -355,6 +359,30 @@ export default function App() {
       .map((id) => galleries.find((g) => g.id === id))
       .filter((g): g is Gallery => !!g);
   }, [galleries, selectedGalleryIds]);
+
+  // Read by async route builders, so a late answer for an older tour is dropped.
+  const selectedStopIdsRef = useRef<number[]>([]);
+  selectedStopIdsRef.current = selectedGalleries.map((g) => g.id);
+
+  // Direct gallery link: ?gallery=<id> opens that gallery and leaves the visitor's tour alone.
+  // An id missing from the bundled list is opened once the server list arrives.
+  const [linkedGalleryId] = useState<number | null>(() =>
+    typeof window === 'undefined' ? null : readGalleryParam(window.location.search)
+  );
+  const galleryLinkHandledRef = useRef(false);
+  useEffect(() => {
+    if (linkedGalleryId === null || galleryLinkHandledRef.current) return;
+    const target = findLinkedGallery(galleries, linkedGalleryId);
+    if (!target) return;
+    galleryLinkHandledRef.current = true;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('gallery');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    } catch {}
+    setActiveModalGallery(target);
+    track('gallery_link_opened', { gallery_id: linkedGalleryId });
+  }, [galleries, linkedGalleryId]);
 
   const totalWithPosters = useMemo(() => {
     return galleries.filter((g) => {
@@ -779,7 +807,10 @@ export default function App() {
         locale
       });
 
-      if (requestId !== latestRequestIdRef.current) {
+      if (
+        requestId !== latestRequestIdRef.current ||
+        !isRouteForSelection(listToOptimize.map((g) => g.id), selectedStopIdsRef.current)
+      ) {
         // Discard stale result from race condition
         return null;
       }
@@ -855,7 +886,7 @@ export default function App() {
               locale,
               customStart: originLocation && originLocation.lat !== 0 ? { name: originLocation.name, lat: originLocation.lat, lng: originLocation.lng } : undefined
             }).then((res) => {
-              setRouteResult(res);
+              if (isRouteForSelection(orderedIds, selectedStopIdsRef.current)) setRouteResult(res);
             }).catch(() => {
               runRouteOptimization('driving', false, 'peak', startGalleryId, endGalleryId, originLocation);
             });

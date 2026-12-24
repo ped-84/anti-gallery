@@ -214,6 +214,8 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
       <div
         dir={dir}
         onClick={onClose}
+        role="dialog"
+        aria-modal="true"
         className="fixed inset-0 z-[1200] flex items-center justify-center p-3 sm:p-4 bg-stone-950/80 backdrop-blur-md animate-fade-in font-sans"
       >
         <div

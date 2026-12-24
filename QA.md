@@ -18,6 +18,7 @@ Quality record for this repo under the qa-gate standard (master: ped-84/project-
 - Pick galleries → route by walk or drive → open in Google Maps, Neshan or Waze.
 - Ready tour link `?tour=karimkhan&mode=walk` opens the tour directly.
 - Shared route link `?g=<ids>&mode=walk` reproduces the same route after refresh.
+- Gallery link `?gallery=<id>` opens that gallery (poster, hours, address, directions) and leaves the visitor's tour alone.
 - Report a problem (`?report=1`) reaches the bot.
 - Hidden admin path: login, edit, soft delete; `/admin` shows the normal site.
 - Scheduled sync (galleryinfo, Telegram, darz.art) updates data without overwriting the volume.
@@ -45,6 +46,7 @@ Quality record for this repo under the qa-gate standard (master: ped-84/project-
 - Neshan web key `web.cd0b…` is in the client code by design (a web map key must reach the browser). Pedram checked the Neshan panel on 21 Azar 1405: it has no domain restriction. Accepted exception, recorded in `.gitleaksignore`. Mitigation: keep the prepaid credit low and check daily usage in the Neshan panel each week (about 1,200 toman a day on 18 Azar); a sudden jump means the key is being abused, then rotate it. Ask Neshan support whether a referrer or domain lock exists.
 
 ## Escapes
+- 3 Dey 1405 (checking outreach links): opening `?g=<one id>` in a browser with a saved 3-stop tour showed «۱ گالری» but kept the old 3-stop route: the route rebuilt on load answered late and overwrote the cleared state. Lens: state on shared links. Tests: `scripts/test-shared-link.ts` (qa/gate.sh) and `scripts/e2e-links.py` (by hand, not in CI yet). Fixed in 1.233.
 - 22 Azar 1405 (Antigravity compare): the Iran mirror (artgasht.ir) showed 14 of 163 galleries with old content and 64 instead of 87 active exhibitions: every sync merged the mirror's own file over Frankfurt's (ties and missing `updatedAt` went to the mirror) and `exhibitions_fa.json`, `sync-report.json` and `image_cache/` were never copied. Test: `scripts/test-mirror-sync.sh` (CI and qa/gate.sh). Fixed in the sync scripts (no app version change).
 - 22 Azar 1405 (Pedram): on desktop the bottom of the map, with its legend, was cut off: the card had min-height 420px inside a 400px overflow-hidden wrapper. Test: `scripts/test-map-layout.ts` (CI and qa/gate.sh). Fixed in 1.230.
 - 21 Azar 1405 (weekly review): about 30 finished shows in the «همه» tab said «در حال برگزاری (تا ۲۱ آبان)» (English «Ongoing»); the card falls back to the last show and the status had no ended state. Test: `scripts/test-exhibition-status.ts` (CI and qa/gate.sh). Fixed in 1.227.
