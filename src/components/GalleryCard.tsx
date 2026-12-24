@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { openStatus, verifiedHours } from '../utils/galleryHours';
 import { Gallery } from '../types/gallery';
 import {
   toPersianDigits,
@@ -126,12 +127,14 @@ export const GalleryCard: React.FC<GalleryCardProps> = ({
   const status = activeExhibition
     ? (isEn ? getExhibitionStatusEn(activeExhibition, maxOpeningScore) : getExhibitionStatus(activeExhibition, maxOpeningScore))
     : null;
-  const rawHours = activeExhibition
-    ? (activeExhibition.openingHours || gallery.hoursFa || gallery.hours)
-    : (gallery.hoursFa || gallery.hours);
-  const hoursText = activeExhibition
-    ? (isEn ? formatHoursEn(rawHours) : formatHoursFa(rawHours))
-    : '';
+  const openNow = openStatus(gallery.id, isEn);
+  const rawHours = gallery.hoursFa || gallery.hours || activeExhibition?.openingHours;
+  const listed = isEn ? formatHoursEn(rawHours) : formatHoursFa(rawHours);
+  const hoursText = !activeExhibition
+    ? ''
+    : verifiedHours(gallery.id)
+      ? openNow.short
+      : listed && `${listed} (${isEn ? 'unconfirmed' : 'تأیید نشده'})`;
   const exhibitionTitle = activeExhibition
     ? (isEn ? getExhibitionTitleEn(activeExhibition) : activeExhibition.title)
     : '';

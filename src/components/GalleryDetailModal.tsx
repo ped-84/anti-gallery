@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { openStatus, scheduleLines, verifiedHours } from '../utils/galleryHours';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { Gallery } from '../types/gallery';
 import {
@@ -227,11 +228,28 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
     }
   };
 
-  const hoursDisplay = isEn
-    ? (formatHoursEn(activeExhibition?.openingHours || gallery.hoursFa || gallery.hours) || 'Not listed')
-    : (formatHoursFa(activeExhibition?.openingHours || gallery.hoursFa || gallery.hours) || 'ثبت نشده');
+  const verified = verifiedHours(gallery.id);
+  const openNow = openStatus(gallery.id, isEn);
+  const rawHours = gallery.hoursFa || gallery.hours || activeExhibition?.openingHours;
+  const listedHours = isEn ? formatHoursEn(rawHours) : formatHoursFa(rawHours);
+  const openingHours = isEn ? formatHoursEn(activeExhibition?.openingHours) : formatHoursFa(activeExhibition?.openingHours);
+  // Header chip: today's verified hours, otherwise the listed ones (marked unconfirmed below).
+  const hoursDisplay = verified
+    ? openNow.short
+    : (listedHours || (isEn ? 'Not listed' : 'ثبت نشده'));
 
-  const hasShortHours = hoursDisplay !== 'Not listed' && hoursDisplay !== 'ثبت نشده' && hoursDisplay.length <= 18;
+  const hasShortHours = hoursDisplay !== 'Not listed' && hoursDisplay !== 'ثبت نشده' && hoursDisplay.length <= 24;
+  const hoursChip = !hasShortHours ? '' : verified ? hoursDisplay : isEn ? hoursDisplay : `ساعت ${hoursDisplay}`;
+
+  // Other shows running now in the same gallery (a twin record or a second hall).
+  const otherShows = allSpaces
+    .flatMap((sp) => [sp.activeExhibition, ...(sp.exhibitions || [])])
+    .filter((ex, i, all): ex is NonNullable<typeof ex> => {
+      if (!ex || !ex.title || ex.title === activeExhibition?.title) return false;
+      if (all.findIndex((x) => x?.title === ex.title) !== i) return false;
+      const end = parsePersianDateToGregorian(ex.closingDate);
+      return !!end && getExhibitionStatus(ex, maxOpeningScore).badgeType !== 'ended';
+    });
 
   const openingDateEn = activeExhibition?.openingDate
     ? parsePersianDateToGregorian(activeExhibition.openingDate)?.formattedWithWeekday
@@ -403,8 +421,8 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
                     <span className="text-xs sm:text-xs font-bold bg-[#10335e] dark:bg-[#253555] text-white px-2.5 py-1 rounded-xl shadow-xs shrink-0 whitespace-nowrap">
                       {/* Real hours of this show; it used to be a fixed «۱۶ تا ۲۰» (bug report, 17 Azar 1405) */}
                       {isEn
-                        ? (hasShortHours ? hoursDisplay : 'Hours not listed')
-                        : (hasShortHours ? `ساعت ${hoursDisplay}` : 'ساعت ثبت نشده')}
+                        ? (hoursChip || 'Hours not listed')
+                        : (hoursChip || 'ساعت ثبت نشده')}
                     </span>
                   );
 
@@ -414,8 +432,8 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
                     timeBadge = (
                       <span className="text-xs sm:text-xs font-bold bg-[#F76B1C] text-white px-2.5 py-1 rounded-xl shadow-xs shrink-0 whitespace-nowrap">
                         {isEn
-                          ? (hasShortHours ? hoursDisplay : 'Opening')
-                          : (hasShortHours ? `ساعت ${hoursDisplay}` : 'افتتاحیه')}
+                          ? (hoursChip || 'Opening')
+                          : (hoursChip || 'افتتاحیه')}
                       </span>
                     );
                   } else if (isClosingToday) {
@@ -499,6 +517,20 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
               </div>
             )}
 
+            {otherShows.length > 0 && (
+              <div className="clay-card p-3.5 rounded-2xl bg-white dark:bg-[#151922] border border-[#E1E1E1] dark:border-stone-800 space-y-1">
+                <span className="font-bold text-stone-800 dark:text-stone-200 block text-base">
+                  {isEn ? 'Also on now:' : 'نمایشگاه دیگر همین گالری:'}
+                </span>
+                {otherShows.map((ex) => (
+                  <div key={ex.title} className="text-stone-600 dark:text-stone-300 text-md leading-relaxed font-medium">
+                    • {isEn ? getExhibitionTitleEn(ex) : ex.title}
+                    {ex.artist ? ` — ${isEn ? formatArtistNameEn(ex.artist, /exhibition/i.test(ex.artistEn || '') ? undefined : ex.artistEn) : formatArtistName(ex.artist)}` : ''}
+                  </div>
+                ))}
+              </div>
+            )}
+
             {/* Poster Showcase (Interactive Click to Enlarge Lightbox) */}
             {posterUrl && (
               <div className="rounded-2xl overflow-hidden bg-[#f4f7fb] dark:bg-[#121620] border border-[#E1E1E1] dark:border-stone-800 flex items-center justify-center p-2 shadow-inner">
@@ -545,10 +577,22 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
                         {isEn ? openingDateEn : toPersianDigits(activeExhibition?.openingDate)}
                       </div>
                     )}
-                    <div>
-                      • {isEn ? 'Visiting Hours:' : 'ساعت بازدید:'}{' '}
-                      <bdi>{hoursDisplay}</bdi>
+                    {openingHours && (isEn ? openingDateEn : activeExhibition?.openingDate) && (
+                      <div>• {isEn ? 'Opening hours:' : 'ساعت افتتاحیه:'} <bdi>{openingHours}</bdi></div>
+                    )}
+                    <div data-testid="open-status" className={`mt-1.5 font-bold ${openNow.state === 'open' ? 'text-emerald-700 dark:text-emerald-300' : openNow.state === 'closed' ? 'text-rose-700 dark:text-rose-300' : 'text-amber-800 dark:text-amber-200'}`}>
+                      {openNow.text}
                     </div>
+                    {verified ? (
+                      <>
+                        {scheduleLines(verified, isEn).map((line) => <div key={line}>• {line}</div>)}
+                        <div className="text-stone-500 dark:text-stone-400 text-sm">
+                          {isEn ? 'On public holidays, ask the gallery.' : 'در تعطیلات رسمی از گالری بپرسید.'}
+                        </div>
+                      </>
+                    ) : (
+                      <div>• {isEn ? 'Visiting Hours:' : 'ساعت بازدید:'} <bdi>{listedHours || (isEn ? 'Not listed' : 'ثبت نشده')}</bdi></div>
+                    )}
                   </div>
                 </div>
               </div>

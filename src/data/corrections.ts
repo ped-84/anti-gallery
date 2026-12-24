@@ -66,3 +66,58 @@ export const EXHIBITION_CORRECTIONS: Record<number, ExhibitionCorrection> = {
   // Poster (Naghsh-e Negar): «چهارمین نمایشگاه گروهی خط و تجربه‌های ساختارشکنانه», «استاد راهنما: مهدی فریمانی».
   21733: { artist: 'استاد راهنما: مهدی فریمانی', artistEn: 'Supervised by Mehdi Farimani', type: 'نمایشگاه گروهی خوشنویسی' }
 };
+
+/**
+ * Visiting hours and weekly closed days, read by hand from each gallery's own page or poster.
+ * Days are Saturday = 0 … Friday = 6. `checked` is the day of the check; after 60 days the hours are
+ * shown as «تأیید نشده» again. A gallery that is not listed here is always «تأیید نشده».
+ * Sheet of record: «آرت‌گشت — کانال‌ها و پیام‌های جذب», tab «۳ دی - ساعت‌ها».
+ */
+export interface GalleryHours {
+  /** [open, close] in minutes after midnight, one entry per weekday; null = closed. */
+  week: ([number, number] | null)[];
+  /** Set when the gallery states hours but not its closed day: no open/closed status then. */
+  closedDayUnknown?: boolean;
+  byAppointment?: boolean;
+  checked: string;
+}
+
+const SAT = 0, SUN = 1, MON = 2, TUE = 3, WED = 4, THU = 5, FRI = 6;
+const H = (h: number, m = 0) => h * 60 + m;
+
+function hours(open: number, close: number, closed: number[] = [], friday?: [number, number], extra: Partial<GalleryHours> = {}): GalleryHours {
+  const week = [SAT, SUN, MON, TUE, WED, THU, FRI].map((d): [number, number] | null =>
+    closed.includes(d) ? null : d === FRI && friday ? [H(friday[0]), H(friday[1])] : [open, close]
+  );
+  return { week, checked: '2026-12-24', ...extra };
+}
+
+const IWAN = hours(H(16), H(20), [SAT]);
+
+export const GALLERY_HOURS: Record<number, GalleryHours> = {
+  193: IWAN,
+  470: IWAN,
+  443: hours(H(14), H(19), [SAT, SUN], [16, 20]),
+  497: hours(H(15), H(20), [SAT], [16, 20]),
+  834: hours(H(16), H(20), [SAT]),
+  1026: hours(H(16), H(20), [SUN]),
+  523317: hours(H(15), H(19), [SUN], [16, 20]),
+  24: hours(H(11), H(19), [], [16, 20]),
+  65: hours(H(12), H(20), [SAT, SUN], [16, 20]),
+  196: hours(H(9), H(21)),
+  938: hours(H(16), H(20), [MON]),
+  405: hours(H(14), H(20), [SAT]),
+  429: hours(H(16), H(20), [SAT, SUN]),
+  752: hours(H(16), H(20), [], undefined, { closedDayUnknown: true }),
+  1007: hours(H(13), H(20), [SAT], [16, 20]),
+  226: hours(H(11), H(19), [MON], [16, 20]),
+  1032: hours(H(16), H(20), [SAT, SUN]),
+  487: hours(H(12), H(20), [SAT, SUN], [16, 20]),
+  468: hours(H(12), H(20), [SAT, SUN], [16, 20], { byAppointment: true }),
+  301: hours(H(12), H(20), [MON], [15, 20]),
+  162: hours(H(11), H(20, 30), [], [16, 21]),
+  212: hours(H(16), H(20), [SAT, SUN, WED]),
+  28: hours(H(11), H(19), [SAT, SUN], [16, 20], { byAppointment: true }),
+  1013: hours(H(14), H(20), [MON]),
+  549225: hours(H(17), H(22), [SUN])
+};

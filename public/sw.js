@@ -1,34 +1,34 @@
-const CACHE_NAME = 'artgasht-pwa-v1.234';
+const CACHE_NAME = 'artgasht-pwa-v1.235';
 
 const STATIC_ASSETS = [
   './',
   './index.html',
-  './manifest.json?v=1.234',
-  './favicon.ico?v=1.234',
-  './favicon.svg?v=1.234',
+  './manifest.json?v=1.235',
+  './favicon.ico?v=1.235',
+  './favicon.svg?v=1.235',
   './favicon.png',
   './favicon-32x32.png',
   './favicon-48x48.png',
   './favicon-96x96.png',
   './favicon-144x144.png',
   './favicon-16x16.png',
-  './icons/brand-logo-icon.svg?v=1.234',
-  './icons/brand-logo-icon-dark.svg?v=1.234',
+  './icons/brand-logo-icon.svg?v=1.235',
+  './icons/brand-logo-icon-dark.svg?v=1.235',
   './icons/brand-logo-icon.png',
   './icons/brand-logo-icon-dark.png',
   './icons/brand-logo-orange.png',
-  './icons/brand-wordmark-light.svg?v=1.234',
-  './icons/brand-wordmark-dark.svg?v=1.234',
-  './icons/brand-wordmark-light.png?v=1.234',
-  './icons/brand-wordmark-dark.png?v=1.234',
-  './icons/icon-192.png?v=1.234',
-  './icons/icon-512.png?v=1.234',
-  './icons/icon-maskable-192.png?v=1.234',
-  './icons/icon-maskable-512.png?v=1.234',
-  './icons/apple-touch-icon.png?v=1.234',
-  './icons/apple-touch-icon-152.png?v=1.234',
-  './icons/apple-touch-icon-167.png?v=1.234',
-  './icons/apple-touch-icon-120.png?v=1.234',
+  './icons/brand-wordmark-light.svg?v=1.235',
+  './icons/brand-wordmark-dark.svg?v=1.235',
+  './icons/brand-wordmark-light.png?v=1.235',
+  './icons/brand-wordmark-dark.png?v=1.235',
+  './icons/icon-192.png?v=1.235',
+  './icons/icon-512.png?v=1.235',
+  './icons/icon-maskable-192.png?v=1.235',
+  './icons/icon-maskable-512.png?v=1.235',
+  './icons/apple-touch-icon.png?v=1.235',
+  './icons/apple-touch-icon-152.png?v=1.235',
+  './icons/apple-touch-icon-167.png?v=1.235',
+  './icons/apple-touch-icon-120.png?v=1.235',
   './icons/shortcut-curated-96.png',
   './icons/shortcut-curated-192.png',
   './icons/shortcut-openings-96.png',
@@ -124,23 +124,6 @@ self.addEventListener('fetch', (event) => {
 
   // Bypass cross-origin telemetry/analytics/APIs (Neshan tiles, Google maps, etc.)
   if (url.origin !== self.location.origin) {
-    // Cache third-party exhibition images from galleryinfo.ir with stale-while-revalidate
-    if (url.hostname.includes('galleryinfo.ir')) {
-      event.respondWith(
-        caches.match(request).then((cached) => {
-          const fetchPromise = fetch(request, { mode: 'no-cors' }).then((res) => {
-            if (res && (res.status === 200 || res.type === 'opaque')) {
-              const resClone = res.clone();
-              caches.open(CACHE_NAME).then((c) => c.put(request, resClone));
-            }
-            return res;
-          }).catch(() => cached);
-          return cached || fetchPromise;
-        })
-      );
-      return;
-    }
-
     // Cache Iranian Neshan SDK if requested
     if (url.hostname.includes('static.neshan.org')) {
       event.respondWith(

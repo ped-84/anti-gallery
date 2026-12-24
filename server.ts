@@ -1,4 +1,5 @@
 import express from 'express';
+import { stripSourceLinks } from './src/data/sourceLinks';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -218,7 +219,7 @@ function isAdminAllowed(): boolean {
   return isStandaloneMode();
 }
 
-const APP_VERSION = 'بتا V 1.234';
+const APP_VERSION = 'بتا V 1.235';
 
 function getLastSyncTime(): string | null {
   try {
@@ -635,8 +636,7 @@ app.use('/api/admin', (req, res, next) => {
 
 // Serve galleries list
 app.get('/api/galleries', (req, res) => {
-  const galleries = getVisibleGalleries();
-  res.json(galleries);
+  res.json(getVisibleGalleries().map(stripSourceLinks));
 });
 
 // Admin Login (with rate-limiting)
@@ -1054,7 +1054,10 @@ function bundledGalleryinfoPoster(url: string): string | null {
 }
 
 app.get('/api/image-proxy', async (req, res) => {
-  const targetUrl = req.query.url as string;
+  // `p` is a path on the poster source, so its name never appears in the page.
+  const targetUrl = typeof req.query.p === 'string'
+    ? `https://galleryinfo.ir/${req.query.p.replace(/^\/+/, '')}`
+    : (req.query.url as string);
   if (!isAllowedProxyImageUrl(targetUrl)) {
     return res.status(400).send('Invalid image URL');
   }
