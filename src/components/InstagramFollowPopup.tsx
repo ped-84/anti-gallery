@@ -16,9 +16,16 @@ export const InstagramFollowPopup: React.FC<{ blocked: boolean }> = ({ blocked }
   const [due, setDue] = useState(false);
   const [done, setDone] = useState(false);
   const shownRef = useRef(false);
+  const preview = useRef(false);
   const visible = due && !done && !blocked;
 
   useEffect(() => {
+    // ?popup=instagram shows the card at once, to look at it on a real phone.
+    if (new URLSearchParams(window.location.search).get('popup') === 'instagram') {
+      preview.current = true;
+      setDue(true);
+      return;
+    }
     if (!popupAllowed(readPopupMemory(), Date.now())) return;
     let longEnough = false;
     const check = () => {
@@ -55,7 +62,7 @@ export const InstagramFollowPopup: React.FC<{ blocked: boolean }> = ({ blocked }
   }, [visible]);
 
   // The footer link counts as followed too, even while the card is waiting.
-  if (!visible || readPopupMemory() === 'followed') return null;
+  if (!visible || (!preview.current && readPopupMemory() === 'followed')) return null;
 
   return (
     <aside
