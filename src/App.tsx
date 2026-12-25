@@ -2154,22 +2154,22 @@ export default function App() {
       {/* Footer (with version badge migrated from header) */}
       <footer className="bg-[#e4ebf5] dark:bg-[#10141c] text-stone-600 dark:text-stone-400 border-t border-[#E1E1E1] dark:border-stone-800 py-6 sm:py-8 px-4 sm:px-6 lg:px-8 mt-12 pb-28 sm:pb-28 text-xs font-medium">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-start">
-          <div className="flex items-center gap-2 flex-wrap justify-center sm:justify-start">
+          <div className="flex items-center gap-1 sm:gap-2 flex-wrap justify-center sm:justify-start">
             <img
               src="./icons/brand-logo-icon.svg?v=1.212"
               alt={isEn ? 'Art Gasht' : 'آرت‌گشت'}
-              width="18"
-              height="18"
+              width="32"
+              height="32"
               decoding="async"
-              className="w-4.5 h-4.5 object-contain shrink-0 block dark:hidden"
+              className="w-8 h-8 object-contain shrink-0 block dark:hidden"
             />
             <img
               src="./icons/brand-logo-icon-dark.svg?v=1.212"
               alt={isEn ? 'Art Gasht' : 'آرت‌گشت'}
-              width="18"
-              height="18"
+              width="32"
+              height="32"
               decoding="async"
-              className="w-4.5 h-4.5 object-contain shrink-0 hidden dark:block"
+              className="w-8 h-8 object-contain shrink-0 hidden dark:block"
             />
             <span className="font-bold text-[#1d2d4c] dark:text-white text-sm whitespace-nowrap">
               {isEn ? 'Art Gasht' : 'آرت‌گشت'}
@@ -2185,7 +2185,7 @@ export default function App() {
               aria-label={isEn ? 'Art Gasht on Instagram (opens in a new tab)' : 'آرت‌گشت در اینستاگرام (در برگهٔ تازه باز می‌شود)'}
               className="w-11 h-11 inline-flex items-center justify-center -ms-1 shrink-0 rounded-full text-[#10335e] dark:text-white hover:bg-[#10335e]/10 dark:hover:bg-white/10 transition-colors"
             >
-              <InstagramGlyph className="w-6 h-6" />
+              <InstagramGlyph viewBox="2 2 20 20" className="w-8 h-8" />
             </a>
           </div>
 
