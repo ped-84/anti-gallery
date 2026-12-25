@@ -4,7 +4,7 @@ import { InstagramGlyph } from './InstagramGlyph';
 import { useLocale } from '../i18n/LocaleContext';
 import { track } from '../utils/analytics';
 import { instagramUrl } from '../utils/instagram';
-import { POPUP_MIN_SECONDS, popupAllowed, readPopupMemory, rememberPopup, scrolledEnough } from '../utils/instagramPopup';
+import { popupAllowed, readPopupMemory, rememberPopup, scrolledEnough } from '../utils/instagramPopup';
 
 /**
  * «ایستگاه آخر»: one line runs past the Azadi and Milad towers and ends as the Instagram mark.
@@ -27,21 +27,14 @@ export const InstagramFollowPopup: React.FC<{ blocked: boolean }> = ({ blocked }
       return;
     }
     if (!popupAllowed(readPopupMemory(), Date.now())) return;
-    let longEnough = false;
     const check = () => {
-      if (!longEnough || !scrolledEnough(window.scrollY, window.innerHeight, document.documentElement.scrollHeight)) return;
+      if (!scrolledEnough(window.scrollY, window.innerHeight, document.documentElement.scrollHeight)) return;
       setDue(true);
       window.removeEventListener('scroll', check);
     };
-    const timer = window.setTimeout(() => {
-      longEnough = true;
-      check();
-    }, POPUP_MIN_SECONDS * 1000);
     window.addEventListener('scroll', check, { passive: true });
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('scroll', check);
-    };
+    check();
+    return () => window.removeEventListener('scroll', check);
   }, []);
 
   const close = () => {
