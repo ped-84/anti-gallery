@@ -1,10 +1,10 @@
 /**
  * When the «follow us on Instagram» card may appear. The rules are Pedram's (4 Dey 1405):
- * after about 30% of the page and at least 20 seconds, never again once the visitor went to
+ * as soon as they scroll past 30% of the page (no waiting time: a quick reader reached the
+ * footer before the old 20 seconds and never saw it), never again once the visitor went to
  * our Instagram, and not for 30 days after they closed it.
  */
 export const POPUP_STORAGE_KEY = 'artgasht_instagram_popup';
-export const POPUP_MIN_SECONDS = 20;
 export const POPUP_SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
 /** Below this viewport height (a phone on its side) the card would cover the page. */
 export const POPUP_MIN_HEIGHT = 480;

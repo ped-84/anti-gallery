@@ -827,6 +827,6 @@ button, .clay-button, .clay-theme-toggle {
 /* Instagram card: the line draws itself once and stays (under 5 s, so it needs no pause control). */
 @keyframes ig-popup-draw { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
 @keyframes ig-popup-dot { 0% { transform: scale(0); } 60% { transform: scale(1.6); } 100% { transform: scale(1); } }
-.ig-popup-line { animation: ig-popup-draw 4s cubic-bezier(.45,.05,.4,1) both; }
-.ig-popup-dot { animation: ig-popup-dot .6s ease-out 4s both; transform-box: fill-box; transform-origin: center; }
+.ig-popup-line { animation: ig-popup-draw 1.8s cubic-bezier(.3,.6,.4,1) both; }
+.ig-popup-dot { animation: ig-popup-dot .5s ease-out 1.8s both; transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: reduce) { .ig-popup-line, .ig-popup-dot { animation: none; } }
