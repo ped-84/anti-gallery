@@ -21,7 +21,11 @@ export function isTypeNotArtist(artist?: string | null): boolean {
 function correctExhibition<T extends Exhibition | null | undefined>(ex: T): T {
   if (!ex) return ex;
   const fix = ex.eventId !== undefined ? EXHIBITION_CORRECTIONS[ex.eventId] : undefined;
-  let out: Exhibition = fix ? { ...ex, ...fix } : ex;
+  let out: Exhibition = ex;
+  if (fix) {
+    const { venue: _venue, ...fields } = fix;
+    out = { ...ex, ...fields };
+  }
   if (isTypeNotArtist(out.artist)) {
     out = { ...out, artist: '', type: out.type || (out.artist || '').replace(/[\s/\\]+$/, '') };
   }
@@ -40,6 +44,12 @@ export function applyDataCorrections(galleries: Gallery[]): Gallery[] {
     const activeExhibition = correctExhibition(out.activeExhibition);
     if (exhibitions !== out.exhibitions || activeExhibition !== out.activeExhibition) {
       out = { ...out, exhibitions, activeExhibition };
+    }
+    // A show held elsewhere moves the address and the map point, only while it is the current show.
+    const current = out.activeExhibition;
+    const venue = current?.eventId !== undefined ? EXHIBITION_CORRECTIONS[current.eventId]?.venue : undefined;
+    if (venue && !current?.isExpired) {
+      out = { ...out, ...venue, address: venue.addressFa };
     }
     return stripSourceLinks(out);
   });

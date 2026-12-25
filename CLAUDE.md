@@ -46,6 +46,7 @@ Standing rule (Pedram, 11 Dey 1405): after every incident or surprising bug, add
 - 2026-12-24 · v1.241 · New shows were missing for weeks: galleryinfo moved its list to `/API/GetMoreEvents` and the failure was blamed on reachability without reading the error. Rule: when the direct source fails, read `upstreamError` in `/api/sync-status` first; a fallback is never the explanation.
 - 2026-12-24 · v1.244 · The event list stayed refused through three releases because each guess was deployed to be tested. galleryinfo needs the visitor cookie **and** the `Origin` header. Rule: when an outside site refuses our server, reproduce the request in a temporary GitHub Actions run and change one header at a time before shipping a fix.
 - Verification limits: the Claude shell cannot reach artgasht.com or galleryinfo.ir (proxy); WebFetch cannot fetch images. To test the live site from outside, use a GitHub Actions run (and delete the temporary branch afterwards).
+- 4 Dey 1405: opening hours and ARTchive's address from the feed were posted on Instagram and shown on the site, and were wrong. Rule: before publishing an hour or address, check it against the gallery's own poster, post or site; a feed or directory is not proof. Fixes go in `src/data/corrections.ts`.
 
 ## Quality gate (qa-gate, mandatory since 21 Azar 1405)
 - Follow the qa-gate skill. Master copy: ped-84/project-hub `docs/qa-gate` (read it if your copy is older).
