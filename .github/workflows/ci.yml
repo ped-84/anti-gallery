@@ -64,7 +64,7 @@ jobs:
 
       - name: Relay allow-list test
         timeout-minutes: 2
-        run: npx tsx scripts/test-gi-relay.ts && npx tsx scripts/test-galleryinfo-api.ts && npx tsx scripts/test-instagram-link.ts
+        run: npx tsx scripts/test-gi-relay.ts && npx tsx scripts/test-galleryinfo-api.ts && npx tsx scripts/test-instagram-link.ts && npx tsx scripts/test-instagram-popup.ts
 
       - name: Mirror sync test
         timeout-minutes: 2
