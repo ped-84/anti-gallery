@@ -38,6 +38,7 @@ import { Header, APP_VERSION } from './components/Header';
 import { GalleryCard } from './components/GalleryCard';
 import { getTourColorTheme } from './utils/roadLayout';
 import { track } from './utils/analytics';
+import { rememberPopup } from './utils/instagramPopup';
 import { instagramUrl } from './utils/instagram';
 import { InstagramGlyph } from './components/InstagramGlyph';
 import { expireSavedTour, saveTour } from './utils/tourExpiry';
@@ -53,6 +54,7 @@ const InteractiveMap = lazy(() => import('./components/InteractiveMap').then(m =
 const GalleryDetailModal = lazy(() => import('./components/GalleryDetailModal').then(m => ({ default: m.GalleryDetailModal })));
 const CuratedRouteRoadModal = lazy(() => import('./components/CuratedRouteRoadModal').then(m => ({ default: m.CuratedRouteRoadModal })));
 const AdminModal = lazy(() => import('./components/AdminModal').then(m => ({ default: m.AdminModal })));
+const InstagramFollowPopup = lazy(() => import('./components/InstagramFollowPopup').then(m => ({ default: m.InstagramFollowPopup })));
 const PwaInstallPrompt = lazy(() => import('./components/PwaInstallPrompt').then(m => ({ default: m.PwaInstallPrompt })));
 const PrivacyPolicyModal = lazy(() => import('./components/PrivacyPolicyModal').then(m => ({ default: m.PrivacyPolicyModal })));
 const ReportProblemModal = lazy(() => import('./components/ReportProblemModal').then(m => ({ default: m.ReportProblemModal })));
@@ -286,6 +288,7 @@ export default function App() {
   const [highlightedGalleryId, setHighlightedGalleryId] = useState<number | null>(null);
   const [activeCuratedRouteId, setActiveCuratedRouteId] = useState<string | null>(null);
   const [pwaInstallTrigger, setPwaInstallTrigger] = useState<number>(0);
+  const [isPwaPromptOpen, setIsPwaPromptOpen] = useState<boolean>(false);
 
   // Check if running in standalone mode (already installed PWA)
   const isStandalone =
@@ -2177,7 +2180,7 @@ export default function App() {
               href={instagramUrl('footer')}
               target="_blank"
               rel="noopener"
-              onClick={() => track('instagram_clicked', { placement: 'footer' })}
+              onClick={() => { rememberPopup('followed'); track('instagram_clicked', { placement: 'footer' }); }}
               title={isEn ? 'Art Gasht on Instagram' : 'آرت‌گشت در اینستاگرام'}
               aria-label={isEn ? 'Art Gasht on Instagram (opens in a new tab)' : 'آرت‌گشت در اینستاگرام (در برگهٔ تازه باز می‌شود)'}
               className="w-11 h-11 inline-flex items-center justify-center -ms-1 shrink-0 rounded-full text-[#10335e] dark:text-white hover:bg-[#10335e]/10 dark:hover:bg-white/10 transition-colors"
@@ -2327,7 +2330,17 @@ export default function App() {
 
       {/* PWA Installation Prompt (Android / iOS / Desktop) */}
       <Suspense fallback={null}>
-        <PwaInstallPrompt externalTrigger={pwaInstallTrigger} />
+        <PwaInstallPrompt externalTrigger={pwaInstallTrigger} onOverlayChange={setIsPwaPromptOpen} />
+      </Suspense>
+
+      {/* «Follow us on Instagram», only when nothing else asks for attention */}
+      <Suspense fallback={null}>
+        <InstagramFollowPopup
+          blocked={Boolean(
+            isCuratedModalOpen || activeModalGallery || isAdminOpen || isReportOpen || isPrivacyModalOpen ||
+            isPwaPromptOpen || toastData || (!isDesktop && mobileActiveTab === 'map')
+          )}
+        />
       </Suspense>
 
       {/* Unified Standard Floating Toast Notification */}

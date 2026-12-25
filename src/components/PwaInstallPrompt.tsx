@@ -6,11 +6,13 @@ import { useLocale } from '../i18n/LocaleContext';
 interface PwaInstallPromptProps {
   onInstallStateChange?: (canInstall: boolean) => void;
   externalTrigger?: number; // Increment to trigger install from Header
+  onOverlayChange?: (open: boolean) => void; // banner or instructions are on screen
 }
 
 export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
   onInstallStateChange,
-  externalTrigger
+  externalTrigger,
+  onOverlayChange
 }) => {
   const { isEn, dir } = useLocale();
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -19,6 +21,9 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
   const [showAndroidModal, setShowAndroidModal] = useState<boolean>(false);
   const [isInstalled, setIsInstalled] = useState<boolean>(false);
   const [showSuccessToast, setShowSuccessToast] = useState<boolean>(false);
+
+  const overlayOpen = !isInstalled && (showBanner || showIosModal || showAndroidModal);
+  useEffect(() => onOverlayChange?.(overlayOpen), [overlayOpen, onOverlayChange]);
 
   // Check if running in standalone mode (already installed)
   const isStandalone =
