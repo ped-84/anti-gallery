@@ -20,9 +20,26 @@ export interface ExhibitionCorrection {
   artistEn?: string;
   titleEn?: string;
   type?: string;
+  /** Opening-day hours as the gallery published them (not the weekly visiting hours). */
+  openingHours?: string;
+  /** A show held outside the gallery's own space: used while this show is the gallery's current one. */
+  venue?: { addressFa: string; lat: number; lng: number };
 }
 
 export const GALLERY_CORRECTIONS: Record<number, GalleryCorrection> = {
+  // Openings of 4 Dey 1405: the feed's address differs from the gallery's own post or poster.
+  // ARTchive, instagram.com/artchive.art/p/DhS-_JYiuGk (checked 4 Dey); map point of «فرخنده» from OpenStreetMap.
+  1033: { addressFa: 'تهران، الهیه، خیابان خزر شمالی، بن‌بست فرخنده، پلاک ۷، واحد ۱', lat: 35.7902, lng: 51.4343 },
+  // Poster: the plate number is missing from the feed.
+  390: { addressFa: 'تهران، ولیعصر، بالاتر از پارک‌وی، خیابان فیاضی، خیابان دکتر حسابی، پلاک ۳۰' },
+  // Poster: «کوچه دلاویز», not «خیابان».
+  467: { addressFa: 'تهران، میرزای شیرازی شمالی، کوچه دلاویز، پلاک ۱۸' },
+  // Poster: third floor.
+  485: { addressFa: 'تهران، شریعتی، نرسیده به میدان قدس، کوچه ماهروزاده، پلاک ۱۱، طبقه سوم' },
+  // Poster: «خیابان پنجم», not «کوچه پنجم».
+  23: { addressFa: 'تهران، خیابان مطهری، کوه نور، خیابان پنجم، پلاک ۸' },
+  // Gallery's own post: unit 2.
+  1003: { addressFa: 'تهران، خیابان کریمخان، سنایی، میدان سنایی، کوچه دوازدهم، پلاک ۱۳، واحد ۲' },
   // «پروژه ۰۰۹۸۲۱» read like an internal code (bug report, 17 Azar 1405). Real name: 009821 Projects.
   406: { nameFa: 'گالری ۰۰۹۸۲۱ پراجکتس (خردمند)' },
   666: { nameFa: 'گالری ۰۰۹۸۲۱ پراجکتس (طبقه دوم)' },
@@ -39,6 +56,27 @@ export const GALLERY_CORRECTIONS: Record<number, GalleryCorrection> = {
 };
 
 export const EXHIBITION_CORRECTIONS: Record<number, ExhibitionCorrection> = {
+  // Opening day, 4 Dey 1405: hours from each gallery's poster or own post (checked 4 Dey);
+  // the feed had other hours for these shows.
+  21772: { openingHours: '16 الی 22' },
+  21773: { openingHours: '16 الی 20' },
+  21776: { openingHours: '16 الی 20' },
+  21775: { openingHours: '16 الی 20' },
+  21797: { openingHours: '16 الی 20' },
+  21801: { openingHours: '16 الی 21' },
+  21796: { openingHours: '17 الی 21' },
+  21782: { openingHours: '16 الی 21' },
+  21792: { openingHours: '16 الی 20' },
+  21786: { openingHours: '15 الی 18' },
+  21793: { openingHours: '14 الی 20' },
+  // این/جا, «هَزار»: held at باغ‌موزه نگارستان (instagram.com/p/DhSHgXiMC5N), map point from OpenStreetMap.
+  [-303970]: {
+    venue: {
+      addressFa: 'تهران، میدان بهارستان، خیابان دانش‌سرا، خیابان شریعتمدار رفیع، باغ‌موزه نگارستان',
+      lat: 35.6945,
+      lng: 51.4328,
+    },
+  },
   // shamis.gallery/inward-recursion (checked 22 Azar 1405): group show, curator Mozhdeh Rezaei, 22 artists.
   // The feed leaves the artist as the type («نمایشگاه گروهی»), so the daily data audit failed on it.
   [-615175]: { artist: 'گردآوری: مژده رضایی', artistEn: 'Curated by Mozhdeh Rezaei' },

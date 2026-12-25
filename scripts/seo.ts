@@ -137,8 +137,8 @@ export function buildEventsJsonLd(galleries: any[], today = new Date(), en = fal
           location: {
             '@type': 'ArtGallery',
             name: clean(en ? g.name : g.nameFa || g.name),
-            address: { '@type': 'PostalAddress', streetAddress: shortAddress(g.addressFa || g.address), addressLocality: 'Tehran', addressCountry: 'IR' },
-            geo: { '@type': 'GeoCoordinates', latitude: g.lat, longitude: g.lng }
+            address: { '@type': 'PostalAddress', streetAddress: shortAddress(ex.venue?.addressFa || g.addressFa || g.address), addressLocality: 'Tehran', addressCountry: 'IR' },
+            geo: { '@type': 'GeoCoordinates', latitude: ex.venue?.lat ?? g.lat, longitude: ex.venue?.lng ?? g.lng }
           },
           ...(ex.url && String(ex.url).startsWith('https://') && !/galleryinfo/i.test(String(ex.url)) ? { url: ex.url } : {})
         }

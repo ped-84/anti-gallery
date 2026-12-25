@@ -8,3 +8,21 @@ import type { Gallery } from '../src/types/gallery';
 const shown = JSON.stringify(applyDataCorrections(raw as unknown as Gallery[]));
 assert.ok(!shown.includes('همید'), '«همید» is still shown to visitors');
 console.log('✔ the artist of «تروما» is shown as «حمید فاتح»');
+
+// 4 Dey 1405: opening hours and addresses that differed from the galleries' own material.
+const ex = (eventId: number, openingHours: string) => ({ eventId, openingHours, artist: 'x', isExpired: false });
+const gallery = (id: number, show: any) =>
+  ({ id, city: 'Tehran', addressFa: 'قدیم', address: 'قدیم', lat: 1, lng: 2, exhibitions: [show], activeExhibition: show }) as unknown as Gallery;
+const [vista, artchive, inja, ended] = applyDataCorrections([
+  gallery(41, ex(21773, '16 الی 19')),
+  gallery(1033, ex(-840249, '16 الی 20')),
+  gallery(405, ex(-303970, '16 الی 20')),
+  gallery(405, { ...ex(-303970, '16 الی 20'), isExpired: true }),
+]);
+assert.equal(vista.activeExhibition?.openingHours, '16 الی 20');
+assert.equal(vista.exhibitions?.[0].openingHours, '16 الی 20');
+assert.ok(artchive.addressFa!.includes('بن‌بست فرخنده') && artchive.address === artchive.addressFa);
+assert.ok(inja.addressFa!.includes('نگارستان') && inja.lat === 35.6945, 'the venue of the current show is used');
+assert.ok(!('venue' in (inja.activeExhibition as object)), 'venue is not copied onto the show');
+assert.equal(ended.addressFa, 'قدیم', 'an ended show does not move the gallery');
+console.log('✔ opening hours, addresses and the show venue are corrected');
