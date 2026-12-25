@@ -14,9 +14,11 @@ test('closing it keeps it away for 30 days', () => {
   assert.equal(popupAllowed(closed, 1_000_000 + POPUP_SNOOZE_MS), true);
 });
 
-test('it waits for a real scroll past half of the page, and skips very short screens', () => {
+test('it waits for a real scroll and 30% of the page, and skips very short screens', () => {
   assert.equal(scrolledEnough(0, 812, 1500), false);
+  assert.equal(scrolledEnough(150, 812, 2500), true);
   assert.equal(scrolledEnough(900, 812, 8000), false);
-  assert.equal(scrolledEnough(3200, 812, 8000), true);
+  assert.equal(scrolledEnough(1600, 812, 8000), true);
+  assert.equal(scrolledEnough(300, 548, 2000), true);
   assert.equal(scrolledEnough(3200, 390, 5000), false);
 });
