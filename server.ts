@@ -226,7 +226,7 @@ function isAdminAllowed(): boolean {
   return isStandaloneMode();
 }
 
-const APP_VERSION = 'بتا V 1.249';
+const APP_VERSION = 'بتا V 1.250';
 
 function getLastSyncTime(): string | null {
   try {
