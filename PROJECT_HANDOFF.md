@@ -256,6 +256,7 @@ javascript:(async()=>{try{if(!/galleryinfo\.ir$/.test(location.hostname)){alert(
 - **۳ دی ۱۴۰۵ (v1.241):** galleryinfo فهرست نمایشگاه‌ها را از `/AjaxCalls.asmx/GetMoreEvents` به `/API/GetMoreEvents` برده است (`scripts/galleryinfo-api.cjs`). وقتی خواندن مستقیم خراب است، `upstreamError` در `/api/sync-status` علت را می‌گوید.
 - **۳ دی ۱۴۰۵ (v1.242):** فهرست galleryinfo فقط با کوکی بازدیدکننده‌ی صفحه‌ی `/Events/fa` جواب می‌دهد (بدون آن: کلمه‌ی `user`)؛ رله خودش اول صفحه را باز می‌کند. ورود یا حساب لازم نیست.
 - **۳ دی ۱۴۰۵ (v1.244):** علت واقعی `user`: درخواست فهرست بدون هدر `Origin` رد می‌شود (مرورگر خودش می‌فرستد). رله هم کوکی و هم `Origin` می‌فرستد.
+- **۴ دی ۱۴۰۵ (v1.245):** نشان اینستاگرام در فوتر (سرمه‌ای، در تم تاریک سفید). آدرس فقط در `src/utils/instagram.ts`. شمار کلیک از رویداد `instagram_clicked` با `placement` در GA4 می‌آید؛ UTM را اینستاگرام به ما گزارش نمی‌دهد.
 
 حدود ۱۴۶ کامیت دستی در ۱۸ روز؛ تقریباً هر درخواست = یک نسخه.
 

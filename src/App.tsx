@@ -38,6 +38,8 @@ import { Header, APP_VERSION } from './components/Header';
 import { GalleryCard } from './components/GalleryCard';
 import { getTourColorTheme } from './utils/roadLayout';
 import { track } from './utils/analytics';
+import { instagramUrl } from './utils/instagram';
+import { InstagramGlyph } from './components/InstagramGlyph';
 import { expireSavedTour, saveTour } from './utils/tourExpiry';
 import { TopicFilter } from './components/TopicFilter';
 import { TOPICS, TopicChoice, countTopics, hasUnknownTopic, showForTopic, withShow } from './utils/topicFilter';
@@ -2171,6 +2173,17 @@ export default function App() {
             </span>
             <span className="text-stone-400">·</span>
             <span>{isEn ? 'Smart Gallery Route Planner' : 'مسیریاب هوشمند گالری‌های هنری'}</span>
+            <a
+              href={instagramUrl('footer')}
+              target="_blank"
+              rel="noopener"
+              onClick={() => track('instagram_clicked', { placement: 'footer' })}
+              title={isEn ? 'Art Gasht on Instagram' : 'آرت‌گشت در اینستاگرام'}
+              aria-label={isEn ? 'Art Gasht on Instagram (opens in a new tab)' : 'آرت‌گشت در اینستاگرام (در برگهٔ تازه باز می‌شود)'}
+              className="w-11 h-11 inline-flex items-center justify-center -ms-1 shrink-0 rounded-full text-[#10335e] dark:text-white hover:bg-[#10335e]/10 dark:hover:bg-white/10 transition-colors"
+            >
+              <InstagramGlyph className="w-6 h-6" />
+            </a>
           </div>
 
           <div className="flex items-center gap-3 shrink-0 flex-wrap justify-center">
