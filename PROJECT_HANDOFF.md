@@ -1,6 +1,6 @@
 # آرت‌گشت (Art Gasht / anti-gallery) — مستند مرجع پروژه
 
-> v1.252: the Instagram follow popup is off while the page is suspended (`INSTAGRAM_POPUP_PAUSED` in `src/utils/instagram.ts`). The footer link stays.
+> v1.252: the Instagram follow popup is off while the page is suspended (`INSTAGRAM_POPUP_PAUSED` in `src/utils/instagram.ts`; to switch back, set it false and update the pause test). While paused, `?popup=instagram` shows nothing. The footer link stays.
 
 > این فایل **تنها منبع حقیقت** درباره‌ی معماری، قوانین و وضعیت پروژه است.
 > `HANDOUT.md` و `PROMPT_FOR_NEW_CHAT.md` فقط به این فایل ارجاع می‌دهند. اگر چیزی در کد تغییر کرد، همین‌جا به‌روز شود.
