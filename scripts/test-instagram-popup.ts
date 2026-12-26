@@ -25,9 +25,9 @@ test('it waits for a real scroll and 30% of the page, and skips very short scree
   assert.equal(scrolledEnough(3200, 390, 5000), false);
 });
 
-// 26 Dec 2026: the page was suspended. While it is paused, the app must not render the card at all.
-test('while the Instagram page is suspended, visitors are not asked to follow it', () => {
-  assert.equal(INSTAGRAM_POPUP_PAUSED, true);
+// The flag switches the card off if the page is ever unavailable again.
+test('the page is back, so the follow popup is on and still guarded by the pause flag', () => {
+  assert.equal(INSTAGRAM_POPUP_PAUSED, false);
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
   assert.equal(app.match(/<InstagramFollowPopup\b/g)?.length, 1);
   assert.match(app, /\{!INSTAGRAM_POPUP_PAUSED && \(\s*<Suspense fallback=\{null\}>\s*<InstagramFollowPopup\b/);
