@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { POPUP_SNOOZE_MS, popupAllowed, scrolledEnough } from '../src/utils/instagramPopup';
+import { INSTAGRAM_POPUP_PAUSED } from '../src/utils/instagram';
 
 test('a new visitor may see the card; one who went to Instagram never again', () => {
   assert.equal(popupAllowed(null, 0), true);
@@ -21,4 +23,12 @@ test('it waits for a real scroll and 30% of the page, and skips very short scree
   assert.equal(scrolledEnough(1600, 812, 8000), true);
   assert.equal(scrolledEnough(300, 548, 2000), true);
   assert.equal(scrolledEnough(3200, 390, 5000), false);
+});
+
+// 26 Dec 2026: the page was suspended. While it is paused, the app must not render the card at all.
+test('while the Instagram page is suspended, visitors are not asked to follow it', () => {
+  assert.equal(INSTAGRAM_POPUP_PAUSED, true);
+  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  assert.equal(app.match(/<InstagramFollowPopup\b/g)?.length, 1);
+  assert.match(app, /\{!INSTAGRAM_POPUP_PAUSED && \(\s*<Suspense fallback=\{null\}>\s*<InstagramFollowPopup\b/);
 });
