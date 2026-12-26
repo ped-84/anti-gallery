@@ -6,6 +6,9 @@
  */
 export const INSTAGRAM_HANDLE = 'artgasht_com';
 
+/** The page is suspended (26 Dec 2026), so visitors are not asked to follow it. Set false when it is back. */
+export const INSTAGRAM_POPUP_PAUSED = true;
+
 export type InstagramPlacement = 'footer' | 'scroll_popup';
 
 export function instagramUrl(placement: InstagramPlacement): string {

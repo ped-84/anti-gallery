@@ -39,7 +39,7 @@ import { GalleryCard } from './components/GalleryCard';
 import { getTourColorTheme } from './utils/roadLayout';
 import { track } from './utils/analytics';
 import { rememberPopup } from './utils/instagramPopup';
-import { instagramUrl } from './utils/instagram';
+import { instagramUrl, INSTAGRAM_POPUP_PAUSED } from './utils/instagram';
 import { InstagramGlyph } from './components/InstagramGlyph';
 import { expireSavedTour, saveTour } from './utils/tourExpiry';
 import { TopicFilter } from './components/TopicFilter';
@@ -2336,14 +2336,16 @@ export default function App() {
       </Suspense>
 
       {/* «Follow us on Instagram», only when nothing else asks for attention */}
-      <Suspense fallback={null}>
-        <InstagramFollowPopup
-          blocked={Boolean(
-            isCuratedModalOpen || activeModalGallery || isAdminOpen || isReportOpen || isPrivacyModalOpen ||
-            isPwaPromptOpen || toastData || (!isDesktop && mobileActiveTab === 'map')
-          )}
-        />
-      </Suspense>
+      {!INSTAGRAM_POPUP_PAUSED && (
+        <Suspense fallback={null}>
+          <InstagramFollowPopup
+            blocked={Boolean(
+              isCuratedModalOpen || activeModalGallery || isAdminOpen || isReportOpen || isPrivacyModalOpen ||
+              isPwaPromptOpen || toastData || (!isDesktop && mobileActiveTab === 'map')
+            )}
+          />
+        </Suspense>
+      )}
 
       {/* Unified Standard Floating Toast Notification */}
       {toastData && (
