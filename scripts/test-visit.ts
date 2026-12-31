@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NOW_CHOICE, visitDate, startMinutes, visitDayLabel } from '../src/utils/visit';
+import { NOW_CHOICE, visitDate, startMinutes, visitDayLabel, trafficFor } from '../src/utils/visit';
 import { setAsideReason } from '../src/utils/routeEligibility';
 import { tehranClock } from '../src/utils/galleryHours';
 
@@ -38,4 +38,11 @@ test('day labels', () => {
   assert.equal(visitDayLabel(0, false, thursday), 'امروز، پنجشنبه ۱۰ دی');
   assert.equal(visitDayLabel(1, false, thursday), 'فردا، جمعه ۱۱ دی');
   assert.equal(visitDayLabel(2, false, thursday), 'شنبه ۱۲ دی');
+});
+
+test('the traffic setting follows the planned time', () => {
+  assert.equal(trafficFor(NOW_CHOICE, thursday), 'peak');
+  assert.equal(trafficFor({ day: 1, hour: null }, thursday), 'weekend'); // Friday
+  assert.equal(trafficFor({ day: 2, hour: 12 }, thursday), 'normal');
+  assert.equal(trafficFor({ day: 2, hour: 17 }, thursday), 'peak');
 });

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { isClosedToday } from '../utils/galleryHours';
 import { setAsideReason, type SetAsideReason } from '../utils/routeEligibility';
-import { visitDate, visitDayLabel, visitHourLabel, VISIT_DAYS, VISIT_HOURS, type VisitChoice } from '../utils/visit';
+import { visitDate, trafficFor, visitDayLabel, visitHourLabel, VISIT_DAYS, VISIT_HOURS, type VisitChoice } from '../utils/visit';
 import { RouteOptimizationResult, Gallery, CustomOrigin } from '../types/gallery';
 import { useLocale } from '../i18n/LocaleContext';
 import {
@@ -69,7 +69,7 @@ const VISIT_OPTIONS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60];
 
 interface RouteSummaryPanelProps {
   visit: VisitChoice;
-  onVisitChange: (visit: VisitChoice) => void;
+  onVisitChange: (visit: VisitChoice, traffic: TrafficCondition) => void;
   routeResult: RouteOptimizationResult | null;
   selectedGalleries: Gallery[];
   setAsideGalleries?: { gallery: Gallery; reason: SetAsideReason }[];
@@ -204,6 +204,12 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
   const handleTrafficChange = (cond: TrafficCondition) => {
     setTrafficCondition(cond);
     onRecalculate(activeMode, isRoundTrip, cond);
+  };
+
+  const handleVisitChange = (next: VisitChoice) => {
+    const cond = trafficFor(next);
+    setTrafficCondition(cond);
+    onVisitChange(next, cond);
   };
 
   const handleDownloadGpx = () => {
@@ -511,7 +517,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
               </div>
               <ClayDropdown
                 value={String(visit.day)}
-                onChange={(value) => onVisitChange({ ...visit, day: Number(value) })}
+                onChange={(value) => handleVisitChange({ ...visit, day: Number(value) })}
                 options={Array.from({ length: VISIT_DAYS }, (_, day) => ({ value: String(day), label: visitDayLabel(day, isEn) }))}
                 className="w-full text-xs"
                 buttonClassName="w-full"
@@ -519,7 +525,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
               />
               <ClayDropdown
                 value={visit.hour === null ? '' : String(visit.hour)}
-                onChange={(value) => onVisitChange({ ...visit, hour: value ? Number(value) : null })}
+                onChange={(value) => handleVisitChange({ ...visit, hour: value ? Number(value) : null })}
                 options={[null, ...VISIT_HOURS].map((hour) => ({ value: hour === null ? '' : String(hour), label: visitHourLabel(hour, visit.day, isEn) }))}
                 className="w-full text-xs"
                 buttonClassName="w-full"

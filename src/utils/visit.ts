@@ -25,6 +25,13 @@ export function startMinutes(choice: VisitChoice, now: Date = new Date()): numbe
   return choice.day === 0 && minutes >= 11 * 60 && minutes <= 20 * 60 ? minutes : 16 * 60;
 }
 
+/** The traffic setting that matches the planned time, so a Friday plan is not timed as a rush evening. */
+export function trafficFor(choice: VisitChoice, now: Date = new Date()): 'normal' | 'peak' | 'weekend' {
+  const day = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Tehran', weekday: 'short' }).format(visitDate(choice, now));
+  if (day === 'Fri') return 'weekend';
+  return startMinutes(choice, now) >= 16 * 60 ? 'peak' : 'normal';
+}
+
 /** «امروز»، «فردا، جمعه ۱۱ دی»، «شنبه ۱۲ دی» … */
 export function visitDayLabel(day: number, isEn: boolean, now: Date = new Date()): string {
   const date = visitDate({ day, hour: null }, now);

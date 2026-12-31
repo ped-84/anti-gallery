@@ -409,6 +409,8 @@ export default function App() {
   const [visit, setVisit] = useState<VisitChoice>(NOW_CHOICE);
   const visitRef = useRef(visit);
   visitRef.current = visit;
+  // Traffic setting that came with a new visit time, used by the next rebuild.
+  const visitTrafficRef = useRef<TrafficCondition | null>(null);
   const { route: routeGalleries, aside: setAsideGalleries } = useMemo(
     () => splitForRoute(selectedGalleries, routeAnyway, visitDate(visit)),
     [selectedGalleries, routeAnyway, visit]
@@ -1044,10 +1046,12 @@ export default function App() {
     const hasCustomStart = Boolean(originLocation && originLocation.lat !== 0);
     const minRequired = hasCustomStart ? 1 : 2;
     if (selectedGalleries.length >= minRequired) {
+      const traffic = visitTrafficRef.current || routeResult?.trafficCondition || 'peak';
+      visitTrafficRef.current = null;
       runRouteOptimization(
         travelMode,
         routeResult?.isRoundTrip ?? false,
-        routeResult?.trafficCondition || 'peak',
+        traffic,
         startGalleryId,
         endGalleryId,
         originLocation
@@ -2076,7 +2080,8 @@ export default function App() {
                   selectedGalleries={selectedGalleries}
                   setAsideGalleries={setAsideGalleries}
                   visit={visit}
-                  onVisitChange={(next) => {
+                  onVisitChange={(next, traffic) => {
+                    visitTrafficRef.current = traffic;
                     setVisit(next);
                     track('visit_time_changed', { day_offset: next.day, hour: next.hour ?? 'default' });
                   }}
