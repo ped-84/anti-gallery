@@ -90,7 +90,22 @@ function takeUpcoming(events, known, now = new Date(), stored = new Set()) {
   });
 }
 
+/** «نمایشگاه انفرادی …», «گروهی» or nothing: the kind of show, not who made it. */
+function isPlaceholderArtist(artist) {
+  const text = String(artist || '').trim();
+  return !text || /^(نمایشگاه\s+)?(انفرادی|گروهی)(\s|$)/.test(text);
+}
+
+/** A real name an earlier read holds for the same show (same id, or same title and opening day). */
+function knownArtist(shows, eventId, title, openingDate) {
+  const norm = (t) => String(t || '').replace(/[\s\u200c«»"'.؛،:!؟-]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک');
+  const day = parsePersianSingleDateScore(openingDate, 0);
+  return shows.find((x) => x && !isPlaceholderArtist(x.artist) && (x.eventId === eventId
+    || (norm(title) && norm(x.title) === norm(title) && parsePersianSingleDateScore(x.openingDate, 0) === day))) || null;
+}
+
 module.exports = {
   parsePersianSingleDateScore, parsePersianEndDateToScore, isNewerExhibitionCandidate,
-  daysUntilStart, weekdayFa, takeUpcoming, UPCOMING_DAYS
+  daysUntilStart, weekdayFa, takeUpcoming, UPCOMING_DAYS,
+  isPlaceholderArtist, knownArtist
 };

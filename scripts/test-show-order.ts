@@ -42,3 +42,12 @@ test('a postponed announced show takes its new date', () => {
   const moved = show('جمعه 29 دی 1405', '10 بهمن 1405', announced.eventId);
   assert.equal(rules.isNewerExhibitionCandidate(moved, announced, today), true);
 });
+
+test('a kind-of-show label in the artist field keeps the name already known', () => {
+  assert.equal(rules.isPlaceholderArtist('نمایشگاه انفرادی'), true);
+  assert.equal(rules.isPlaceholderArtist('نمایشگاه گروهی عکس'), true);
+  assert.equal(rules.isPlaceholderArtist('بهارک کشانی'), false);
+  const darz = { eventId: -217446, title: 'امتداد یک مکان', openingDate: 'جمعه 11 دی 1405', artist: 'بهارک کشانی' };
+  assert.equal(rules.knownArtist([darz], 21808, 'امتداد یک مکان', 'جمعه 11 دی 1405')?.artist, 'بهارک کشانی');
+  assert.equal(rules.knownArtist([darz], 21808, 'امتداد یک مکان', 'جمعه 18 دی 1405'), null);
+});

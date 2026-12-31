@@ -66,6 +66,8 @@ export const GALLERY_CORRECTIONS: Record<number, GalleryCorrection> = {
 export const EXHIBITION_CORRECTIONS: Record<number, ExhibitionCorrection> = {
   // Poster of «مَرتون» (checked 10 Dey): the feed lists no artist.
   21798: { artist: 'سارا گلستانی', artistEn: 'Sara Golestani', type: 'نمایشگاه انفرادی' },
+  // Opening 11 Dey: the announced record says only «نمایشگاه انفرادی»; name from the darz record of the same show.
+  21808: { artist: 'بهارک کشانی', artistEn: 'Baharak Keshani', type: 'نمایشگاه انفرادی' },
   // Opening day, 4 Dey 1405: hours from each gallery's poster or own post (checked 4 Dey);
   // the feed had other hours for these shows.
   21772: { openingHours: '16 الی 22' },
