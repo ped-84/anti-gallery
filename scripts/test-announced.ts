@@ -5,7 +5,7 @@ import { currentShows } from '../src/utils/topicFilter';
 import { dedupeGalleries } from '../src/utils/dedupeGalleries';
 
 const at = (iso: string) => new Date(`${iso}T12:00:00+03:30`);
-const dates = ['جمعه ۴ دی', 'جمعه ۱۱ دی', 'جمعه ۱۸ دی'];
+const dates = ['جمعه ۴ دی', 'جمعه ۱۱ دی', 'جمعه ۱۸ دی', 'جمعه ۱۸ دی'];
 
 test('next week\'s announcement does not take «این هفته» over', () => {
   assert.equal(latestOpeningScore(dates, at('2027-01-01')), 14051011); // Friday 11 Dey
@@ -13,6 +13,7 @@ test('next week\'s announcement does not take «این هفته» over', () => {
   assert.equal(latestOpeningScore(dates, at('2027-01-06')), 14051018); // Wednesday: the coming Friday
   assert.equal(latestOpeningScore(dates.slice(0, 2), at('2026-12-28')), 14051004); // Monday 7 Dey
   assert.equal(latestOpeningScore([], at('2027-01-01')), 0);
+  assert.equal(latestOpeningScore(dates.slice(0, 3), at('2027-01-06')), 14051011); // one lone early announcement waits
 });
 
 test('an announced show is not «on now»', () => {

@@ -37,3 +37,8 @@ test('a stored show that moved further out is still read, so it gets its new dat
   const taken = rules.takeUpcoming([{ Id: 7, DateS: '2027-01-29T00:00:00' }], [], new Date('2026-12-31T12:00:00Z'), new Set([7]));
   assert.deepEqual(taken.map((x: { Id: number }) => x.Id), [7]);
 });
+
+test('a postponed announced show takes its new date', () => {
+  const moved = show('جمعه 29 دی 1405', '10 بهمن 1405', announced.eventId);
+  assert.equal(rules.isNewerExhibitionCandidate(moved, announced, today), true);
+});

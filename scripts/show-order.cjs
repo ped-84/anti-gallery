@@ -44,6 +44,8 @@ function isNewerExhibitionCandidate(nextEx, curEx, todayScore) {
   if (!curEx) return true;
   const curEnd = parsePersianEndDateToScore(curEx.fullDateRange, curEx.closingDate);
   if (curEnd < todayScore) return true;
+  // The same show read again carries its newest dates, also when it was postponed.
+  if (curEx.eventId && nextEx.eventId === curEx.eventId) return true;
 
   const nextOpen = parsePersianSingleDateScore(nextEx.openingDate, 0);
   const curOpen = parsePersianSingleDateScore(curEx.openingDate, 0);

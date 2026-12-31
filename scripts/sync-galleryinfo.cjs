@@ -540,7 +540,11 @@ async function main() {
           announced.push(...batch);
           if (batch.length < count) break;
         }
-        const stored = new Set((readJsonArraySafe(PERSISTENT_EXHIBITIONS) || readJsonArraySafe(SRC_EXHIBITIONS) || []).map((x) => x && x.eventId));
+        const stored = new Set([
+          ...(readJsonArraySafe(PERSISTENT_EXHIBITIONS) || readJsonArraySafe(SRC_EXHIBITIONS) || []),
+          // The galleries keep an announced show even after one failed read of the announced list.
+          ...(readJsonArraySafe(PERSISTENT_GALLERIES) || readJsonArraySafe(SRC_GALLERIES) || []).flatMap((g) => (g && g.exhibitions) || [])
+        ].map((x) => x && x.eventId));
         const taken = takeUpcoming(announced, allEvents, new Date(), stored);
         allEvents.push(...taken);
         console.log(`[Sync] ${taken.length} announced shows opening within a week (of ${announced.length} listed).`);

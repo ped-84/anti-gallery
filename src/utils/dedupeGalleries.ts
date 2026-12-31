@@ -78,7 +78,9 @@ function pickActive(g: Gallery, exhibitions: Exhibition[]): Exhibition | null | 
   if (!active) return active;
   if (exhibitions.some((e) => e.eventId === active.eventId)) return active;
   const key = titleKey(active);
-  return exhibitions.find((e) => titleKey(e) === key) || exhibitions[0] || null;
+  // Never swap a running show for an announced one, or the other way round.
+  const same = exhibitions.filter((e) => isNotYetOpen(e) === isNotYetOpen(active));
+  return same.find((e) => titleKey(e) === key) || same[0] || exhibitions[0] || null;
 }
 
 export function dedupeGalleries(input: Gallery[]): Gallery[] {
