@@ -38,6 +38,25 @@
     "mediumSource": "unknown"
   },
   {
+    "eventId": -597759,
+    "galleryId": 891459,
+    "title": "نمایشگاه آثار علی رسام",
+    "titleEn": "Works by Ali Rassam",
+    "artist": "علی رسام",
+    "artistEn": "Ali Rassam",
+    "type": "نمایشگاه انفرادی",
+    "openingDate": "جمعه 11 دی 1405",
+    "fullDateRange": "11 دی 1405 تا 11 دی 1405",
+    "closingDate": "11 دی 1405",
+    "openingHours": "16:۰۰ الی 20:۰۰",
+    "poster": "https://darz-public.s3.ir-thr-at1.arvanstorage.ir/pub/629189a7-ae01-4eb1-8543-5d431b195448/w800.jpg",
+    "posterSmall": "https://darz-public.s3.ir-thr-at1.arvanstorage.ir/pub/629189a7-ae01-4eb1-8543-5d431b195448/w800.jpg",
+    "url": "https://darz.art/fa/shows/1ca1ca23-a8b3-4e1a-890e-3bd02d7f00ea",
+    "isExpired": false,
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
+  },
+  {
     "eventId": -676349,
     "galleryId": 555278,
     "title": "خطوط موازی",
