@@ -3,7 +3,8 @@
   python3 scripts/e2e-links.py http://localhost:3100 [screenshot-dir]
 External requests are blocked; the routing service answers late, so a stale route can show up.
 """
-import json, sys, time
+import json
+import re, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -254,6 +255,34 @@ with sync_playwright() as p:
     page.wait_for_timeout(5000)
     check('closed today is left out on a Saturday', 'امروز تعطیل است' in aside(page), panel(page)[-400:].replace('\n', ' | '))
 
+    # A phone browser opens only 4 stops of a Google Maps link, so a longer route comes in parts.
+    five = [193, 752, 28, 24, 443]
+    seed_five = {'gallerygardi_selected_ids': five, 'gallerygardi_ordered_ids': five, 'gallerygardi_start_id': 193}
+    phone = "Object.defineProperty(navigator,'userAgent',{get:()=>'Mozilla/5.0 (Linux; Android 15) Mobile'})"
+    for tag, init, want in (('phone', phone, 2), ('desktop', None, 1)):
+        page = page_for(browser, seed_extra=seed_five, init=init)
+        page.goto(f'{BASE}/')
+        page.wait_for_timeout(5000)
+        links = [a.get_attribute('href') for a in page.get_by_test_id('maps-part').all()]
+        stops_in = [len(re.findall(r'%7C', h)) + 1 + (1 if 'waypoints=' in h else 0) for h in links]
+        check(f'[{tag}] five stops: every stop is in a Google Maps link', len(links) == want and sum(stops_in) == 5, f'{links}')
+
+    # Choosing another day: a show that opens tomorrow enters the route when the visit is for Friday.
+    def opens_friday(body):
+        return [dict(g, activeExhibition=dict(g['activeExhibition'], openingDate='جمعه ۱۱ دی'), exhibitions=[])
+                if g['id'] == 752 and g.get('activeExhibition') else g for g in body]
+
+    page = page_for(browser, old_tour=True, galleries=opens_friday)
+    page.goto(f'{BASE}/')
+    page.wait_for_timeout(5000)
+    before = aside(page)
+    page.get_by_role('button', name='امروز، پنجشنبه ۱۰ دی').first.click()
+    page.get_by_role('option', name='فردا، جمعه ۱۱ دی').or_(page.get_by_role('button', name='فردا، جمعه ۱۱ دی')).first.click()
+    page.wait_for_timeout(4000)
+    check('a show opening tomorrow is set aside today and routed for Friday',
+          'هنوز باز نشده' in before and not aside(page) and 'توالی توقف‌ها (۳ گالری)' in panel(page),
+          f'before {before[:120]!r} after {aside(page)[:120]!r} {panel(page)[-200:]}')
+
     # Findings of the 1.255 review.
     button = 'با این حال در مسیر بگذار'
     stops = 'توالی توقف‌ها (۴ گالری)'
@@ -284,6 +313,20 @@ with sync_playwright() as p:
         page.wait_for_timeout(2500)
         if aside(page):
             break
+    def stops_now():
+        return page.evaluate("JSON.parse(localStorage.getItem('gallerygardi_ordered_ids') || '[]')")
+
+    # The tour belongs to Friday's openings, so tapping it on Thursday plans the visit for Friday.
+    def pick_day(now_label, label):
+        page.get_by_role('button', name=now_label).first.click()
+        page.get_by_role('option', name=label).or_(page.get_by_role('button', name=label)).first.click()
+        page.wait_for_timeout(3000)
+
+    today, friday = 'امروز، پنجشنبه ۱۰ دی', 'فردا، جمعه ۱۱ دی'
+    check('a ready tour of tomorrow\'s openings plans the visit for tomorrow',
+          page.get_by_role('button', name=friday).count() > 0 and 24 in stops_now() and not aside(page),
+          f'{labels[:12]} route {stops_now()} aside {aside(page)[:120]!r}')
+    pick_day(friday, today)
     left = page.get_by_test_id('set-aside').get_by_role('button', name=button)
     if left.count():
         left.first.click()
@@ -291,9 +334,47 @@ with sync_playwright() as p:
         tour.click()
         page.wait_for_timeout(3000)
     anyway = page.evaluate("JSON.parse(localStorage.getItem('artgasht_route_anyway') || '[]')")
-    in_route = page.evaluate("JSON.parse(localStorage.getItem('gallerygardi_ordered_ids') || '[]')")
     check('a put-back gallery stays in the route when the ready tour is tapped again',
-          anyway == [24] and 24 in in_route, f'{labels[:12]} anyway {anyway} route {in_route} | {panel(page)[-300:]}')
+          24 in stops_now(), f'anyway {anyway} route {stops_now()} | {panel(page)[-300:]}')
+
+    # A second rebuild before the first one ends (slow routing) must not fall back to evening traffic.
+    def weekend_on():
+        button = page.locator('#route-summary-section button', has_text='(تعطیلات)').first
+        return button.count() > 0 and 'text-[#F76B1C]' in (button.get_attribute('class') or '')
+
+    check('a shared Friday route is timed as weekend traffic on slow routing', weekend_on(), panel(page)[:200])
+    page.get_by_role('button', name='پاک کردن همه').or_(page.get_by_role('button', name='حذف همه')).first.click()
+    page.wait_for_timeout(1500)
+    check('clearing the plan starts from today again', page.get_by_role('button', name=friday).count() == 0)
+
+    # «رو به پایان»: one tap from the home page shows only shows in their last five days.
+    def one_closing(body):
+        def dated(g, closing):
+            one = dict(g.get('activeExhibition') or {}, eventId=g['id'], title='نمایشگاه آزمون', artist='',
+                       openingDate='جمعه 4 دی 1405', closingDate=closing, fullDateRange='')
+            return dict(g, activeExhibition=one, exhibitions=[one])
+        return [dated(g, '12 دی 1405' if g['id'] == 752 else '29 اسفند 1405') if g.get('activeExhibition') else g for g in body]
+
+    page = page_for(browser, galleries=one_closing)
+    page.goto(f'{BASE}/')
+    page.wait_for_timeout(5000)
+    chip = page.get_by_role('group', name='فیلتر بر اساس موضوع').get_by_role('button', name='رو به پایان')
+    check('the ending-soon chip says how many', chip.count() == 1 and '۱' in chip.inner_text(), str(chip.count()))
+    chip.click()
+    page.wait_for_timeout(1500)
+    cards = page.locator('text=روزهای پایانی').count()
+    group = page.get_by_role('group', name='فیلتر بر اساس موضوع').inner_text()
+    check('one tap lists the ending show only', chip.get_attribute('aria-pressed') == 'true' and cards >= 1 and 'همهٔ موضوع‌ها\n۱' in group,
+          f'{cards} {group!r}')
+    page.screenshot(path='/tmp/ag-view/closing-390.png', full_page=False)
+
+    # A shared link keeps the planned day.
+    page = page_for(browser)
+    page.goto(f'{BASE}/?g=193,752,28&day=2027-01-01&hour=16&mode=drive')
+    page.wait_for_timeout(5000)
+    check('a shared route opens on the planned day and hour',
+          page.get_by_role('button', name=friday).count() > 0 and 'ساعت ۱۶' in panel(page)
+          and 'day=' not in page.url and 'hour=' not in page.url, f'{page.url} {panel(page)[:300]!r}')
 
     page = page_for(browser, galleries=no_show(752))
     page.goto(f'{BASE}/?g=193,752,28&any=752&mode=drive')

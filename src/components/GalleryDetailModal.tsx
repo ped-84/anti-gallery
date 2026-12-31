@@ -47,6 +47,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { buildGoogleMapsUrl, buildNeshanUrl, buildWazeUrl } from '../utils/routeOptimizer';
+import { trackExit } from '../utils/analytics';
 import { GoogleMapsIcon, WazeIcon, NeshanIcon } from './NavIcons';
 
 interface GalleryDetailModalProps {
@@ -673,6 +674,7 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
               <div className="grid grid-cols-3 gap-2">
                 <a
                   href={buildNeshanUrl(currentSpace)}
+                  onClick={() => trackExit('neshan', 'gallery')}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="clay-button clay-base py-3 px-1 flex flex-col items-center justify-center gap-1.5 hover:scale-105 active:scale-95 transition-all shadow-xs rounded-full"
@@ -685,6 +687,7 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
 
                 <a
                   href={buildWazeUrl(currentSpace)}
+                  onClick={() => trackExit('waze', 'gallery')}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="clay-button clay-base py-3 px-1 flex flex-col items-center justify-center gap-1.5 hover:scale-105 active:scale-95 transition-all shadow-xs rounded-full"
@@ -695,6 +698,7 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
 
                 <a
                   href={buildGoogleMapsUrl([currentSpace])}
+                  onClick={() => trackExit('google_maps', 'gallery')}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="clay-button clay-base py-3 px-1 flex flex-col items-center justify-center gap-1.5 hover:scale-105 active:scale-95 transition-all shadow-xs rounded-full"

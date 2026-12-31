@@ -12,6 +12,9 @@ npx tsx scripts/test-shared-link.ts
 npx tsx scripts/test-route-eligibility.ts
 npx tsx scripts/test-show-order.ts
 npx tsx --test scripts/test-announced.ts
+npx tsx --test scripts/test-google-maps.ts
+npx tsx --test scripts/test-visit.ts
+npx tsx --test scripts/test-closing.ts
 npx tsx scripts/test-corrections.ts
 npx tsx scripts/test-hours.ts
 npx tsx scripts/test-topic-filter.ts

@@ -770,6 +770,8 @@ export interface RouteOptimizerOptions {
   startGalleryId?: number | null;
   endGalleryId?: number | null;
   startTime?: string | number;
+  /** The day the visit is planned for; gallery hours are read for it. */
+  visitDate?: Date;
   dwellMinutes?: number;
   locale?: Locale;
 }
@@ -868,7 +870,7 @@ export async function optimizeGalleryRoute(
       lng: p.lng,
       openingHoursText: isCustom
         ? '00:00 الی 23:59'
-        : (p.gallery && todayHoursText(p.gallery.id)) || p.gallery?.hoursFa || p.gallery?.hours || p.gallery?.activeExhibition?.openingHours,
+        : (p.gallery && todayHoursText(p.gallery.id, options.visitDate)) || p.gallery?.hoursFa || p.gallery?.hours || p.gallery?.activeExhibition?.openingHours,
       dwellMinutes: isCustom ? 0 : dwellMinutes,
       minDwellMinutes: isCustom ? 0 : Math.max(15, Math.floor(dwellMinutes * 0.5)),
       priority: 1.0
@@ -1274,6 +1276,46 @@ export function buildGoogleMapsUrl(
     url += `&waypoints=${encodeURIComponent(waypoints)}`;
   }
   return url;
+}
+
+/**
+ * Google Maps opens at most 3 waypoints (4 stops) from a link in a phone browser, 9 elsewhere,
+ * and silently drops the rest. A longer route is handed over in parts, in order.
+ * https://developers.google.com/maps/documentation/urls/quick-reference
+ */
+export const GOOGLE_STOPS_PER_LINK = { phone: 4, desktop: 10 };
+
+export function isPhoneBrowser(): boolean {
+  if (typeof window === 'undefined') return false;
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+}
+
+/** `first`/`last` are 1-based stop numbers; a part that only returns to the start has first > last. */
+export function splitGoogleMapsRoute(
+  orderedGalleries: Gallery[],
+  origin: { lat: number; lng: number } | undefined,
+  mode: 'driving' | 'walking',
+  isRoundTrip: boolean,
+  perLink: number
+): { url: string; first: number; last: number }[] {
+  const n = orderedGalleries?.length || 0;
+  if (!n) return [];
+  const home = origin && origin.lat && origin.lng ? (origin as Gallery) : n > 1 ? orderedGalleries[0] : null;
+  const back = isRoundTrip ? home : null;
+  const points = back ? [...orderedGalleries, back] : orderedGalleries;
+  if (points.length <= perLink) {
+    return [{ url: buildGoogleMapsUrl(orderedGalleries, origin, mode, isRoundTrip), first: 1, last: n }];
+  }
+  const parts: { url: string; first: number; last: number }[] = [];
+  for (let i = 0; i < points.length; i += perLink) {
+    // Later parts start from wherever the visitor is, which is the last stop of the part before.
+    parts.push({
+      url: buildGoogleMapsUrl(points.slice(i, i + perLink), i === 0 ? origin : undefined, mode),
+      first: i + 1,
+      last: Math.min(n, i + perLink)
+    });
+  }
+  return parts;
 }
 
 export function buildNeshanUrl(

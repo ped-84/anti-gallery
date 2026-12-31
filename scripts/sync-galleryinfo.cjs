@@ -17,7 +17,8 @@ const IMAGE_CACHE_DIR = path.join(DATA_DIR, 'image_cache');
 // Read by server.ts after each run so /api/sync-status shows which source was used.
 const { EVENTS_PATH, parseEvents } = require('./galleryinfo-api.cjs');
 const {
-  parsePersianSingleDateScore, parsePersianEndDateToScore, isNewerExhibitionCandidate, weekdayFa, takeUpcoming
+  parsePersianSingleDateScore, parsePersianEndDateToScore, isNewerExhibitionCandidate, weekdayFa, takeUpcoming,
+  isPlaceholderArtist, knownArtist
 } = require('./show-order.cjs');
 const REPORT_FILE = path.join(DATA_DIR, 'sync-report.json');
 
@@ -698,13 +699,18 @@ async function main() {
       .map(([, v]) => v.trim())
       .filter(Boolean);
 
+    // galleryinfo often writes only the kind of show where the name belongs; keep a name we already know.
+    const known = isPlaceholderArtist(artist)
+      ? knownArtist((gallery && gallery.exhibitions) || [], e.Id, title, openingDate)
+      : null;
+
     const exObj = {
       eventId: e.Id,
       galleryId: e.GalleryId,
       title: title,
       ...(e.TitleEn ? { titleEn: String(e.TitleEn).trim() } : {}),
-      artist: artist,
-      ...(e.NamesEn ? { artistEn: String(e.NamesEn).trim() } : {}),
+      artist: known ? known.artist : artist,
+      ...(known ? (known.artistEn ? { artistEn: known.artistEn } : {}) : e.NamesEn ? { artistEn: String(e.NamesEn).trim() } : {}),
       type: e._type || ((artist.includes('گروهی') || title.includes('گروهی')) ? 'نمایشگاه گروهی' : 'نمایشگاه انفرادی'),
       ...(sourceTags.length ? { sourceTags: sourceTags.join('، ') } : {}),
       openingDate,

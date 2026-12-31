@@ -33,6 +33,8 @@ interface CuratedRouteRoadModalProps {
   allGalleries: Gallery[];
   initialRouteId?: string | null;
   travelMode?: 'driving' | 'walking';
+  /** The planned visit day (default today). */
+  on?: Date;
 }
 
 export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
@@ -42,7 +44,8 @@ export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
   onSelectGalleryDetails,
   allGalleries,
   initialRouteId,
-  travelMode = 'driving'
+  travelMode = 'driving',
+  on
 }) => {
   const { locale, isEn, dir } = useLocale();
   const [selectedRouteIdx, setSelectedRouteIdx] = useState<number>(0);
@@ -57,8 +60,8 @@ export const CuratedRouteRoadModal: React.FC<CuratedRouteRoadModalProps> = ({
 
   // Dynamically resolve curated routes strictly based on active opening exhibitions and mode
   const validRoutes = useMemo(() => {
-    return getCuratedRoadRoutes(allGalleries, curatedMode, 'openings-only', locale);
-  }, [allGalleries, curatedMode, locale]);
+    return getCuratedRoadRoutes(allGalleries, curatedMode, 'openings-only', locale, on);
+  }, [allGalleries, curatedMode, locale, on?.toDateString()]);
 
   const activeRouteIdx = Math.max(0, Math.min(selectedRouteIdx, Math.max(0, validRoutes.length - 1)));
   // حالت تیره از کلاس روی <html> خوانده می‌شود (هوک نیست؛ مودال با هر باز شدن دوباره رندر می‌شود)

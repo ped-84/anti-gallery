@@ -445,6 +445,19 @@ export function latestOpeningScore(openingDates: (string | undefined)[], now: Da
   return past.length ? Math.max(...past) : top;
 }
 
+/**
+ * The day the openings tours are for: the chosen day, or the coming opening night when the batch
+ * they are built from has not opened by then.
+ */
+export function openingNight(openingDates: (string | undefined)[], on: Date = new Date()): Date {
+  const batch = latestOpeningScore(openingDates, on);
+  for (let d = 0; d < 7; d++) {
+    const day = new Date(on.getTime() + d * 86_400_000);
+    if (getTodayPersianScore(day) >= batch) return day;
+  }
+  return on;
+}
+
 /** true for an announced show: its opening day is still ahead. */
 export function isNotYetOpen(show?: { openingDate?: string } | null, now: Date = new Date()): boolean {
   return Boolean(show?.openingDate) && parsePersianDateToScore(show!.openingDate) > getTodayPersianScore(now);
@@ -503,6 +516,11 @@ export function isExhibitionExpired(
   return endScore < today;
 }
 
+/** «رو به پایان»: a show's last five days, today included. */
+export function closingLimitScore(now: Date = new Date()): number {
+  return getTodayPersianScore(new Date(now.getTime() + 4 * 86_400_000));
+}
+
 export interface ExhibitionStatusInfo {
   isThisWeek: boolean;
   isExpired: boolean;
@@ -538,7 +556,7 @@ export function getExhibitionStatus(
 
   const isExpired = endScore < todayScore;
   const isClosingToday = endScore === todayScore;
-  const isClosingSoon = !isClosingToday && endScore > todayScore && endScore <= todayScore + 3;
+  const isClosingSoon = !isClosingToday && endScore > todayScore && endScore <= closingLimitScore();
 
   const isThisWeek = maxOpeningScore && maxOpeningScore > 0
     ? openScore >= maxOpeningScore - 2 && openScore <= maxOpeningScore
@@ -568,7 +586,7 @@ export function getExhibitionStatus(
   }
 
   // An announced show is never «در حال برگزاری», whichever week it opens.
-  if (isThisWeek || openScore > todayScore) {
+  if (openScore >= todayScore || (isThisWeek && !isClosingToday && !isClosingSoon)) {
     const rawOpen = exhibition.openingDate ? toPersianDigits(exhibition.openingDate) : 'جمعه این هفته';
     return {
       isThisWeek,

@@ -8,7 +8,8 @@ import {
   parsePersianDateToScore,
   parsePersianEndDateToScore,
   getTodayPersianScore,
-  formatGalleryAddress
+  formatGalleryAddress,
+  closingLimitScore
 } from './persianUtils';
 import {
   GALLERY_NAME_EN_BY_ID,
@@ -275,7 +276,7 @@ export function getExhibitionStatusEn(
 
   const isExpired = endScore < todayScore;
   const isClosingToday = endScore === todayScore;
-  const isClosingSoon = !isClosingToday && endScore > todayScore && endScore <= todayScore + 3;
+  const isClosingSoon = !isClosingToday && endScore > todayScore && endScore <= closingLimitScore();
 
   const isThisWeek =
     maxOpeningScore && maxOpeningScore > 0
@@ -302,7 +303,7 @@ export function getExhibitionStatusEn(
     };
   }
 
-  if (isThisWeek || openScore > todayScore) {
+  if (openScore >= todayScore || (isThisWeek && !isClosingToday && !isClosingSoon)) {
     return {
       isThisWeek,
       isExpired: false,

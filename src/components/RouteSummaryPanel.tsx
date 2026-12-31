@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { isClosedToday } from '../utils/galleryHours';
 import { setAsideReason, type SetAsideReason } from '../utils/routeEligibility';
+import { visitDate, trafficFor, chooseVisit, effectiveDay, visitQuery, visitDayLabel, visitHourLabel, VISIT_DAYS, VISIT_HOURS, type VisitChoice } from '../utils/visit';
 import { RouteOptimizationResult, Gallery, CustomOrigin } from '../types/gallery';
 import { useLocale } from '../i18n/LocaleContext';
 import {
@@ -28,12 +29,15 @@ import {
 import { ClayDropdown, DropdownOption } from './ClayDropdown';
 import {
   buildGoogleMapsUrl,
+  splitGoogleMapsRoute,
+  isPhoneBrowser,
+  GOOGLE_STOPS_PER_LINK,
   buildNeshanUrl,
   buildWazeUrl,
   exportToGpx
 } from '../utils/routeOptimizer';
 import { GoogleMapsIcon, WazeIcon, NeshanIcon } from './NavIcons';
-import { track } from '../utils/analytics';
+import { track, trackExit } from '../utils/analytics';
 import {
   Navigation,
   Car,
@@ -64,6 +68,10 @@ import {
 const VISIT_OPTIONS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60];
 
 interface RouteSummaryPanelProps {
+  visit: VisitChoice;
+  /** The visitor picked a traffic setting by hand. */
+  onTrafficPick: (traffic: TrafficCondition) => void;
+  onVisitChange: (visit: VisitChoice, traffic: TrafficCondition) => void;
   routeResult: RouteOptimizationResult | null;
   selectedGalleries: Gallery[];
   setAsideGalleries?: { gallery: Gallery; reason: SetAsideReason }[];
@@ -95,6 +103,9 @@ interface RouteSummaryPanelProps {
 }
 
 export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
+  visit,
+  onVisitChange,
+  onTrafficPick,
   routeResult,
   selectedGalleries,
   setAsideGalleries = [],
@@ -132,8 +143,8 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
     isEn ? formatArtistNameEn(ex.artist, ex.artistEn) : (ex.artist || '');
   const hubs = isEn ? TEHRAN_START_HUBS_EN : TEHRAN_START_HUBS;
   const reasonText: Record<SetAsideReason, string> = isEn
-    ? { 'closed-today': 'Closed today', 'not-yet-open': 'Exhibition has not opened yet', 'show-ended': 'Exhibition has ended', 'no-show': 'No exhibition listed' }
-    : { 'closed-today': 'امروز تعطیل است', 'not-yet-open': 'نمایشگاه هنوز باز نشده', 'show-ended': 'نمایشگاه پایان‌یافته', 'no-show': 'نمایشگاهی ثبت نشده' };
+    ? { 'closed-today': effectiveDay(visit) ? 'Closed that day' : 'Closed today', 'not-yet-open': 'Exhibition has not opened yet', 'show-ended': 'Exhibition has ended', 'no-show': 'No exhibition listed' }
+    : { 'closed-today': effectiveDay(visit) ? 'آن روز تعطیل است' : 'امروز تعطیل است', 'not-yet-open': 'نمایشگاه هنوز باز نشده', 'show-ended': 'نمایشگاه پایان‌یافته', 'no-show': 'نمایشگاهی ثبت نشده' };
   const routeSelected = selectedGalleries.filter((g) => !setAsideGalleries.some((a) => a.gallery.id === g.id));
   const getOriginDisplayName = (orig?: { name: string; lat: number; lng: number; type?: string } | null) =>
     normalizeOriginNameForLocale(orig, isEn);
@@ -155,6 +166,10 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
       setInternalMode(routeResult.mode);
     }
   }, [routeResult?.mode]);
+  // A tour or a new visit time can set the traffic from outside the panel.
+  useEffect(() => {
+    if (routeResult?.trafficCondition) setTrafficCondition(routeResult.trafficCondition);
+  }, [routeResult?.trafficCondition]);
 
   const [isRoundTrip, setIsRoundTrip] = useState<boolean>(routeResult?.isRoundTrip ?? false);
   const [trafficCondition, setTrafficCondition] = useState<TrafficCondition>(
@@ -195,7 +210,16 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
 
   const handleTrafficChange = (cond: TrafficCondition) => {
     setTrafficCondition(cond);
+    onTrafficPick(cond);
     onRecalculate(activeMode, isRoundTrip, cond);
+  };
+
+  const handleVisitChange = (next: VisitChoice) => {
+    // Picking the same time again keeps a traffic setting chosen by hand.
+    if (effectiveDay(next) === effectiveDay(visit) && next.hour === visit.hour) return;
+    const cond = trafficFor(next);
+    setTrafficCondition(cond);
+    onVisitChange(next, cond);
   };
 
   const handleDownloadGpx = () => {
@@ -242,9 +266,19 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
       )
       .join('\n\n');
 
+    // The text is opened on phones, where one link holds only 4 stops.
+    const phoneParts = googleParts(GOOGLE_STOPS_PER_LINK.phone);
+    const mapsLines = phoneParts
+      .map((part) =>
+        phoneParts.length === 1
+          ? `${isEn ? 'Google Maps link' : 'لینک مستقیم گوگل مپس'}: ${part.url}`
+          : `${isEn ? 'Google Maps' : 'گوگل مپس'} (${partRange(part)}): ${part.url}`
+      )
+      .join('\n');
+
     const textToCopy = isEn
-      ? `Art Gasht Gallery Tour Itinerary (${routeResult.orderedGalleries.length} Galleries)\n${originText}Total distance: ${formatDistanceEn(routeResult.totalDistanceKm)}, travel time approx. ${routeResult.totalDurationMin} min\n\n${summary}\n\nOpen this route in Art Gasht: ${routeLink}\nGoogle Maps link: ${buildGoogleMapsUrl(routeResult.orderedGalleries, routeResult.originPoint, mode, routeResult.isRoundTrip)}`
-      : `برنامه بازدید و تور بهینه گالری‌های هنری (${toPersianDigits(routeResult.orderedGalleries.length)} گالری)\n${originText}مسافت کل: ${formatDistanceFa(routeResult.totalDistanceKm)}، زمان جابه‌جایی حدود ${toPersianDigits(routeResult.totalDurationMin)} دقیقه\n\n${summary}\n\nهمین گشت در آرت‌گشت: ${routeLink}\nلینک مستقیم گوگل مپس: ${buildGoogleMapsUrl(routeResult.orderedGalleries, routeResult.originPoint, mode, routeResult.isRoundTrip)}`;
+      ? `Art Gasht Gallery Tour Itinerary (${routeResult.orderedGalleries.length} Galleries)\n${originText}Total distance: ${formatDistanceEn(routeResult.totalDistanceKm)}, travel time approx. ${routeResult.totalDurationMin} min\n\n${summary}\n\nOpen this route in Art Gasht: ${routeLink}\n${mapsLines}`
+      : `برنامه بازدید و تور بهینه گالری‌های هنری (${toPersianDigits(routeResult.orderedGalleries.length)} گالری)\n${originText}مسافت کل: ${formatDistanceFa(routeResult.totalDistanceKm)}، زمان جابه‌جایی حدود ${toPersianDigits(routeResult.totalDurationMin)} دقیقه\n\n${summary}\n\nهمین گشت در آرت‌گشت: ${routeLink}\n${mapsLines}`;
 
     await navigator.clipboard.writeText(textToCopy).catch(() => {});
     setCopied(true);
@@ -267,8 +301,8 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
     const ids = routeResult.orderedGalleries.map((g) => g.id).join(',');
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://artgasht.com';
     // Stops the sender put back: the friend's route takes them too.
-    const any = routeResult.orderedGalleries.filter((g) => setAsideReason(g)).map((g) => g.id).join(',');
-    const query = `g=${ids}${any ? `&any=${any}` : ''}&mode=${mode === 'walking' ? 'walk' : 'drive'}&utm_source=invite&utm_medium=share&utm_campaign=intro`;
+    const any = routeResult.orderedGalleries.filter((g) => setAsideReason(g, visitDate(visit))).map((g) => g.id).join(',');
+    const query = `g=${ids}${any ? `&any=${any}` : ''}${visitQuery(visit)}&mode=${mode === 'walking' ? 'walk' : 'drive'}&utm_source=invite&utm_medium=share&utm_campaign=intro`;
     let url = `${origin}/${isEn ? 'en' : ''}?${query}`;
     try {
       const ctl = new AbortController();
@@ -336,9 +370,16 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
     }
   };
 
-  const googleMapsUrl = routeResult
-    ? buildGoogleMapsUrl(routeResult.orderedGalleries, routeResult.originPoint, mode, routeResult.isRoundTrip)
-    : '';
+  const googleParts = (perLink: number) => routeResult
+    ? splitGoogleMapsRoute(routeResult.orderedGalleries, routeResult.originPoint, mode, Boolean(routeResult.isRoundTrip), perLink)
+    : [];
+  const mapsParts = googleParts(isPhoneBrowser() ? GOOGLE_STOPS_PER_LINK.phone : GOOGLE_STOPS_PER_LINK.desktop);
+  const partRange = (part: { first: number; last: number }) =>
+    part.first > part.last
+      ? (isEn ? 'Back to start' : 'برگشت به مبدأ')
+      : part.first === part.last
+        ? (isEn ? `Stop ${part.first}` : `گالری ${toPersianDigits(part.first)}`)
+        : isEn ? `Stops ${part.first}–${part.last}` : `گالری ${toPersianDigits(part.first)} تا ${toPersianDigits(part.last)}`;
 
   const originDropdownOptions: DropdownOption[] = [
     { value: 'gps', label: isEn ? 'My Current Location (GPS)' : 'موقعیت فعلی من (GPS)' },
@@ -471,6 +512,31 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                     ? <Navigation className={`w-3.5 h-3.5 text-emerald-600 ${isLocatingGps ? 'animate-spin' : ''}`} />
                     : <MapPin className="w-3.5 h-3.5 text-[#3D5B99]" />
                 }
+                className="w-full text-xs"
+                buttonClassName="w-full"
+                size="sm"
+              />
+            </div>
+            {/* روز و ساعت بازدید: باز/بسته و افتتاح‌شدن برای همان روز حساب می‌شود */}
+            <div className="clay-card p-3 bg-[#f0f3f8] dark:bg-stone-900/90 rounded-2xl border border-[#E1E1E1]/80 dark:border-stone-800 space-y-2.5 shadow-xs">
+              <div className="flex items-center justify-between px-1 gap-2">
+                <span className="text-sm font-bold text-stone-700 dark:text-stone-300 flex items-center gap-1.5 whitespace-nowrap">
+                  <Clock className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>{isEn ? 'When' : 'زمان بازدید'}</span>
+                </span>
+              </div>
+              <ClayDropdown
+                value={String(effectiveDay(visit))}
+                onChange={(value) => handleVisitChange(chooseVisit(Number(value), visit.hour))}
+                options={Array.from({ length: VISIT_DAYS }, (_, day) => ({ value: String(day), label: visitDayLabel(day, isEn) }))}
+                className="w-full text-xs"
+                buttonClassName="w-full"
+                size="sm"
+              />
+              <ClayDropdown
+                value={visit.hour === null ? '' : String(visit.hour)}
+                onChange={(value) => handleVisitChange(chooseVisit(effectiveDay(visit), value ? Number(value) : null))}
+                options={[null, ...VISIT_HOURS].map((hour) => ({ value: hour === null ? '' : String(hour), label: visitHourLabel(hour, effectiveDay(visit), isEn) }))}
                 className="w-full text-xs"
                 buttonClassName="w-full"
                 size="sm"
@@ -960,15 +1026,17 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                             </div>
                           </div>
 
-                          {isClosedToday(gallery.id) && (
+                          {isClosedToday(gallery.id, visitDate(visit)) && (
                             <div data-testid="closed-today" className="flex items-center gap-1.5 text-sm font-bold text-rose-700 dark:text-rose-300">
                               <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                              <span>{isEn ? 'This gallery is closed today' : 'این گالری امروز تعطیل است'}</span>
+                              <span>{effectiveDay(visit)
+                                ? (isEn ? 'This gallery is closed that day' : 'این گالری آن روز تعطیل است')
+                                : (isEn ? 'This gallery is closed today' : 'این گالری امروز تعطیل است')}</span>
                             </div>
                           )}
 
                           {(() => {
-                            const reason = setAsideReason(gallery);
+                            const reason = setAsideReason(gallery, visitDate(visit));
                             return reason && reason !== 'closed-today' ? (
                               <div className="flex items-center gap-1.5 text-sm font-bold text-rose-700 dark:text-rose-300">
                                 <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -990,7 +1058,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                             </div>
                           )}
 
-                          {scheduledStop && !isClosedToday(gallery.id) && (
+                          {scheduledStop && !isClosedToday(gallery.id, visitDate(visit)) && (
                             <div className="flex items-center gap-x-2.5 gap-y-1.5 flex-wrap text-sm tabular-nums">
                               <span className="inline-flex items-center gap-1 font-bold text-stone-700 dark:text-stone-200 whitespace-nowrap">
                                 <Clock className="w-4 h-4 text-[#3D5B99] dark:text-[#A3C2E4] shrink-0" aria-hidden="true" />
@@ -1079,13 +1147,13 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                               </div>
                             </div>
                             <div className="flex items-center gap-2 shrink-0" role="group" aria-label={isEn ? `Navigate to ${getGName(gallery)}` : `مسیریابی تا ${getGalleryDisplayName(gallery)}`}>
-                              <a href={buildNeshanUrl(gallery, undefined, mode)} target="_blank" rel="noopener noreferrer" className={navBtn} title={isEn ? 'Open directions in Neshan' : 'باز کردن مسیر تا این گالری در نشان'} aria-label={isEn ? 'Open directions in Neshan' : 'باز کردن مسیر تا این گالری در نشان'}>
+                              <a href={buildNeshanUrl(gallery, undefined, mode)} onClick={() => trackExit('neshan', 'stop')} target="_blank" rel="noopener noreferrer" className={navBtn} title={isEn ? 'Open directions in Neshan' : 'باز کردن مسیر تا این گالری در نشان'} aria-label={isEn ? 'Open directions in Neshan' : 'باز کردن مسیر تا این گالری در نشان'}>
                                 <NeshanIcon className="w-[22px] h-[22px]" />
                               </a>
-                              <a href={buildWazeUrl(gallery)} target="_blank" rel="noopener noreferrer" className={navBtn} title={isEn ? 'Open directions in Waze' : 'باز کردن مسیر تا این گالری در Waze'} aria-label={isEn ? 'Open directions in Waze' : 'باز کردن مسیر تا این گالری در Waze'}>
+                              <a href={buildWazeUrl(gallery)} onClick={() => trackExit('waze', 'stop')} target="_blank" rel="noopener noreferrer" className={navBtn} title={isEn ? 'Open directions in Waze' : 'باز کردن مسیر تا این گالری در Waze'} aria-label={isEn ? 'Open directions in Waze' : 'باز کردن مسیر تا این گالری در Waze'}>
                                 <WazeIcon className="w-[22px] h-[22px]" />
                               </a>
-                              <a href={buildGoogleMapsUrl([gallery], undefined, mode)} target="_blank" rel="noopener noreferrer" className={navBtn} title={isEn ? 'Open directions in Google Maps' : 'باز کردن مسیر تا این گالری در Google Maps'} aria-label={isEn ? 'Open directions in Google Maps' : 'باز کردن مسیر تا این گالری در Google Maps'}>
+                              <a href={buildGoogleMapsUrl([gallery], undefined, mode)} onClick={() => trackExit('google_maps', 'stop')} target="_blank" rel="noopener noreferrer" className={navBtn} title={isEn ? 'Open directions in Google Maps' : 'باز کردن مسیر تا این گالری در Google Maps'} aria-label={isEn ? 'Open directions in Google Maps' : 'باز کردن مسیر تا این گالری در Google Maps'}>
                                 <GoogleMapsIcon className="w-[22px] h-[22px]" />
                               </a>
                             </div>
@@ -1202,27 +1270,42 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
         return (
           <div className="p-3 sm:p-4 pb-5 border-t border-[#E1E1E1] dark:border-stone-800 bg-[#f7f9fc] dark:bg-[#141822] space-y-2.5 shrink-0">
             {/* کل گشت در گوگل‌مپ: یک خط، بدون برچسب اضافه */}
-            <a
-              href={googleMapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="clay-button clay-base border border-[#E1E1E1] dark:border-stone-700 w-full py-3 px-4 rounded-full flex items-center justify-center gap-2.5 text-stone-800 dark:text-stone-100 shadow-md hover:scale-[1.01] active:scale-[0.98] transition-all cursor-pointer group whitespace-nowrap"
-              title={isEn ? `Open full ${totalStops}-stop route in Google Maps` : `باز کردن مسیر کامل شامل ${toPersianDigits(totalStops)} گالری در گوگل مپس`}
-            >
-              <GoogleMapsIcon className="w-6 h-6 shrink-0 group-hover:scale-110 transition-transform" />
-              <span className="font-bold text-sm sm:text-base">
-                {isEn ? (
-                  <>Full Tour in <span className="font-ubuntu">Google Maps</span></>
-                ) : (
-                  <>همهٔ مسیر در <span className="font-ubuntu">Google Maps</span></>
-                )}
-              </span>
-            </a>
+            <div className={mapsParts.length > 1 ? 'grid grid-cols-2 gap-2' : ''}>
+              {mapsParts.map((part, index) => (
+                <a
+                  key={index}
+                  href={part.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="maps-part"
+                  onClick={() => trackExit('google_maps', 'tour', { stops_count: totalStops, part: index + 1, parts: mapsParts.length })}
+                  className="clay-button clay-base border border-[#E1E1E1] dark:border-stone-700 w-full py-3 px-4 rounded-full flex items-center justify-center gap-2.5 text-stone-800 dark:text-stone-100 shadow-md hover:scale-[1.01] active:scale-[0.98] transition-all cursor-pointer group whitespace-nowrap"
+                  title={mapsParts.length > 1
+                    ? (isEn ? `Open ${partRange(part)} in Google Maps` : `باز کردن ${partRange(part)} در گوگل مپس`)
+                    : isEn ? `Open full ${totalStops}-stop route in Google Maps` : `باز کردن مسیر کامل شامل ${toPersianDigits(totalStops)} گالری در گوگل مپس`}
+                >
+                  <GoogleMapsIcon className="w-6 h-6 shrink-0 group-hover:scale-110 transition-transform" />
+                  <span className="font-bold text-sm sm:text-base">
+                    {mapsParts.length > 1 ? (
+                      partRange(part)
+                    ) : isEn ? (
+                      <>Full Tour in <span className="font-ubuntu">Google Maps</span></>
+                    ) : (
+                      <>همهٔ مسیر در <span className="font-ubuntu">Google Maps</span></>
+                    )}
+                  </span>
+                </a>
+              ))}
+            </div>
 
             <p className="text-xs text-stone-500 dark:text-stone-400 text-center leading-relaxed">
-              {isEn
-                ? `All ${totalStops} stops in exact order. For Neshan or Waze, use the buttons on each card.`
-                : `همه‌ی ${toPersianDigits(totalStops)} گالری به همین ترتیب. برای نشان یا Waze از دکمه‌های هر کارت استفاده کن.`}
+              {mapsParts.length > 1
+                ? isEn
+                  ? `Google Maps takes only a few stops per link: open the parts in order. For Neshan or Waze, use the buttons on each card.`
+                  : `گوگل مپس در هر لینک فقط چند گالری می‌گیرد؛ بخش‌ها را به ترتیب باز کن. برای نشان یا Waze از دکمه‌های هر کارت استفاده کن.`
+                : isEn
+                  ? `All ${totalStops} stops in exact order. For Neshan or Waze, use the buttons on each card.`
+                  : `همه‌ی ${toPersianDigits(totalStops)} گالری به همین ترتیب. برای نشان یا Waze از دکمه‌های هر کارت استفاده کن.`}
             </p>
 
             {/* Primary share: send this route to a companion */}

@@ -133,6 +133,12 @@ await check('API عمومی', async () => {
   if ('adminEnabled' in cfg) bad('warn', 'امنیت', '/api/config هنوز adminEnabled را به همه می‌گوید');
   const st = JSON.parse((await get('/api/sync-status')).body);
   if ('lastSource' in st || 'medium' in st) bad('warn', 'امنیت', '/api/sync-status جزئیات داخلی را عمومی نشان می‌دهد');
+  // Freshness: the server reads galleryinfo at least daily, so two silent days mean it stopped.
+  const ageDays = (Date.now() - Date.parse(st.lastSyncTime)) / 86_400_000;
+  if (!(ageDays < 2)) bad('error', 'تازگی داده', `آخرین همگام‌سازی: ${st.lastSyncTime}`);
+  else if (!String(st.lastSyncStatus).startsWith('موفق')) bad('error', 'تازگی داده', `همگام‌سازی ناموفق: ${st.lastSyncStatus}`);
+  else if (st.upstreamError) bad('error', 'تازگی داده', `galleryinfo خوانده نشد: ${st.upstreamError}`);
+  else ok('تازگی داده', st.lastSyncTime);
   const sync = await get('/api/sync-now', { method: 'POST' });
   if (![401, 403].includes(sync.status)) bad('error', 'امنیت', `/api/sync-now بدون ورود کد ${sync.status} داد`);
   else ok('sync-now محافظت‌شده');

@@ -11,6 +11,7 @@ import {
 import { optimizeGalleryRoute, calculateFixedRoute } from './utils/routeOptimizer';
 import { readGalleryParam, findLinkedGallery, isRouteForSelection, withFreshStops } from './utils/sharedLinks';
 import { splitForRoute } from './utils/routeEligibility';
+import { NOW_CHOICE, visitDate, startMinutes, trafficFor, dayWhenOpen, visitFromQuery, effectiveDay, chosenDate, visitDayLabel, type VisitChoice } from './utils/visit';
 import { dedupeGalleries } from './utils/dedupeGalleries';
 import { applyDataCorrections, isShownInTehran } from './utils/dataCorrections';
 import { useLocale } from './i18n/LocaleContext';
@@ -46,7 +47,7 @@ import { instagramUrl, INSTAGRAM_POPUP_PAUSED } from './utils/instagram';
 import { InstagramGlyph } from './components/InstagramGlyph';
 import { expireSavedTour, saveTour } from './utils/tourExpiry';
 import { TopicFilter } from './components/TopicFilter';
-import { TOPICS, TopicChoice, countTopics, hasUnknownTopic, showForTopic, withShow } from './utils/topicFilter';
+import { TOPICS, TopicChoice, countTopics, hasUnknownTopic, showForTopic, withShow, closingShow } from './utils/topicFilter';
 import { noteRouteUser } from './utils/ambassador';
 import { ClayDropdown } from './components/ClayDropdown';
 import { ToastNotification, ToastData, ToastType } from './components/ToastNotification';
@@ -404,11 +405,21 @@ export default function App() {
   // Route builders held by older callbacks (ready tours, walk/drive switch) must see today's choice.
   const routeAnywayRef = useRef(routeAnyway);
   routeAnywayRef.current = routeAnyway;
+  // The planned day and hour. Not saved: a stored «tomorrow» would be wrong on the next visit.
+  const [visit, setVisit] = useState<VisitChoice>(NOW_CHOICE);
+  const visitRef = useRef(visit);
+  visitRef.current = visit;
+  // The traffic setting that goes with the planned time (or was picked by hand). It stays, so a
+  // second rebuild started before the first one ends cannot fall back to an older setting.
+  const plannedTrafficRef = useRef<TrafficCondition | null>(null);
+  // The visitor's own choice, while a ready tour of a coming opening night has moved the day.
+  const dayBeforeTourRef = useRef<VisitChoice | null>(null);
   const { route: routeGalleries, aside: setAsideGalleries } = useMemo(
-    () => splitForRoute(selectedGalleries, routeAnyway),
-    [selectedGalleries, routeAnyway]
+    () => splitForRoute(selectedGalleries, routeAnyway, visitDate(visit)),
+    [selectedGalleries, routeAnyway, visit]
   );
-  const routeKey = routeGalleries.map((g) => g.id).sort((a, b) => a - b).join(',');
+  // A new day or hour re-times the route even when the same galleries stay in it.
+  const routeKey = `${routeGalleries.map((g) => g.id).sort((a, b) => a - b).join(',')}@${chosenDate(visit)}:${visit.hour ?? ''}`;
   const routeKeyRef = useRef(routeKey);
   routeKeyRef.current = routeKey;
   useEffect(() => {
@@ -500,8 +511,8 @@ export default function App() {
   }, [travelMode]);
 
   const currentCuratedTours = useMemo(() => {
-    return getCuratedToursByMode(galleries, curatedTourMode, travelMode, locale);
-  }, [galleries, curatedTourMode, travelMode, locale]);
+    return getCuratedToursByMode(galleries, curatedTourMode, travelMode, locale, visitDate(visit));
+  }, [galleries, curatedTourMode, travelMode, locale, visit]);
 
   const neighborhoods = useMemo(() => {
     const byLabel = new Map<string, { value: string; label: string }>();
@@ -518,15 +529,15 @@ export default function App() {
   }, [galleries, isEn]);
 
   // Filtered and sorted galleries (Default: Sorted by latest exhibition / latest additions)
-  const listedGalleries = useMemo(() => {
+  const listFor = useCallback((tab: typeof galleryFilterTab) => {
     const filtered = galleries.filter((gallery) => {
       const hasPoster = Boolean(gallery.posterImage || gallery.activeExhibition?.poster);
 
-      if (galleryFilterTab === 'this-week') {
+      if (tab === 'this-week') {
         if (!isThisWeekOpening(gallery.activeExhibition?.openingDate, maxOpeningScore)) {
           return false;
         }
-      } else if (galleryFilterTab === 'all-active') {
+      } else if (tab === 'all-active') {
         if (!hasPoster) {
           return false;
         }
@@ -593,21 +604,46 @@ export default function App() {
 
       return b.id - a.id;
     });
-  }, [galleries, searchQuery, selectedNeighborhood, galleryFilterTab, maxOpeningScore, sortBy, isEn]);
+  }, [galleries, searchQuery, selectedNeighborhood, maxOpeningScore, sortBy, isEn]);
+
+  const listedGalleries = useMemo(() => listFor(galleryFilterTab), [listFor, galleryFilterTab]);
+
+  // «رو به پایان»: one touch from any tab; it lists shows on now that end within five days.
+  const [closingOnly, setClosingOnly] = useState(false);
+  const closingCount = useMemo(() => listFor('all-active').filter((g) => closingShow(g)).length, [listFor]);
+  const toggleClosing = () => {
+    if (!closingOnly) {
+      if (galleryFilterTab === 'this-week') setGalleryFilterTab('all-active');
+      track('topic_filtered', { topic: 'closing' });
+    }
+    setClosingOnly(!closingOnly);
+  };
+  useEffect(() => {
+    if (galleryFilterTab === 'this-week') setClosingOnly(false);
+  }, [galleryFilterTab]);
+
+  // In that view a gallery stands for its closing show, also when topics are counted.
+  const topicSource = useMemo(() => {
+    if (!closingOnly) return listedGalleries.map((g) => ({ gallery: g, view: g }));
+    return listedGalleries.flatMap((g) => {
+      const show = closingShow(g);
+      return show ? [{ gallery: withShow(g, show), view: { ...g, activeExhibition: show, exhibitions: [] } }] : [];
+    });
+  }, [listedGalleries, closingOnly]);
 
   const topicCounts = useMemo(
-    () => countTopics(listedGalleries, galleryFilterTab, maxOpeningScore),
-    [listedGalleries, galleryFilterTab, maxOpeningScore]
+    () => countTopics(topicSource.map((t) => t.view), galleryFilterTab, maxOpeningScore),
+    [topicSource, galleryFilterTab, maxOpeningScore]
   );
 
   // Under a topic each card shows the show that matched it.
   const filteredGalleries = useMemo(() => {
-    if (topic === 'all') return listedGalleries;
-    return listedGalleries.flatMap((g) => {
-      const show = showForTopic(g, topic, galleryFilterTab, maxOpeningScore);
-      return show ? [withShow(g, show)] : [];
+    if (topic === 'all') return topicSource.map((t) => t.gallery);
+    return topicSource.flatMap(({ gallery, view }) => {
+      const show = showForTopic(view, topic, galleryFilterTab, maxOpeningScore);
+      return show ? [withShow(gallery, show)] : [];
     });
-  }, [listedGalleries, topic, galleryFilterTab, maxOpeningScore]);
+  }, [topicSource, topic, galleryFilterTab, maxOpeningScore]);
 
   const topicLabel = TOPICS.find((t) => t.id === topic)?.[isEn ? 'en' : 'fa'] || '';
 
@@ -615,8 +651,8 @@ export default function App() {
   const unknownTopicCount = useMemo(() => {
     if (topic === 'all' || topic === 'other') return 0;
     const shown = new Set(filteredGalleries.map((g) => g.id));
-    return listedGalleries.filter((g) => !shown.has(g.id) && hasUnknownTopic(g, galleryFilterTab, maxOpeningScore)).length;
-  }, [listedGalleries, filteredGalleries, topic, galleryFilterTab, maxOpeningScore]);
+    return topicSource.filter((t) => !shown.has(t.view.id) && hasUnknownTopic(t.view, galleryFilterTab, maxOpeningScore)).length;
+  }, [topicSource, filteredGalleries, topic, galleryFilterTab, maxOpeningScore]);
 
   const chooseTopic = (value: TopicChoice) => {
     setTopic(value);
@@ -860,7 +896,7 @@ export default function App() {
     overrideGalleries?: Gallery[]
   ): Promise<RouteOptimizationResult | null> => {
     const requested = overrideGalleries || selectedGalleries;
-    const listToOptimize = splitForRoute(requested, routeAnywayRef.current).route;
+    const listToOptimize = splitForRoute(requested, routeAnywayRef.current, visitDate(visitRef.current)).route;
     const hasCustomStart = Boolean(origin && origin.lat !== 0);
     const minRequired = hasCustomStart ? 1 : 2;
     // Also drops any slower build still running for the previous list.
@@ -888,18 +924,15 @@ export default function App() {
         }
       })();
 
-      const now = new Date();
-      const currentMins = now.getHours() * 60 + now.getMinutes();
-      const startTimeMin = currentMins >= 11 * 60 && currentMins <= 20 * 60 ? currentMins : 16 * 60;
-
       const result = await optimizeGalleryRoute(listToOptimize, {
         mode,
         isRoundTrip,
-        trafficCondition,
+        trafficCondition: plannedTrafficRef.current ?? trafficCondition,
         customStart,
         startGalleryId: startId,
         endGalleryId: endId,
-        startTime: startTimeMin,
+        startTime: startMinutes(visitRef.current),
+        visitDate: visitDate(visitRef.current),
         dwellMinutes: savedDuration,
         locale
       });
@@ -1152,6 +1185,11 @@ export default function App() {
   };
 
   const handleClearAll = () => {
+    // A cleared plan starts from today again (the day control is hidden until there is a route).
+    plannedTrafficRef.current = null;
+    dayBeforeTourRef.current = null;
+    visitRef.current = NOW_CHOICE;
+    setVisit(NOW_CHOICE);
     setSelectedGalleryIds([]);
     setStartGalleryId(null);
     setEndGalleryId(null);
@@ -1181,12 +1219,14 @@ export default function App() {
     let modeParam: string | null = null;
     let sharedIdsParam: string | null = null;
     let sharedAnyParam: string | null = null;
+    let sharedVisit: VisitChoice | null = null;
     try {
       const params = new URLSearchParams(window.location.search);
       tourKey = params.get('tour');
       modeParam = params.get('mode');
       sharedIdsParam = params.get('g');
       sharedAnyParam = params.get('any');
+      sharedVisit = visitFromQuery(params.get('day'), params.get('hour'));
     } catch {
       return;
     }
@@ -1195,7 +1235,7 @@ export default function App() {
     const stripDeepLinkParams = () => {
       try {
         const url = new URL(window.location.href);
-        ['g', 'any', 'tour', 'mode'].forEach((k) => url.searchParams.delete(k));
+        ['g', 'any', 'day', 'hour', 'tour', 'mode'].forEach((k) => url.searchParams.delete(k));
         window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
       } catch {}
     };
@@ -1215,6 +1255,11 @@ export default function App() {
       if (ids.length === 0) return;
       const sharedMode = modeParam === 'walk' || modeParam === 'walking' ? 'walking' : modeParam === 'drive' || modeParam === 'driving' ? 'driving' : null;
       if (sharedMode) setTravelMode(sharedMode);
+      if (sharedVisit) {
+        visitRef.current = sharedVisit;
+        plannedTrafficRef.current = trafficFor(sharedVisit);
+        setVisit(sharedVisit);
+      }
       setSelectedGalleryIds(ids);
       setRouteAnywayIds((sharedAnyParam || '').split(',').map(Number).filter((n) => ids.includes(n)));
       setStartGalleryId(ids[0]);
@@ -1252,6 +1297,22 @@ export default function App() {
     track('deep_link_opened', { tour_key: safeKey, mode: mode || 'default' });
   }, [galleries.length]);
 
+  // A ready tour of a coming opening night moves the visit to that day, and back again for the
+  // next tour. Returns the line the toast adds when the day changed.
+  const planForTour = (stops: Gallery[]): string => {
+    const own = dayBeforeTourRef.current ?? visitRef.current;
+    const next = dayWhenOpen(stops, own);
+    dayBeforeTourRef.current = next === own ? null : own;
+    plannedTrafficRef.current = trafficFor(next);
+    if (next === visitRef.current) return '';
+    const moved = effectiveDay(next) !== effectiveDay(visitRef.current);
+    visitRef.current = next;
+    setVisit(next);
+    if (!moved) return '';
+    const label = visitDayLabel(effectiveDay(next), isEn);
+    return isEn ? ` Visit day: ${label}.` : ` روز بازدید: ${label}.`;
+  };
+
   const handleSelectCuratedTour = useCallback(
     (tour: PersianCuratedTour, overrideTravelMode?: 'driving' | 'walking') => {
       skipNextRouteOptRef.current = true;
@@ -1267,18 +1328,19 @@ export default function App() {
       track('curated_tour_clicked', { tour_id: tour.id, mode: modeToUse, stops_count: tour.galleryIds.length, source: 'list' });
       noteRouteUser();
 
-      showToast(
-        isEn ? `Curated Tour "${tour.title}" Selected` : `گشت آماده «${tour.titleFa}» انتخاب شد`,
-        isEn
-          ? `Your tour was replaced with the ${tour.galleryIds.length} galleries of this route.`
-          : `گشت قبلی شما با ${toPersianDigits(tour.galleryIds.length)} گالری این مسیر جایگزین شد.`,
-        'info',
-        4000
-      );
-
       const matching = tour.galleryIds
         .map((id) => galleries.find((g) => g.id === id))
         .filter((g): g is Gallery => !!g);
+      const dayNote = planForTour(matching);
+
+      showToast(
+        isEn ? `Curated Tour "${tour.title}" Selected` : `گشت آماده «${tour.titleFa}» انتخاب شد`,
+        (isEn
+          ? `Your tour was replaced with the ${tour.galleryIds.length} galleries of this route.`
+          : `گشت قبلی شما با ${toPersianDigits(tour.galleryIds.length)} گالری این مسیر جایگزین شد.`) + dayNote,
+        'info',
+        4000
+      );
 
       if (matching.length >= 2) {
         runRouteOptimization(
@@ -1300,7 +1362,7 @@ export default function App() {
       setTravelMode(newMode);
 
       // Check whether current selected galleries correspond to any curated tour
-      const drivingTours = getCuratedToursByMode(galleries, curatedTourMode, 'driving', locale);
+      const drivingTours = getCuratedToursByMode(galleries, curatedTourMode, 'driving', locale, visitDate(visitRef.current));
       const currentDrivingTour = drivingTours.find(
         (t) =>
           t.galleryIds.length > 0 &&
@@ -1309,7 +1371,7 @@ export default function App() {
       );
 
       if (newMode === 'walking') {
-        const walkingTours = getCuratedToursByMode(galleries, curatedTourMode, 'walking', locale);
+        const walkingTours = getCuratedToursByMode(galleries, curatedTourMode, 'walking', locale, visitDate(visitRef.current));
 
         if (currentDrivingTour) {
           // Find matching walkable tour or subset (e.g. Elahiyeh 3 instead of 4)
@@ -1346,7 +1408,7 @@ export default function App() {
       } else {
         // Switching to driving mode
         // If current tour was a trimmed walking tour (e.g. Elahiyeh 3), restore full driving tour (Elahiyeh 4)
-        const walkingTours = getCuratedToursByMode(galleries, curatedTourMode, 'walking', locale);
+        const walkingTours = getCuratedToursByMode(galleries, curatedTourMode, 'walking', locale, visitDate(visitRef.current));
         const currentWalkingTour = walkingTours.find(
           (t) =>
             t.galleryIds.length > 0 &&
@@ -1844,7 +1906,7 @@ export default function App() {
                 </div>
 
                 {/* Topic chips */}
-                <TopicFilter value={topic} counts={topicCounts} total={listedGalleries.length} isEn={isEn} onChange={chooseTopic} />
+                <TopicFilter value={topic} counts={topicCounts} total={topicSource.length} isEn={isEn} onChange={chooseTopic} closing={{ on: closingOnly, count: closingCount, onToggle: toggleClosing }} />
 
                 {/* 2. Sort & Neighborhood Dropdowns Underneath (Taller, spacious, full-width grid) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
@@ -1969,7 +2031,7 @@ export default function App() {
                   onToggle={handleToggleGallery}
                   onSelectDetails={(g) => {
                     setActiveModalGallery(g);
-                    if (topic !== 'all') setModalShowId(g.activeExhibition?.eventId ?? null);
+                    if (topic !== 'all' || closingOnly) setModalShowId(g.activeExhibition?.eventId ?? null);
                   }}
                 />
               ))}
@@ -2043,6 +2105,7 @@ export default function App() {
                   onClick={() => {
                     setSearchQuery('');
                     setSelectedNeighborhood('All');
+                    setClosingOnly(false);
                     setGalleryFilterTab('all');
                   }}
                   className="clay-button clay-softblue px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 mt-2 text-[#10335e] whitespace-nowrap cursor-pointer"
@@ -2072,6 +2135,16 @@ export default function App() {
                   routeResult={routeResult}
                   selectedGalleries={selectedGalleries}
                   setAsideGalleries={setAsideGalleries}
+                  visit={visit}
+                  onVisitChange={(next, traffic) => {
+                    plannedTrafficRef.current = traffic;
+                    dayBeforeTourRef.current = null;
+                    setVisit(next);
+                    track('visit_time_changed', { day_offset: next.day, hour: next.hour ?? 'default' });
+                  }}
+                  onTrafficPick={(traffic) => {
+                    plannedTrafficRef.current = traffic;
+                  }}
                   onRouteAnyway={(id) => {
                     setRouteAnywayIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
                     track('route_anyway_added', { gallery_id: id });
@@ -2280,6 +2353,7 @@ export default function App() {
       <Suspense fallback={null}>
         {isCuratedModalOpen && (
           <CuratedRouteRoadModal
+            on={visitDate(visit)}
             isOpen={isCuratedModalOpen}
             onClose={() => setIsCuratedModalOpen(false)}
             onSelectRoute={(ids, mode) => {
@@ -2294,6 +2368,8 @@ export default function App() {
               track('curated_tour_clicked', { mode: effectiveMode, stops_count: ids.length, source: 'road_map' });
               noteRouteUser();
               const matching = ids.map((id) => galleries.find((g) => g.id === id)).filter((g): g is Gallery => !!g);
+              const dayNote = planForTour(matching);
+              if (dayNote) showToast(isEn ? 'Curated Tour Selected' : 'گشت آماده انتخاب شد', dayNote.trim(), 'info', 4000);
               if (matching.length >= 2) {
                 runRouteOptimization(
                   effectiveMode,

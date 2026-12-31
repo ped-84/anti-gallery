@@ -6,7 +6,7 @@
  * finished show never answers «می‌خواهم عکاسی ببینم».
  */
 import { Exhibition, Gallery } from '../types/gallery';
-import { getExhibitionMedium, isExhibitionExpired, isThisWeekOpening, isNotYetOpen, MEDIUM_UNKNOWN } from './persianUtils';
+import { getExhibitionMedium, isExhibitionExpired, isThisWeekOpening, isNotYetOpen, MEDIUM_UNKNOWN, closingLimitScore, getTodayPersianScore, parsePersianEndDateToScore } from './persianUtils';
 
 export type Topic = 'painting' | 'drawing' | 'sculpture' | 'photo' | 'print' | 'other';
 export type TopicChoice = Topic | 'all';
@@ -65,6 +65,17 @@ export function currentShows(gallery: Gallery, tab: ListTab, maxOpeningScore?: n
     // Only the opening batch may hold an announced show: the other tabs list what is on now.
     return tab === 'this-week' ? isThisWeekOpening(show.openingDate, maxOpeningScore) : !isNotYetOpen(show);
   });
+}
+
+/** The show of this gallery that ends soonest within its last five days, or null. */
+export function closingShow(gallery: Gallery, now: Date = new Date()): Exhibition | null {
+  const today = getTodayPersianScore(now);
+  const limit = closingLimitScore(now);
+  const end = (s: Exhibition) => parsePersianEndDateToScore(s.fullDateRange, s.closingDate);
+  const closing = [gallery.activeExhibition, ...(gallery.exhibitions || [])].filter(
+    (s): s is Exhibition => !!s && !isExhibitionExpired(s, today) && !isNotYetOpen(s, now) && end(s) <= limit
+  );
+  return closing.sort((a, b) => end(a) - end(b))[0] || null;
 }
 
 /** The show that puts this gallery under the topic, or null when it has none. */

@@ -1,6 +1,6 @@
 import { isClosedToday } from '../utils/galleryHours';
 import { CuratedTour, Gallery } from '../types/gallery';
-import { parsePersianDateToScore, isThisWeekOpening, isExhibitionExpired, latestOpeningScore, isNotYetOpen } from '../utils/persianUtils';
+import { parsePersianDateToScore, isThisWeekOpening, isExhibitionExpired, latestOpeningScore, isNotYetOpen, openingNight, getTodayPersianScore } from '../utils/persianUtils';
 import { getRoadRouteLabelEn } from '../utils/englishUtils';
 import { getCuratedRoadRoutes, RoadRoute } from '../utils/roadLayout';
 import { Locale } from '../i18n/LocaleContext';
@@ -381,15 +381,18 @@ export function getCuratedToursByMode(
   allGalleries: Gallery[],
   mode: CuratedTourFilterMode = 'openings-only',
   travelMode: 'driving' | 'walking' = 'driving',
-  locale: Locale = 'fa'
+  locale: Locale = 'fa',
+  on?: Date
 ): PersianCuratedTour[] {
   if (!allGalleries || allGalleries.length === 0) return [];
 
-  // A gallery closed today is left out of the ready-made tours (it can still be added by hand).
-  allGalleries = allGalleries.filter((g) => !isClosedToday(g.id));
+  // A gallery closed on the visit day is left out of the ready-made tours (it can still be added by hand).
+  const visitDay = on ?? new Date();
+  const day = mode === 'all-active' ? visitDay : openingNight(allGalleries.map((g) => g.activeExhibition?.openingDate), visitDay);
+  allGalleries = allGalleries.filter((g) => !isClosedToday(g.id, day));
 
   if (mode === 'openings-only') {
-    const dynamicOpeningRoutes = getCuratedRoadRoutes(allGalleries, travelMode, 'openings-only', locale);
+    const dynamicOpeningRoutes = getCuratedRoadRoutes(allGalleries, travelMode, 'openings-only', locale, on);
     if (dynamicOpeningRoutes.length > 0) {
       return dynamicOpeningRoutes
         .map((r) => roadRouteToPersianTour(r, true, travelMode, locale))
@@ -398,7 +401,7 @@ export function getCuratedToursByMode(
   }
 
   // Compute maximum Persian opening score for the current Friday cycle
-  const maxOpeningScore = latestOpeningScore(allGalleries.map((g) => g.activeExhibition?.openingDate));
+  const maxOpeningScore = latestOpeningScore(allGalleries.map((g) => g.activeExhibition?.openingDate), day);
 
   const baseTours = mode === 'all-active' ? PERSIAN_ACTIVE_TOURS : PERSIAN_OPENING_TOURS;
 
@@ -406,11 +409,11 @@ export function getCuratedToursByMode(
     .map((tour) => {
       let validGalleryIds = tour.galleryIds.filter((id) => {
         const g = allGalleries.find((x) => x.id === id);
-        if (!g || !g.activeExhibition || isExhibitionExpired(g.activeExhibition)) return false;
+        if (!g || !g.activeExhibition || isExhibitionExpired(g.activeExhibition, getTodayPersianScore(day))) return false;
         if (mode === 'openings-only') {
           return isThisWeekOpening(g.activeExhibition?.openingDate, maxOpeningScore);
         }
-        return !isNotYetOpen(g.activeExhibition);
+        return !isNotYetOpen(g.activeExhibition, day);
       });
 
       if (travelMode === 'walking') {
@@ -428,7 +431,7 @@ export function getCuratedToursByMode(
   const existingEnLabels = new Set(filteredStatic.map((t) => t.neighborhood.trim()));
 
   if (mode === 'all-active') {
-    const dynamicActiveRoutes = getCuratedRoadRoutes(allGalleries, travelMode, 'all-active', 'fa');
+    const dynamicActiveRoutes = getCuratedRoadRoutes(allGalleries, travelMode, 'all-active', 'fa', on);
     const representedHubs = new Set<string>([...existingFaLabels, ...existingEnLabels]);
     for (const r of dynamicActiveRoutes) {
       const enLabel = getRoadRouteLabelEn(r.label).trim();

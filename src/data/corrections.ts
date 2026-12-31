@@ -66,6 +66,8 @@ export const GALLERY_CORRECTIONS: Record<number, GalleryCorrection> = {
 export const EXHIBITION_CORRECTIONS: Record<number, ExhibitionCorrection> = {
   // Poster of «مَرتون» (checked 10 Dey): the feed lists no artist.
   21798: { artist: 'سارا گلستانی', artistEn: 'Sara Golestani', type: 'نمایشگاه انفرادی' },
+  // Opening 11 Dey: the announced record says only «نمایشگاه انفرادی»; name from the darz record of the same show.
+  21808: { artist: 'بهارک کشانی', artistEn: 'Baharak Keshani', type: 'نمایشگاه انفرادی' },
   // Opening day, 4 Dey 1405: hours from each gallery's poster or own post (checked 4 Dey);
   // the feed had other hours for these shows.
   21772: { openingHours: '16 الی 22' },
@@ -150,6 +152,7 @@ export const GALLERY_HOURS: Record<number, GalleryHours> = {
   834: hours(H(16), H(20), [SAT]),
   1026: hours(H(16), H(20), [SUN]),
   523317: hours(H(15), H(19), [SUN], [16, 20]),
+  18: hours(H(11), H(19), [MON], [16, 20], { checked: '2026-12-31' }), // Instagram bio
   24: hours(H(11), H(19), [], [16, 20]),
   65: hours(H(12), H(20), [SAT, SUN], [16, 20]),
   196: hours(H(9), H(21)),

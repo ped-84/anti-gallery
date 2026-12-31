@@ -6,6 +6,8 @@ import {
   parsePersianDateToScore,
   isThisWeekOpening,
   isExhibitionExpired,
+  openingNight,
+  getTodayPersianScore,
   latestOpeningScore,
   isNotYetOpen,
   formatDistanceFa,
@@ -655,10 +657,18 @@ function pickBestWalkableChain(matched: Gallery[], maxHopKm: number): Gallery[] 
  * (either THIS WEEK's openings or all non-expired active exhibitions).
  * Guarantees hubs with fewer than 2 galleries are omitted.
  */
-/** Ready-made road routes; a gallery closed today is never a stop on one. */
-export function getCuratedRoadRoutes(...args: Parameters<typeof buildRoadRoutes>): RoadRoute[] {
-  return buildRoadRoutes(...args)
-    .map((r) => ({ ...r, galleryIds: r.galleryIds.filter((id) => !isClosedToday(id)) }))
+/** Ready-made road routes; a gallery closed on the visit day (`on`, default today) is never a stop on one. */
+export function getCuratedRoadRoutes(
+  allGalleries: Parameters<typeof buildRoadRoutes>[0],
+  travelMode?: Parameters<typeof buildRoadRoutes>[1],
+  filterMode?: Parameters<typeof buildRoadRoutes>[2],
+  locale?: Parameters<typeof buildRoadRoutes>[3],
+  on?: Date
+): RoadRoute[] {
+  const visitDay = on ?? new Date();
+  const day = filterMode === 'all-active' ? visitDay : openingNight((allGalleries || []).map((g) => g.activeExhibition?.openingDate), visitDay);
+  return buildRoadRoutes(allGalleries, travelMode, filterMode, locale, day)
+    .map((r) => ({ ...r, galleryIds: r.galleryIds.filter((id) => !isClosedToday(id, day)) }))
     .filter((r) => r.galleryIds.length >= 2);
 }
 
@@ -666,7 +676,8 @@ function buildRoadRoutes(
   allGalleries: Gallery[],
   travelMode: 'driving' | 'walking' = 'driving',
   filterMode: 'openings-only' | 'all-active' = 'openings-only',
-  locale: Locale = 'fa'
+  locale: Locale = 'fa',
+  on: Date = new Date()
 ): RoadRoute[] {
   const isEn = locale === 'en';
   const localizeRoutes = (list: RoadRoute[]) =>
@@ -675,14 +686,14 @@ function buildRoadRoutes(
   if (!allGalleries || allGalleries.length === 0) return localizeRoutes(CURATED_ROAD_ROUTES);
 
   const tehranActive = allGalleries.filter(
-    (g) => g.city === 'Tehran' && g.activeExhibition && !isExhibitionExpired(g.activeExhibition)
+    (g) => g.city === 'Tehran' && g.activeExhibition && !isExhibitionExpired(g.activeExhibition, getTodayPersianScore(on))
   );
 
-  const maxOpeningScore = latestOpeningScore(tehranActive.map((g) => g.activeExhibition?.openingDate));
+  const maxOpeningScore = latestOpeningScore(tehranActive.map((g) => g.activeExhibition?.openingDate), on);
 
   const openings =
     filterMode === 'all-active'
-      ? tehranActive.filter((g) => !isNotYetOpen(g.activeExhibition))
+      ? tehranActive.filter((g) => !isNotYetOpen(g.activeExhibition, on))
       : tehranActive.filter((g) => isThisWeekOpening(g.activeExhibition?.openingDate, maxOpeningScore));
 
   const drivingTemplates = [
@@ -1042,6 +1053,12 @@ function buildRoadRoutes(
     return localizeRoutes(dynamicRoutes);
   }
 
+  // The fixed routes below only keep stops whose show has not ended by the visit day.
+  const stillShowing = (id: number) => {
+    const show = allGalleries.find((g) => g.id === id)?.activeExhibition;
+    return !!show && !isExhibitionExpired(show, getTodayPersianScore(on));
+  };
+
   // Fallback: If walking mode, return verified walkable route in Karimkhan
   if (travelMode === 'walking') {
     return localizeRoutes([
@@ -1052,17 +1069,13 @@ function buildRoadRoutes(
         pinTone: 'cool' as const,
         galleryIds: [406, 65, 443, 24, 120, 301]
       }
-    ].filter((r) => {
-      const validCount = r.galleryIds.filter((id) => allGalleries.some((g) => g.id === id)).length;
-      return validCount >= 2;
-    }));
+    ].map((r) => ({ ...r, galleryIds: r.galleryIds.filter(stillShowing) }))
+      .filter((r) => r.galleryIds.length >= 2));
   }
 
   // Graceful fallback to verified defaults for driving mode
-  return localizeRoutes(CURATED_ROAD_ROUTES.filter((r) => {
-    const validCount = r.galleryIds.filter((id) => allGalleries.some((g) => g.id === id)).length;
-    return validCount >= 2;
-  }));
+  return localizeRoutes(CURATED_ROAD_ROUTES.map((r) => ({ ...r, galleryIds: r.galleryIds.filter(stillShowing) }))
+    .filter((r) => r.galleryIds.length >= 2));
 }
 
 export interface TourColorTheme {
