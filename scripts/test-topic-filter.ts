@@ -21,7 +21,7 @@ test('labels map to the agreed topics', () => {
 });
 
 const show = (eventId: number, medium: string, extra: Partial<Exhibition> = {}): Exhibition =>
-  ({ eventId, title: `show ${eventId}`, medium, openingDate: 'جمعه 27 آذر 1499', closingDate: '22 دی 1499', fullDateRange: '27 آذر 1499 تا 22 دی 1499', ...extra }) as Exhibition;
+  ({ eventId, title: `show ${eventId}`, medium, openingDate: 'جمعه 27 آذر 1400', closingDate: '22 دی 1499', fullDateRange: '27 آذر 1400 تا 22 دی 1499', ...extra }) as Exhibition;
 const ended = show(3, 'عکاسی', { closingDate: '8 مهر 1400', fullDateRange: '1 مهر 1400 تا 8 مهر 1400' });
 const painting = show(1, 'نقاشی', { poster: 'a.jpg' });
 const photo = show(2, 'عکاسی');

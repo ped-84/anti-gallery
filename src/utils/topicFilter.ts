@@ -6,7 +6,7 @@
  * finished show never answers «می‌خواهم عکاسی ببینم».
  */
 import { Exhibition, Gallery } from '../types/gallery';
-import { getExhibitionMedium, isExhibitionExpired, isThisWeekOpening, MEDIUM_UNKNOWN } from './persianUtils';
+import { getExhibitionMedium, isExhibitionExpired, isThisWeekOpening, isNotYetOpen, MEDIUM_UNKNOWN } from './persianUtils';
 
 export type Topic = 'painting' | 'drawing' | 'sculpture' | 'photo' | 'print' | 'other';
 export type TopicChoice = Topic | 'all';
@@ -62,7 +62,8 @@ export function currentShows(gallery: Gallery, tab: ListTab, maxOpeningScore?: n
     if (seen.has(key)) return false;
     seen.add(key);
     if (isExhibitionExpired(show)) return false;
-    return tab !== 'this-week' || isThisWeekOpening(show.openingDate, maxOpeningScore);
+    // Only the opening batch may hold an announced show: the other tabs list what is on now.
+    return tab === 'this-week' ? isThisWeekOpening(show.openingDate, maxOpeningScore) : !isNotYetOpen(show);
   });
 }
 

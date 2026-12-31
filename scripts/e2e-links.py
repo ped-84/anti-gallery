@@ -255,17 +255,30 @@ with sync_playwright() as p:
     check('closed today is left out on a Saturday', 'امروز تعطیل است' in aside(page), panel(page)[-400:].replace('\n', ' | '))
 
     # Findings of the 1.255 review.
-    SAT = '2027-01-02T16:30:00+03:30'  # 24 (گالری هما, first stop of the ready tour) is closed
     button = 'با این حال در مسیر بگذار'
     stops = 'توالی توقف‌ها (۴ گالری)'
 
-    # Any ready tour with a stop that is closed on a Saturday (or without a current show).
-    page = page_for(browser, now=SAT)
+    # A ready tour with a stop that the route sets aside (its show opens tomorrow).
+    # Ready tours come from the week's openings, so give the Karimkhan stops fixed ones: without
+    # that the tour (and this check) disappears whenever the synced data has a quiet week.
+    def this_week(body):
+        def show(g):
+            opening = 'جمعه ۱۱ دی' if g['id'] == 24 else 'پنجشنبه ۱۰ دی'
+            one = dict(g.get('activeExhibition') or {'eventId': g['id'], 'title': 'نمایشگاه آزمون', 'artist': ''},
+                       openingDate=opening, closingDate='29 اسفند 1499', fullDateRange='')
+            return dict(g, activeExhibition=one, exhibitions=[one])
+        def undated(g):  # no other opening may move the week the tour is built from
+            one = g.get('activeExhibition')
+            return dict(g, activeExhibition=dict(one, openingDate=''), exhibitions=[]) if one else g
+
+        return [show(g) if g['id'] in (65, 443, 24, 406) else undated(g) for g in body]
+
+    page = page_for(browser, galleries=this_week)
     page.goto(f'{BASE}/')
     page.wait_for_timeout(5000)
-    labels = page.locator('button', has_text='(').all_inner_texts()
+    labels = page.locator('button:visible', has_text='(').all_inner_texts()
     tour = None
-    for label in [t for t in labels if t.strip().endswith(')') and ' و ' in t]:
+    for label in [t for t in labels if t.strip().endswith(')') and ' و ' in t and 'نقشه و مسیر' not in t]:
         tour = page.get_by_role('button', name=label.strip(), exact=True).first
         tour.click()
         page.wait_for_timeout(2500)
@@ -280,7 +293,7 @@ with sync_playwright() as p:
     anyway = page.evaluate("JSON.parse(localStorage.getItem('artgasht_route_anyway') || '[]')")
     in_route = page.evaluate("JSON.parse(localStorage.getItem('gallerygardi_ordered_ids') || '[]')")
     check('a put-back gallery stays in the route when the ready tour is tapped again',
-          anyway and all(i in in_route for i in anyway), f'{labels[:12]} anyway {anyway} route {in_route} | {panel(page)[-300:]}')
+          anyway == [24] and 24 in in_route, f'{labels[:12]} anyway {anyway} route {in_route} | {panel(page)[-300:]}')
 
     page = page_for(browser, galleries=no_show(752))
     page.goto(f'{BASE}/?g=193,752,28&any=752&mode=drive')

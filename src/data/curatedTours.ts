@@ -1,6 +1,6 @@
 import { isClosedToday } from '../utils/galleryHours';
 import { CuratedTour, Gallery } from '../types/gallery';
-import { parsePersianDateToScore, isThisWeekOpening, isExhibitionExpired } from '../utils/persianUtils';
+import { parsePersianDateToScore, isThisWeekOpening, isExhibitionExpired, latestOpeningScore, isNotYetOpen } from '../utils/persianUtils';
 import { getRoadRouteLabelEn } from '../utils/englishUtils';
 import { getCuratedRoadRoutes, RoadRoute } from '../utils/roadLayout';
 import { Locale } from '../i18n/LocaleContext';
@@ -398,12 +398,7 @@ export function getCuratedToursByMode(
   }
 
   // Compute maximum Persian opening score for the current Friday cycle
-  const maxOpeningScore = Math.max(
-    0,
-    ...allGalleries
-      .map((g) => parsePersianDateToScore(g.activeExhibition?.openingDate))
-      .filter((s) => s > 0)
-  );
+  const maxOpeningScore = latestOpeningScore(allGalleries.map((g) => g.activeExhibition?.openingDate));
 
   const baseTours = mode === 'all-active' ? PERSIAN_ACTIVE_TOURS : PERSIAN_OPENING_TOURS;
 
@@ -415,7 +410,7 @@ export function getCuratedToursByMode(
         if (mode === 'openings-only') {
           return isThisWeekOpening(g.activeExhibition?.openingDate, maxOpeningScore);
         }
-        return true;
+        return !isNotYetOpen(g.activeExhibition);
       });
 
       if (travelMode === 'walking') {

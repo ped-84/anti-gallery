@@ -1,5 +1,7 @@
 # آرت‌گشت (Art Gasht / anti-gallery) — مستند مرجع پروژه
 
+> v1.256: the sync also reads galleryinfo's «نمایشگاه‌های آینده» (`stat:'upcoming'`) and takes the shows opening within 7 days (`scripts/show-order.cjs`). An announced show never replaces a running one; it becomes current on its opening day. Announced shows are never listed as «on now»; «این هفته» moves to a coming batch two days before it (`latestOpeningScore`). Before this, an opening appeared only after it had started.
+>
 > v1.255: the route takes only galleries that are open today and have a current show (`src/utils/routeEligibility.ts`). The others are listed under the route with a reason and «با این حال در مسیر بگذار» (kept in `artgasht_route_anyway`, expires with the saved tour; GA4 event `route_anyway_added`). A show whose opening date is after today counts as not open yet. A shared link carries the put-back ids in `any=`.
 > v1.254: route stops refresh when the server list arrives (`withFreshStops` in `src/utils/sharedLinks.ts`), so a saved tour no longer shows the shows frozen in the bundle.
 > v1.253: the Instagram page is back, so the popup is on again (`INSTAGRAM_POPUP_PAUSED = false`).

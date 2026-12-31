@@ -6,6 +6,8 @@ import {
   parsePersianDateToScore,
   isThisWeekOpening,
   isExhibitionExpired,
+  latestOpeningScore,
+  isNotYetOpen,
   formatDistanceFa,
   formatDurationFa
 } from './persianUtils';
@@ -676,16 +678,11 @@ function buildRoadRoutes(
     (g) => g.city === 'Tehran' && g.activeExhibition && !isExhibitionExpired(g.activeExhibition)
   );
 
-  const maxOpeningScore = Math.max(
-    0,
-    ...tehranActive
-      .map((g) => parsePersianDateToScore(g.activeExhibition?.openingDate))
-      .filter((s) => s > 0)
-  );
+  const maxOpeningScore = latestOpeningScore(tehranActive.map((g) => g.activeExhibition?.openingDate));
 
   const openings =
     filterMode === 'all-active'
-      ? tehranActive
+      ? tehranActive.filter((g) => !isNotYetOpen(g.activeExhibition))
       : tehranActive.filter((g) => isThisWeekOpening(g.activeExhibition?.openingDate, maxOpeningScore));
 
   const drivingTemplates = [

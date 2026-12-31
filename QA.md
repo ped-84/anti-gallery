@@ -32,6 +32,7 @@ Quality record for this repo under the qa-gate standard (master: ped-84/project-
 
 ## Data sources
 - galleryinfo.ir API, Telegram @galleryinfo_ir, darz.art; seed `src/data/galleries.json`; server volume is the source of truth.
+- galleryinfo is read twice: running shows, and announced shows opening within 7 days.
 
 ## Matrix
 - Widths 360, 768, 1280; light and dark; RTL (Persian).
@@ -52,6 +53,8 @@ Quality record for this repo under the qa-gate standard (master: ped-84/project-
 - Open, older than 1.255: a manual stop order is lost on reload.
 
 ## Escapes
+- 10 Dey 1405 (Instagram check of galleries without a show): openings announced for the next day were missing: the sync asked galleryinfo only for running shows, never for «نمایشگاه‌های آینده». Lens: completeness of data. Test: `scripts/test-show-order.ts` (qa/gate.sh). Fixed in 1.256.
+- 10 Dey 1405 (independent review of 1.256, before release): an announced show took «این هفته» over, hid a running show with the same title, was listed as on now, and kept its old date when postponed. Lens: state over time. Tests: `scripts/test-announced.ts`, `scripts/test-show-order.ts` (qa/gate.sh). Fixed in 1.256.
 - 10 Dey 1405 (likely cause of what was seen on the live site 3 Dey; reproduced locally): a saved or linked tour showed finished shows on its stops, because the route kept the bundled gallery objects after the server list arrived. Lens: stale data on load. Tests: `scripts/test-shared-link.ts` (qa/gate.sh) and `scripts/e2e-links.py`. Fixed in 1.254.
 - 10 Dey 1405 (two S2 findings of the 1.254 review): a gallery deleted on the server stayed in a saved tour, and a gallery newer than the bundle could drop out of it on reload. The route is now built from the current list (`splitForRoute`). Test: `scripts/e2e-links.py`. Fixed in 1.255.
 - 4 Dey 1405 (opening-day posts): 11 shows had other opening hours in the feed than on the gallery's poster or post, ARTchive's address was an old one, and این/جا's show at باغ‌موزه نگارستان was mapped to the gallery. Lens: data shown to users. Test: `scripts/test-corrections.ts` (qa/gate.sh). Fixed in 1.251.

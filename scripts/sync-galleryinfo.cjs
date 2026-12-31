@@ -16,6 +16,9 @@ const SRC_EXHIBITIONS = path.join(ROOT_DIR, 'src', 'data', 'exhibitions_fa.json'
 const IMAGE_CACHE_DIR = path.join(DATA_DIR, 'image_cache');
 // Read by server.ts after each run so /api/sync-status shows which source was used.
 const { EVENTS_PATH, parseEvents } = require('./galleryinfo-api.cjs');
+const {
+  parsePersianSingleDateScore, parsePersianEndDateToScore, isNewerExhibitionCandidate, weekdayFa, takeUpcoming
+} = require('./show-order.cjs');
 const REPORT_FILE = path.join(DATA_DIR, 'sync-report.json');
 
 function writeReport(report) {
@@ -212,14 +215,14 @@ function writeJsonAtomic(filePath, data) {
 }
 
 // Helper to make POST requests to GalleryInfo ASP.NET endpoint (direct or via Iran PHP relay)
-async function fetchEventsPage(skip, count = 18) {
+async function fetchEventsPage(skip, count = 18, stat = 'current') {
   const postData = JSON.stringify({
     count,
     skip,
     city: 0,
     media: 0,
     year: 0,
-    stat: 'current'
+    stat
   });
 
   const target = buildGalleryInfoTarget(`https://galleryinfo.ir${EVENTS_PATH}`, {
@@ -247,10 +250,10 @@ async function fetchEventsPage(skip, count = 18) {
   }
 }
 
-async function fetchEventsWithRetry(skip, count = 18, maxRetries = 3) {
+async function fetchEventsWithRetry(skip, count = 18, maxRetries = 3, stat = 'current') {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
-      return await fetchEventsPage(skip, count);
+      return await fetchEventsPage(skip, count, stat);
     } catch (err) {
       console.warn(`[Sync] Attempt ${attempt}/${maxRetries} failed for skip=${skip}: ${err.message}`);
       if (attempt === maxRetries) throw err;
@@ -399,40 +402,6 @@ function getCityAndNeighborhood(address, name, lat = 35.715) {
   return { city, cityFa, neighborhood: 'Karimkhan & Center', neighborhoodFa: 'کریم‌خان و مرکز' };
 }
 
-const PERSIAN_MONTHS = {
-  'فروردین': 1, 'اردیبهشت': 2, 'خرداد': 3, 'تیر': 4, 'مرداد': 5, 'شهریور': 6,
-  'مهر': 7, 'آبان': 8, 'آذر': 9, 'دی': 10, 'بهمن': 11, 'اسفند': 12
-};
-
-function parsePersianSingleDateScore(text, fallbackScore = 0) {
-  const part = String(text || '').trim();
-  if (!part) return fallbackScore;
-  const enStr = part.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).trim();
-  const yearMatch = enStr.match(/\b(14\d{2})\b/);
-  const year = yearMatch ? parseInt(yearMatch[1], 10) : 1405;
-  let month = 0;
-  for (const [mName, mNum] of Object.entries(PERSIAN_MONTHS)) {
-    if (part.includes(mName)) { month = mNum; break; }
-  }
-  const numbers = enStr.match(/\b(\d{1,2})\b/g);
-  let day = 1;
-  if (numbers) {
-    for (const n of numbers) {
-      const val = parseInt(n, 10);
-      if (val >= 1 && val <= 31) { day = val; break; }
-    }
-  }
-  if (!month) return fallbackScore;
-  return year * 10000 + month * 100 + day;
-}
-
-function parsePersianEndDateToScore(fullRange, closingDate) {
-  const text = (closingDate || fullRange || '').trim();
-  if (!text || text.includes('ادامه نمایشگاه')) return 99999999;
-  const part = text.includes('تا') ? text.split('تا')[1].trim() : text;
-  return parsePersianSingleDateScore(part, 99999999);
-}
-
 function normalizeEventTitle(title) {
   return String(title || '')
     .replace(/[\u200c\u200f\s]+/g, ' ')
@@ -441,24 +410,6 @@ function normalizeEventTitle(title) {
     .replace(/[«»"'()\-–_|/\\:،,.\u200b]+/g, '')
     .trim()
     .toLowerCase();
-}
-
-function isNewerExhibitionCandidate(nextEx, curEx, todayScore) {
-  if (!nextEx) return false;
-  if (!curEx) return true;
-  const curEnd = parsePersianEndDateToScore(curEx.fullDateRange, curEx.closingDate);
-  if (curEnd < todayScore) return true;
-
-  const nextOpen = parsePersianSingleDateScore(nextEx.openingDate, 0);
-  const curOpen = parsePersianSingleDateScore(curEx.openingDate, 0);
-  if (nextOpen !== curOpen) return nextOpen > curOpen;
-
-  const nextId = Number(nextEx.eventId || 0);
-  const curId = Number(curEx.eventId || 0);
-  // Real GalleryInfo IDs (> 0) take precedence over negative Darz/manual placeholders on the same date
-  if (nextId > 0 && curId <= 0) return true;
-  if (curId > 0 && nextId <= 0) return false;
-  return nextId >= curId;
 }
 
 function mergeFallbackEvents(tgEvents, darzEvents) {
@@ -577,6 +528,29 @@ async function main() {
         skip += count;
       }
       source = RELAY_URL ? 'galleryinfo-relay' : 'galleryinfo';
+
+      // Announced shows («نمایشگاه‌های آینده»): without them an opening appears only once it is
+      // already running. A failure here must not throw away the current list just read.
+      try {
+        // Without current shows the read is broken; announced ones alone must not pass the empty guard.
+        const announced = [];
+        for (let from = 0; allEvents.length > 0 && from < count * 10; from += count) {
+          const batch = await fetchEventsWithRetry(from, count, 2, 'upcoming');
+          if (!batch || batch.length === 0) break;
+          announced.push(...batch);
+          if (batch.length < count) break;
+        }
+        const stored = new Set([
+          ...(readJsonArraySafe(PERSISTENT_EXHIBITIONS) || readJsonArraySafe(SRC_EXHIBITIONS) || []),
+          // The galleries keep an announced show even after one failed read of the announced list.
+          ...(readJsonArraySafe(PERSISTENT_GALLERIES) || readJsonArraySafe(SRC_GALLERIES) || []).flatMap((g) => (g && g.exhibitions) || [])
+        ].map((x) => x && x.eventId));
+        const taken = takeUpcoming(announced, allEvents, new Date(), stored);
+        allEvents.push(...taken);
+        console.log(`[Sync] ${taken.length} announced shows opening within a week (of ${announced.length} listed).`);
+      } catch (err) {
+        console.warn(`[Sync] Announced shows could not be read (${err.message}); current shows are kept.`);
+      }
     } catch (err) {
       upstreamError = err;
       allEvents = [];
@@ -669,7 +643,7 @@ async function main() {
     const hours = (e.StartT && e.EndT) ? `${e.StartT}:۰۰ الی ${e.EndT}:۰۰` : '۱۶:۰۰ الی ۲۰:۰۰';
 
     const isExpired = parsePersianEndDateToScore(dateRangeStr, endStr) < todayScore;
-    const openingDate = e._weekday ? `${e._weekday} ${startStr}` : `جمعه ${startStr}`;
+    const openingDate = `${e._weekday || weekdayFa(e.DateS) || 'جمعه'} ${startStr}`;
     const eventUrl = e._eventUrl || `https://galleryinfo.ir/Event/fa/${e.Id}`;
 
     let gallery = galleryMap.get(e.GalleryId);

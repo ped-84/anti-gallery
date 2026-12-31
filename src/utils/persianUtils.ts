@@ -376,14 +376,14 @@ export function parsePersianDateToScore(dateStr: string = ''): number {
 /**
  * Gets the current Jalali (Persian) date score (YYYYMMDD) for Tehran time zone.
  */
-export function getTodayPersianScore(): number {
+export function getTodayPersianScore(now: Date = new Date()): number {
   try {
     const parts = new Intl.DateTimeFormat('en-US-u-ca-persian', {
       year: 'numeric',
       month: 'numeric',
       day: 'numeric',
       timeZone: 'Asia/Tehran'
-    }).formatToParts(new Date());
+    }).formatToParts(now);
 
     const y = parseInt(parts.find((p) => p.type === 'year')?.value || '1405', 10);
     const m = parseInt(parts.find((p) => p.type === 'month')?.value || '8', 10);
@@ -425,6 +425,29 @@ export function isLatestOpeningBatchThisWeek(maxOpeningScore?: number): boolean 
   if (!maxOpeningScore || maxOpeningScore <= 0) return true;
   const weekStart = getCurrentWeekStartPersianScore();
   return !weekStart || maxOpeningScore >= weekStart;
+}
+
+/**
+ * The newest opening batch the site calls «افتتاحیه‌های این هفته»: announced openings count only from
+ * two days before (Wednesday for Friday), so next week's announcement never takes the tab over.
+ */
+export function latestOpeningScore(openingDates: (string | undefined)[], now: Date = new Date()): number {
+  const limit = getTodayPersianScore(new Date(now.getTime() + 2 * 86_400_000));
+  const scores = openingDates.map((d) => parsePersianDateToScore(d)).filter((s) => s > 0);
+  if (!scores.length) return 0;
+  const today = getTodayPersianScore(now);
+  const due = scores.filter((s) => s <= limit);
+  if (!due.length) return limit;
+  const top = Math.max(...due);
+  // One lone early announcement does not push last Friday's openings off the list.
+  if (top <= today || due.filter((s) => s >= top - 2).length >= 2) return top;
+  const past = due.filter((s) => s <= today);
+  return past.length ? Math.max(...past) : top;
+}
+
+/** true for an announced show: its opening day is still ahead. */
+export function isNotYetOpen(show?: { openingDate?: string } | null, now: Date = new Date()): boolean {
+  return Boolean(show?.openingDate) && parsePersianDateToScore(show!.openingDate) > getTodayPersianScore(now);
 }
 
 /**
@@ -544,10 +567,11 @@ export function getExhibitionStatus(
     };
   }
 
-  if (isThisWeek) {
+  // An announced show is never «در حال برگزاری», whichever week it opens.
+  if (isThisWeek || openScore > todayScore) {
     const rawOpen = exhibition.openingDate ? toPersianDigits(exhibition.openingDate) : 'جمعه این هفته';
     return {
-      isThisWeek: true,
+      isThisWeek,
       isExpired: false,
       isClosingToday: false,
       isClosingSoon: false,

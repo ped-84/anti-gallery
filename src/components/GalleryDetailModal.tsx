@@ -10,7 +10,8 @@ import {
   formatGalleryAddress,
   formatArtistName,
   getExhibitionStatus,
-  formatHoursFa
+  formatHoursFa,
+  isNotYetOpen
 } from '../utils/persianUtils';
 import {
   getGalleryDisplayNameEn,
@@ -255,7 +256,7 @@ export const GalleryDetailModal: React.FC<GalleryDetailModalProps> = ({
       if (!ex || !ex.title || ex.title === activeExhibition?.title) return false;
       if (all.findIndex((x) => x?.title === ex.title) !== i) return false;
       const end = parsePersianDateToGregorian(ex.closingDate);
-      return !!end && getExhibitionStatus(ex, maxOpeningScore).badgeType !== 'ended';
+      return !!end && !isNotYetOpen(ex) && getExhibitionStatus(ex, maxOpeningScore).badgeType !== 'ended';
     });
 
   const openingDateEn = activeExhibition?.openingDate

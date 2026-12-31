@@ -104,7 +104,9 @@ async function main() {
     // --- shows on now
     for (const e of shows) {
       const ew = `${where} › «${e.title}»`;
-      if (!e.artist || isTypeNotArtist(e.artist)) add(shows.length ? 'error' : 'warn', 'هنرمند', ew, `نام هنرمند نیست («${e.artist || ''}»)؛ پوستر را ببین`);
+      // A group show has no single artist to name; a solo show without one is a gap visitors see.
+      const groupShow = !e.artist && /گروهی/.test(`${e.type || ''} ${e.title || ''}`);
+      if (!e.artist || isTypeNotArtist(e.artist)) add(groupShow ? 'info' : shows.length ? 'error' : 'warn', 'هنرمند', ew, `نام هنرمند نیست («${e.artist || ''}»)؛ پوستر را ببین`);
       if (/[يك]/.test(`${e.title}${e.artist}`)) add('info', 'حروف عربی', ew, 'ی/ک عربی در عنوان یا نام هنرمند');
       const h = hourRanges(e.openingHours || g.hoursFa || g.hours);
       if (!h.length) add('error', 'ساعت', ew, `ساعت بازدید خوانا نیست: «${e.openingHours || g.hoursFa || ''}»`);

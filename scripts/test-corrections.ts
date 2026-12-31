@@ -26,3 +26,12 @@ assert.ok(inja.addressFa!.includes('نگارستان') && inja.lat === 35.6945, 
 assert.ok(!('venue' in (inja.activeExhibition as object)), 'venue is not copied onto the show');
 assert.equal(ended.addressFa, 'قدیم', 'an ended show does not move the gallery');
 console.log('✔ opening hours, addresses and the show venue are corrected');
+
+// 10 Dey 1405: links that lead nowhere are not offered; «مَرتون» gets the name on its poster.
+const [dead, marton] = applyDataCorrections([
+  { ...gallery(1008, ex(1, '16 الی 20')), instagram: 'https://www.instagram.com/mirana.artcenter/' } as Gallery,
+  gallery(177, { ...ex(21798, '13 الی 20'), artist: '' }),
+]);
+assert.equal(dead.instagram, '');
+assert.equal(marton.activeExhibition?.artist, 'سارا گلستانی');
+console.log('✔ dead Instagram links are dropped and the missing artist is filled');

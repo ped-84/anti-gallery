@@ -115,7 +115,7 @@ export function buildEventsJsonLd(galleries: any[], today = new Date(), en = fal
       const ex = { ...rawEx, ...(EXHIBITION_CORRECTIONS[rawEx.eventId] || {}) };
       if (ex.isExpired) continue;
       const [start, end] = rangeIso(ex.fullDateRange);
-      if (!start || !end || end < todayIso) continue;
+      if (!start || !end || end < todayIso || start > todayIso) continue;
       const key = `${clean(ex.title)}|${end}`;
       if (seen.has(key)) continue;
       seen.add(key);

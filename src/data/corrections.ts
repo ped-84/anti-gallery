@@ -13,6 +13,8 @@ export interface GalleryCorrection {
   neighborhood?: string;
   neighborhoodFa?: string;
   hoursFa?: string;
+  /** '' removes a link that leads nowhere. */
+  instagram?: string;
 }
 
 export interface ExhibitionCorrection {
@@ -27,6 +29,12 @@ export interface ExhibitionCorrection {
 }
 
 export const GALLERY_CORRECTIONS: Record<number, GalleryCorrection> = {
+  // Instagram links that lead to no page (checked on Instagram 10 Dey); 1014's account is an
+  // unrelated one, silent since 2023.
+  103: { instagram: '' },
+  127: { instagram: '' },
+  1008: { instagram: '' },
+  1014: { instagram: '' },
   // Openings of 4 Dey 1405: the feed's address differs from the gallery's own post or poster.
   // ARTchive, instagram.com/artchive.art/p/DhS-_JYiuGk (checked 4 Dey); map point of «فرخنده» from OpenStreetMap.
   1033: { addressFa: 'تهران، الهیه، خیابان خزر شمالی، بن‌بست فرخنده، پلاک ۷، واحد ۱', lat: 35.7902, lng: 51.4343 },
@@ -56,6 +64,8 @@ export const GALLERY_CORRECTIONS: Record<number, GalleryCorrection> = {
 };
 
 export const EXHIBITION_CORRECTIONS: Record<number, ExhibitionCorrection> = {
+  // Poster of «مَرتون» (checked 10 Dey): the feed lists no artist.
+  21798: { artist: 'سارا گلستانی', artistEn: 'Sara Golestani', type: 'نمایشگاه انفرادی' },
   // Opening day, 4 Dey 1405: hours from each gallery's poster or own post (checked 4 Dey);
   // the feed had other hours for these shows.
   21772: { openingHours: '16 الی 22' },
