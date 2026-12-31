@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import raw from '../src/data/galleries.json';
 import { applyDataCorrections } from '../src/utils/dataCorrections';
 import type { Gallery } from '../src/types/gallery';
+import { GALLERY_HOURS } from '../src/data/corrections';
 
 // 3 Dey 1405: the feed spells the artist of «تروما» as «همید فاتح».
 const shown = JSON.stringify(applyDataCorrections(raw as unknown as Gallery[]));
@@ -35,3 +36,15 @@ const [dead, marton] = applyDataCorrections([
 assert.equal(dead.instagram, '');
 assert.equal(marton.activeExhibition?.artist, 'سارا گلستانی');
 console.log('✔ dead Instagram links are dropped and the missing artist is filled');
+
+// 10 Dey 1405: the posters of the 11 Dey openings differ from the feed.
+const [ev, shirin, shirin2] = applyDataCorrections([
+  gallery(443, { ...ex(21808, '14 الی 19'), title: 'امتداد یک مکان' }),
+  gallery(18, ex(21806, '11 الی 19')),
+  gallery(35, ex(21807, '11 الی 19')),
+]);
+assert.equal(ev.activeExhibition?.title, 'امتداد یک امکان');
+assert.equal(shirin.activeExhibition?.openingHours, '16 الی 20');
+assert.equal(shirin2.activeExhibition?.openingHours, '16 الی 20');
+assert.deepEqual(GALLERY_HOURS[35]?.week, GALLERY_HOURS[18].week);
+console.log('✔ the 11 Dey posters: title of the Ev show, Friday hours of both Shirin spaces');

@@ -20,6 +20,7 @@ export interface GalleryCorrection {
 export interface ExhibitionCorrection {
   artist?: string;
   artistEn?: string;
+  title?: string;
   titleEn?: string;
   type?: string;
   /** Opening-day hours as the gallery published them (not the weekly visiting hours). */
@@ -67,9 +68,14 @@ export const EXHIBITION_CORRECTIONS: Record<number, ExhibitionCorrection> = {
   // Poster of «مَرتون» (checked 10 Dey): the feed lists no artist.
   21798: { artist: 'سارا گلستانی', artistEn: 'Sara Golestani', type: 'نمایشگاه انفرادی' },
   // Opening 11 Dey: the announced record says only «نمایشگاه انفرادی»; name from the darz record of the same show.
-  21808: { artist: 'بهارک کشانی', artistEn: 'Baharak Keshani', type: 'نمایشگاه انفرادی' },
+  21808: { title: 'امتداد یک امکان', artist: 'بهارک کشانی', artistEn: 'Baharak Keshani', type: 'نمایشگاه انفرادی' },
   // Opening day, 4 Dey 1405: hours from each gallery's poster or own post (checked 4 Dey);
   // the feed had other hours for these shows.
+  // Posters of the 11 Dey 1405 openings (checked 10 Dey): Shirin prints «جمعه‌ها: ۱۶ - ۲۰» for both
+  // spaces, and the Ev poster reads «امتداد یک امکان» (the feeds say «مکان», under two ids).
+  21806: { openingHours: '16 الی 20' },
+  21807: { openingHours: '16 الی 20' },
+  [-217446]: { title: 'امتداد یک امکان' },
   21772: { openingHours: '16 الی 22' },
   21773: { openingHours: '16 الی 20' },
   21776: { openingHours: '16 الی 20' },
@@ -153,6 +159,7 @@ export const GALLERY_HOURS: Record<number, GalleryHours> = {
   1026: hours(H(16), H(20), [SUN]),
   523317: hours(H(15), H(19), [SUN], [16, 20]),
   18: hours(H(11), H(19), [MON], [16, 20], { checked: '2026-12-31' }), // Instagram bio
+  35: hours(H(11), H(19), [MON], [16, 20], { checked: '2026-12-31' }), // Shirin II, same venue: poster
   24: hours(H(11), H(19), [], [16, 20]),
   65: hours(H(12), H(20), [SAT, SUN], [16, 20]),
   196: hours(H(9), H(21)),
