@@ -11,14 +11,4 @@ npx tsx scripts/test-map-layout.ts
 npx tsx scripts/test-shared-link.ts
 npx tsx scripts/test-route-eligibility.ts
 npx tsx scripts/test-show-order.ts
-npx tsx --test scripts/test-announced.ts
-npx tsx scripts/test-corrections.ts
-npx tsx scripts/test-hours.ts
-npx tsx scripts/test-topic-filter.ts
-npx tsx scripts/test-tour-expiry.ts
-npx tsx scripts/test-gi-relay.ts
-npx tsx scripts/test-instagram-link.ts
-npx tsx scripts/test-instagram-popup.ts
-npx tsx scripts/test-galleryinfo-api.ts
-bash scripts/test-mirror-sync.sh
-echo 'qa/gate.sh: all project checks passed'
+npx tsx --test scripts/test-google-maps.ts

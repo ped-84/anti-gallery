@@ -78,3 +78,8 @@ export function track(event: string, params: Record<string, unknown> = {}): void
     /* never let analytics break the app */
   }
 }
+
+/** A visitor leaving for a navigation app: the closest thing to «they are going». */
+export function trackExit(app: 'google_maps' | 'neshan' | 'waze', scope: 'tour' | 'stop' | 'gallery', params: Record<string, unknown> = {}): void {
+  track('route_exit', { app, scope, ...params });
+}

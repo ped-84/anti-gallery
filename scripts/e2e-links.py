@@ -3,7 +3,8 @@
   python3 scripts/e2e-links.py http://localhost:3100 [screenshot-dir]
 External requests are blocked; the routing service answers late, so a stale route can show up.
 """
-import json, sys, time
+import json
+import re, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -253,6 +254,18 @@ with sync_playwright() as p:
     page.goto(f'{BASE}/')
     page.wait_for_timeout(5000)
     check('closed today is left out on a Saturday', 'امروز تعطیل است' in aside(page), panel(page)[-400:].replace('\n', ' | '))
+
+    # A phone browser opens only 4 stops of a Google Maps link, so a longer route comes in parts.
+    five = [193, 752, 28, 24, 443]
+    seed_five = {'gallerygardi_selected_ids': five, 'gallerygardi_ordered_ids': five, 'gallerygardi_start_id': 193}
+    phone = "Object.defineProperty(navigator,'userAgent',{get:()=>'Mozilla/5.0 (Linux; Android 15) Mobile'})"
+    for tag, init, want in (('phone', phone, 2), ('desktop', None, 1)):
+        page = page_for(browser, seed_extra=seed_five, init=init)
+        page.goto(f'{BASE}/')
+        page.wait_for_timeout(5000)
+        links = [a.get_attribute('href') for a in page.get_by_test_id('maps-part').all()]
+        stops_in = [len(re.findall(r'%7C', h)) + 1 + (1 if 'waypoints=' in h else 0) for h in links]
+        check(f'[{tag}] five stops: every stop is in a Google Maps link', len(links) == want and sum(stops_in) == 5, f'{links}')
 
     # Findings of the 1.255 review.
     button = 'با این حال در مسیر بگذار'
