@@ -10,6 +10,7 @@ from playwright.sync_api import sync_playwright
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:3100'
 SHOTS = sys.argv[2] if len(sys.argv) > 2 else None
 OLD = [193, 752, 28]
+SERVER_ONLY = 999001  # a gallery the server knows and the bundled list does not
 BUNDLE = Path(__file__).resolve().parent.parent / 'src' / 'data' / 'galleries.json'
 failed = []
 
@@ -20,7 +21,6 @@ def check(name, ok, detail=''):
         failed.append(name)
 
 
-SERVER_ONLY = 999001  # a gallery the server knows and the bundled list does not
 
 
 def slow_routing(delay_ms, first_only):
@@ -34,7 +34,21 @@ def slow_routing(delay_ms, first_only):
     )
 
 
-def page_for(browser, old_tour=False, width=1280, height=800, dark=False, seed_extra=None, init=None, galleries=None):
+# A Thursday, when no verified gallery is closed, and shows that never end: the route checks then
+# do not depend on the day they are run or on what the last data sync brought.
+THURSDAY = '2026-12-31T16:30:00+03:30'
+ON_SHOW = OLD + [24, 443, SERVER_ONLY]
+
+
+def on_show(body):
+    def current(g):
+        show = dict(g.get('activeExhibition') or {'eventId': g['id'], 'title': 'نمایشگاه آزمون', 'artist': ''},
+                    openingDate='', closingDate='29 اسفند 1499', fullDateRange='')
+        return dict(g, activeExhibition=show, exhibitions=[show])
+    return [current(g) if g['id'] in ON_SHOW else g for g in body]
+
+
+def page_for(browser, old_tour=False, width=1280, height=800, dark=False, seed_extra=None, init=None, galleries=None, now=THURSDAY):
     ctx = browser.new_context(viewport={'width': width, 'height': height}, locale='fa-IR', service_workers='block')
     seed = {}
     if old_tour:
@@ -58,12 +72,12 @@ def page_for(browser, old_tour=False, width=1280, height=800, dark=False, seed_e
     ctx.route('**/*', handle)
     if init:
         ctx.add_init_script(init)
-    if galleries:
-        def changed(route):
-            body = route.fetch().json()
-            route.fulfill(json=galleries(body))
-        ctx.route('**/api/galleries', changed)
+    def changed(route):
+        body = on_show(route.fetch().json())
+        route.fulfill(json=galleries(body) if galleries else body)
+    ctx.route('**/api/galleries', changed)
     page = ctx.new_page()
+    page.clock.set_fixed_time(now)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.errors = errors
@@ -183,6 +197,123 @@ with sync_playwright() as p:
         check('saved tour drops a show the server no longer has', gone_title not in text, gone_title)
     else:
         print('- skipped: gallery 752 has no show in the bundle today')
+
+    # Route rule (10 Dey 1405): only a gallery that is open today and has a current show.
+    def no_show(*ids):
+        return lambda body: [dict({k: v for k, v in g.items() if k != 'activeExhibition'}, exhibitions=[]) if g['id'] in ids else g for g in body]
+
+    def aside(page):
+        loc = page.get_by_test_id('set-aside')
+        return loc.first.inner_text() if loc.count() else ''
+
+    for width, dark, lang, button, stops in [(390, False, '', 'با این حال در مسیر بگذار', 'توالی توقف‌ها (۳ گالری)'),
+                                             (390, True, '/en', 'Add to the route anyway', 'Stops Sequence (3)')]:
+        tag = f"{width}{'-dark-en' if lang else ''}"
+        page = page_for(browser, old_tour=True, width=width, height=844, dark=dark, galleries=no_show(752))
+        page.goto(f'{BASE}{lang}/')
+        page.wait_for_timeout(5000)
+        tab = 'Map & Route' if lang else 'نقشه و مسیر'
+        page.get_by_role('button', name=tab).click()  # on a phone the route has its own tab
+        page.wait_for_timeout(1000)
+        check(f'[{tag}] a gallery without a show is left out, with its reason',
+              ('نمایشگاهی ثبت نشده' if not lang else 'No exhibition listed') in aside(page) and stops not in panel(page), panel(page)[-400:].replace('\n', ' | '))
+        if SHOTS:
+            page.locator('#route-summary-section').screenshot(path=f'{SHOTS}/aside-{tag}.png')
+        page.get_by_role('button', name=button).click()
+        page.wait_for_timeout(2500)
+        check(f'[{tag}] the button puts it in the route', stops in panel(page) and not aside(page), panel(page)[-400:].replace('\n', ' | '))
+        if SHOTS:
+            page.locator('#route-summary-section').screenshot(path=f'{SHOTS}/anyway-{tag}.png')
+        page.reload()
+        page.wait_for_timeout(5000)
+        page.get_by_role('button', name=tab).click()
+        page.wait_for_timeout(1000)
+        check(f'[{tag}] it stays in the route after a reload', stops in panel(page) and not aside(page), panel(page)[-400:].replace('\n', ' | '))
+        overflow = page.evaluate('document.documentElement.scrollWidth - window.innerWidth')
+        check(f'[{tag}] no sideways scroll or errors with the list', overflow <= 0 and not page.errors, f'{overflow}px {page.errors[:2]}')
+
+    def ended(body):  # dates only: emptying 193 would hand it over to its twin record, 470
+        def past(g):
+            shows = [dict(e, closingDate='1 فروردین 1400', fullDateRange='') for e in g.get('exhibitions') or []]
+            return dict(g, exhibitions=shows, activeExhibition=shows[0] if shows else None)
+        return [past(g) if g['id'] in OLD + [470] else g for g in body]
+
+    page = page_for(browser, old_tour=True, galleries=ended)
+    page.goto(f'{BASE}/')
+    page.wait_for_timeout(5000)
+    text = panel(page)
+    check('all left out: no route, only the list', 'توالی توقف‌ها' not in text and 'بیرون از مسیر (۳ گالری)' in text and not page.errors, text[-400:].replace('\n', ' | '))
+    page2 = page_for(browser, old_tour=True, galleries=no_show(752, 193))
+    page2.goto(f'{BASE}/')
+    page2.wait_for_timeout(5000)
+    check('one gallery left: says a route needs two', 'دست‌کم ۲ گالری' in panel(page2), panel(page2)[-500:].replace('\n', ' | '))
+    check('the bottom bar does not offer a route then', page.get_by_role('button', name='حداقل').count() == 1)
+
+    page = page_for(browser, old_tour=True, now='2027-01-02T16:30:00+03:30')  # Saturday, 12 Dey
+    page.goto(f'{BASE}/')
+    page.wait_for_timeout(5000)
+    check('closed today is left out on a Saturday', 'امروز تعطیل است' in aside(page), panel(page)[-400:].replace('\n', ' | '))
+
+    # Findings of the 1.255 review.
+    SAT = '2027-01-02T16:30:00+03:30'  # 24 (گالری هما, first stop of the ready tour) is closed
+    button = 'با این حال در مسیر بگذار'
+    stops = 'توالی توقف‌ها (۴ گالری)'
+
+    # Any ready tour with a stop that is closed on a Saturday (or without a current show).
+    page = page_for(browser, now=SAT)
+    page.goto(f'{BASE}/')
+    page.wait_for_timeout(5000)
+    labels = page.locator('button', has_text='(').all_inner_texts()
+    tour = None
+    for label in [t for t in labels if t.strip().endswith(')') and ' و ' in t]:
+        tour = page.get_by_role('button', name=label.strip(), exact=True).first
+        tour.click()
+        page.wait_for_timeout(2500)
+        if aside(page):
+            break
+    left = page.get_by_test_id('set-aside').get_by_role('button', name=button)
+    if left.count():
+        left.first.click()
+        page.wait_for_timeout(2500)
+        tour.click()
+        page.wait_for_timeout(3000)
+    anyway = page.evaluate("JSON.parse(localStorage.getItem('artgasht_route_anyway') || '[]')")
+    in_route = page.evaluate("JSON.parse(localStorage.getItem('gallerygardi_ordered_ids') || '[]')")
+    check('a put-back gallery stays in the route when the ready tour is tapped again',
+          anyway and all(i in in_route for i in anyway), f'{labels[:12]} anyway {anyway} route {in_route} | {panel(page)[-300:]}')
+
+    page = page_for(browser, galleries=no_show(752))
+    page.goto(f'{BASE}/?g=193,752,28&any=752&mode=drive')
+    page.wait_for_timeout(5000)
+    check('a shared route brings the put-back gallery with it', 'توالی توقف‌ها (۳ گالری)' in panel(page) and not aside(page),
+          panel(page)[-400:].replace('\n', ' | '))
+    check('and the address is cleaned', 'any=' not in page.url and 'g=' not in page.url, page.url)
+
+    page = page_for(browser, old_tour=True, galleries=no_show(752))
+    page.goto(f'{BASE}/')
+    page.wait_for_timeout(5000)
+    page.get_by_test_id('set-aside').get_by_role('button', name=button).wait_for(state='attached')
+    before = page.evaluate("localStorage.getItem('gallerygardi_ordered_ids')")
+    page.get_by_role('button', name='مسیر معکوس').click()
+    page.wait_for_timeout(2500)
+    reversed_order = page.evaluate("localStorage.getItem('gallerygardi_ordered_ids')")
+    page.get_by_test_id('set-aside').get_by_role('button', name='حذف از گشت').click()
+    page.wait_for_timeout(2500)
+    after = page.evaluate("localStorage.getItem('gallerygardi_ordered_ids')")
+    check('removing a left-out gallery keeps the manual order', before != reversed_order == after and not aside(page),
+          f'{before} {reversed_order} {after}')
+
+    # Two open findings of the 1.254 review.
+    page = page_for(browser, old_tour=True, galleries=lambda body: [g for g in body if g['id'] != 752])
+    page.goto(f'{BASE}/')
+    page.wait_for_timeout(5000)
+    check('a gallery deleted on the server leaves the saved tour route', 'توالی توقف‌ها (۲ گالری)' in panel(page), panel(page)[-400:].replace('\n', ' | '))
+
+    saved = [193, 752, SERVER_ONLY]
+    page = page_for(browser, seed_extra={'gallerygardi_selected_ids': saved, 'gallerygardi_ordered_ids': saved}, galleries=with_server_only)
+    page.goto(f'{BASE}/')
+    page.wait_for_timeout(6000)
+    check('a gallery newer than the bundle stays in the saved tour route', 'گالری آزمون' in panel(page) and 'توالی توقف‌ها (۳ گالری)' in panel(page), panel(page)[-400:].replace('\n', ' | '))
 
     browser.close()
 

@@ -19,6 +19,7 @@ Quality record for this repo under the qa-gate standard (master: ped-84/project-
 - Ready tour link `?tour=karimkhan&mode=walk` opens the tour directly.
 - Shared route link `?g=<ids>&mode=walk` reproduces the same route after refresh.
 - A saved tour is still there within 6 days of its last change and empty after.
+- The route takes only galleries open today with a current show; every other selected gallery is listed under it with its reason and can be put back.
 - The Iran mirror relays only the allow-listed galleryinfo paths, and only to the primary.
 - Topic filter on the list: choose a topic → only galleries with a running show of that topic; card and detail show that show; «سایر» keeps the rest.
 - Gallery link `?gallery=<id>` opens that gallery (poster, hours, address, directions) and leaves the visitor's tour alone.
@@ -42,16 +43,17 @@ Quality record for this repo under the qa-gate standard (master: ped-84/project-
 - To define in the first Level 2 audit.
 
 ## Known gaps (from the baseline)
-- S2, open (found in review 10 Dey 1405): a saved or linked tour keeps a stop whose gallery was deleted on the server, with its old show, until the selection changes.
-- S2, open (same review): a saved tour holding a gallery newer than the bundle can lose that stop on reload (the route is built from the bundle before the server list arrives).
 - No E2E journeys yet (Level 0 CI blueprint not built).
 - Data validators run report-only (audit-data.ts).
 - CSP is Report-Only.
 - No production synthetic monitoring or error beacon.
 - Neshan web key `web.cd0b…` is in the client code by design (a web map key must reach the browser). Pedram checked the Neshan panel on 21 Azar 1405: it has no domain restriction. Accepted exception, recorded in `.gitleaksignore`. Mitigation: keep the prepaid credit low and check daily usage in the Neshan panel each week (about 1,200 toman a day on 18 Azar); a sudden jump means the key is being abused, then rotate it. Ask Neshan support whether a referrer or domain lock exists.
 
+- Open, older than 1.255: a manual stop order is lost on reload.
+
 ## Escapes
 - 10 Dey 1405 (likely cause of what was seen on the live site 3 Dey; reproduced locally): a saved or linked tour showed finished shows on its stops, because the route kept the bundled gallery objects after the server list arrived. Lens: stale data on load. Tests: `scripts/test-shared-link.ts` (qa/gate.sh) and `scripts/e2e-links.py`. Fixed in 1.254.
+- 10 Dey 1405 (two S2 findings of the 1.254 review): a gallery deleted on the server stayed in a saved tour, and a gallery newer than the bundle could drop out of it on reload. The route is now built from the current list (`splitForRoute`). Test: `scripts/e2e-links.py`. Fixed in 1.255.
 - 4 Dey 1405 (opening-day posts): 11 shows had other opening hours in the feed than on the gallery's poster or post, ARTchive's address was an old one, and این/جا's show at باغ‌موزه نگارستان was mapped to the gallery. Lens: data shown to users. Test: `scripts/test-corrections.ts` (qa/gate.sh). Fixed in 1.251.
 - 3 Dey 1405: the relayed event list answered the word "user" because it had no visitor cookie. Test: `scripts/test-gi-relay.ts`. Fixed in 1.242.
 - 3 Dey 1405 (Pedram, missing shows): galleryinfo had moved its event list to `/API/GetMoreEvents`; the sync kept asking the old address and fell back to Telegram + Darz. Test: `scripts/test-galleryinfo-api.ts` (qa/gate.sh). Fixed in 1.241.

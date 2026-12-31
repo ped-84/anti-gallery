@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { isClosedToday } from '../utils/galleryHours';
+import { setAsideReason, type SetAsideReason } from '../utils/routeEligibility';
 import { RouteOptimizationResult, Gallery, CustomOrigin } from '../types/gallery';
 import { useLocale } from '../i18n/LocaleContext';
 import {
@@ -65,6 +66,8 @@ const VISIT_OPTIONS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60];
 interface RouteSummaryPanelProps {
   routeResult: RouteOptimizationResult | null;
   selectedGalleries: Gallery[];
+  setAsideGalleries?: { gallery: Gallery; reason: SetAsideReason }[];
+  onRouteAnyway?: (galleryId: number) => void;
   isOptimizing: boolean;
   onRemoveGallery: (galleryId: number) => void;
   onClearAll: () => void;
@@ -94,6 +97,8 @@ interface RouteSummaryPanelProps {
 export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
   routeResult,
   selectedGalleries,
+  setAsideGalleries = [],
+  onRouteAnyway,
   isOptimizing,
   onRemoveGallery,
   onClearAll,
@@ -126,6 +131,10 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
   const getExArtist = (ex: NonNullable<Gallery['activeExhibition']>) =>
     isEn ? formatArtistNameEn(ex.artist, ex.artistEn) : (ex.artist || '');
   const hubs = isEn ? TEHRAN_START_HUBS_EN : TEHRAN_START_HUBS;
+  const reasonText: Record<SetAsideReason, string> = isEn
+    ? { 'closed-today': 'Closed today', 'not-yet-open': 'Exhibition has not opened yet', 'show-ended': 'Exhibition has ended', 'no-show': 'No exhibition listed' }
+    : { 'closed-today': 'امروز تعطیل است', 'not-yet-open': 'نمایشگاه هنوز باز نشده', 'show-ended': 'نمایشگاه پایان‌یافته', 'no-show': 'نمایشگاهی ثبت نشده' };
+  const routeSelected = selectedGalleries.filter((g) => !setAsideGalleries.some((a) => a.gallery.id === g.id));
   const getOriginDisplayName = (orig?: { name: string; lat: number; lng: number; type?: string } | null) =>
     normalizeOriginNameForLocale(orig, isEn);
 
@@ -257,7 +266,9 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
     if (!routeResult) return '';
     const ids = routeResult.orderedGalleries.map((g) => g.id).join(',');
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://artgasht.com';
-    const query = `g=${ids}&mode=${mode === 'walking' ? 'walk' : 'drive'}&utm_source=invite&utm_medium=share&utm_campaign=intro`;
+    // Stops the sender put back: the friend's route takes them too.
+    const any = routeResult.orderedGalleries.filter((g) => setAsideReason(g)).map((g) => g.id).join(',');
+    const query = `g=${ids}${any ? `&any=${any}` : ''}&mode=${mode === 'walking' ? 'walk' : 'drive'}&utm_source=invite&utm_medium=share&utm_campaign=intro`;
     let url = `${origin}/${isEn ? 'en' : ''}?${query}`;
     try {
       const ctl = new AbortController();
@@ -768,25 +779,29 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
           </div>
         ) : !routeResult ? (
           <div className="space-y-3">
+            {routeSelected.length > 0 && (
             <div className="text-xs text-stone-600 dark:text-stone-300 bg-[#ebf3fb] dark:bg-stone-900 p-3 rounded-2xl border border-[#A3C2E4]/40 dark:border-stone-800 flex items-start gap-2 leading-relaxed">
               <Info className="w-4 h-4 text-[#3D5B99] shrink-0 mt-0.5" />
               <span>
-                {isEn ? (
+                {routeSelected.length < 2 ? (
+                  isEn ? 'Only 1 gallery is in the route. A route needs at least 2.' : 'فقط ۱ گالری در مسیر است. برای ساختن مسیر دست‌کم ۲ گالری لازم است.'
+                ) : isEn ? (
                   <>
-                    You selected {selectedGalleries.length} {selectedGalleries.length === 1 ? 'gallery' : 'galleries'}. Click{' '}
+                    You selected {routeSelected.length} galleries. Click{' '}
                     <strong>Optimize Route</strong> above to compute the shortest path.
                   </>
                 ) : (
                   <>
-                    شما {toPersianDigits(selectedGalleries.length)} گالری انتخاب کرده‌اید. برای محاسبه کوتاه‌ترین مسیر روی دکمه{' '}
+                    شما {toPersianDigits(routeSelected.length)} گالری انتخاب کرده‌اید. برای محاسبه کوتاه‌ترین مسیر روی دکمه{' '}
                     <strong>مسیریابی بهینه</strong> در بالای صفحه کلیک کنید.
                   </>
                 )}
               </span>
             </div>
+            )}
 
             <div className="space-y-2">
-              {selectedGalleries.map((g, idx) => (
+              {routeSelected.map((g, idx) => (
                 <div
                   key={g.id}
                   className="clay-card p-3 bg-white dark:bg-[#1a202c] flex items-center justify-between gap-3 text-xs"
@@ -951,6 +966,16 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                               <span>{isEn ? 'This gallery is closed today' : 'این گالری امروز تعطیل است'}</span>
                             </div>
                           )}
+
+                          {(() => {
+                            const reason = setAsideReason(gallery);
+                            return reason && reason !== 'closed-today' ? (
+                              <div className="flex items-center gap-1.5 text-sm font-bold text-rose-700 dark:text-rose-300">
+                                <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                <span>{reasonText[reason]}</span>
+                              </div>
+                            ) : null;
+                          })()}
 
                           {gallery.activeExhibition && (
                             <div className="min-w-0">
@@ -1127,6 +1152,45 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {setAsideGalleries.length > 0 && (
+          <div data-testid="set-aside" className="space-y-2">
+            <div className="text-sm font-bold text-[#3D5B99] dark:text-[#A3C2E4] pt-1">
+              {isEn
+                ? `Left out of the route (${setAsideGalleries.length})`
+                : `بیرون از مسیر (${toPersianDigits(setAsideGalleries.length)} گالری)`}
+            </div>
+            {setAsideGalleries.map(({ gallery, reason }) => (
+              <div key={gallery.id} className="clay-card p-3 bg-white dark:bg-[#1a202c] space-y-2">
+                <div className="flex items-start justify-between gap-3">
+                  <button type="button" onClick={() => onSelectGallery(gallery)} className="min-w-0 text-start">
+                    <div className="font-bold text-[#1d2d4c] dark:text-white truncate text-sm sm:text-base">{getGName(gallery)}</div>
+                    <div className="flex items-center gap-1.5 text-sm font-bold text-rose-700 dark:text-rose-300">
+                      <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>{reasonText[reason]}</span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRemoveGallery(gallery.id)}
+                    className="text-stone-400 hover:text-rose-600 p-1.5 rounded-full shrink-0"
+                    title={isEn ? 'Remove from tour' : 'حذف از گشت'}
+                    aria-label={isEn ? 'Remove from tour' : 'حذف از گشت'}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onRouteAnyway?.(gallery.id)}
+                  className="clay-button clay-base text-xs sm:text-sm font-bold px-3 py-2 min-h-10 rounded-full text-[#3D5B99] dark:text-[#A3C2E4] hover:text-[#F76B1C] active:scale-95 transition-all shadow-xs"
+                >
+                  {isEn ? 'Add to the route anyway' : 'با این حال در مسیر بگذار'}
+                </button>
+              </div>
+            ))}
           </div>
         )}
       </div>

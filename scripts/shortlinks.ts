@@ -52,7 +52,7 @@ export function setupShortLinks(app: express.Express, opts: { dataDir: string })
     const en = req.body?.en ? 1 : 0;
     if (!q || q.length > MAX_QUERY || !QUERY_OK.test(q)) return res.status(400).json({ error: 'bad' });
     // Only deep-link params a shared route needs.
-    const keep = /^(g|mode|tour|ref|utm_source|utm_medium|utm_campaign|utm_content)$/;
+    const keep = /^(g|any|mode|tour|ref|utm_source|utm_medium|utm_campaign|utm_content)$/;
     const parts = q.split('&').filter((p) => keep.test(p.split('=')[0]));
     if (!parts.some((p) => p.startsWith('g=') || p.startsWith('tour='))) return res.status(400).json({ error: 'bad' });
     q = parts.join('&');

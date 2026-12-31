@@ -10,6 +10,7 @@ import {
 } from './data/curatedTours';
 import { optimizeGalleryRoute, calculateFixedRoute } from './utils/routeOptimizer';
 import { readGalleryParam, findLinkedGallery, isRouteForSelection, withFreshStops } from './utils/sharedLinks';
+import { splitForRoute } from './utils/routeEligibility';
 import { dedupeGalleries } from './utils/dedupeGalleries';
 import { applyDataCorrections, isShownInTehran } from './utils/dataCorrections';
 import { useLocale } from './i18n/LocaleContext';
@@ -89,7 +90,8 @@ const STORAGE_KEYS = {
   DARK_MODE: 'gallerygardi_dark_mode',
   ORIGIN_LOCATION: 'gallerygardi_origin_location',
   ACTIVE_MODAL_ID: 'artgasht_active_modal_id',
-  MOBILE_TAB: 'artgasht_mobile_active_tab'
+  MOBILE_TAB: 'artgasht_mobile_active_tab',
+  ROUTE_ANYWAY: 'artgasht_route_anyway'
 };
 
 const LEGACY_DEFAULT_IDS = [1023, 485, 25, 182];
@@ -385,6 +387,40 @@ export default function App() {
       .map((id) => galleries.find((g) => g.id === id))
       .filter((g): g is Gallery => !!g);
   }, [galleries, selectedGalleryIds]);
+
+  // Closed today, finished or unrecorded show: kept in the selection, left out of the route until
+  // the visitor puts it back. Derived from the current list, so the server's data re-decides it.
+  const [routeAnywayIds, setRouteAnywayIds] = useState<number[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.ROUTE_ANYWAY) || '[]');
+      return Array.isArray(saved) ? saved.filter((x): x is number => typeof x === 'number') : [];
+    } catch {
+      return [];
+    }
+  });
+  const routeAnyway = useMemo(() => new Set(routeAnywayIds), [routeAnywayIds]);
+  // Route builders held by older callbacks (ready tours, walk/drive switch) must see today's choice.
+  const routeAnywayRef = useRef(routeAnyway);
+  routeAnywayRef.current = routeAnyway;
+  const { route: routeGalleries, aside: setAsideGalleries } = useMemo(
+    () => splitForRoute(selectedGalleries, routeAnyway),
+    [selectedGalleries, routeAnyway]
+  );
+  const routeKey = routeGalleries.map((g) => g.id).sort((a, b) => a - b).join(',');
+  const routeKeyRef = useRef(routeKey);
+  routeKeyRef.current = routeKey;
+  useEffect(() => {
+    // Leaving the tour forgets the override.
+    setRouteAnywayIds((prev) => {
+      const next = prev.filter((id) => selectedGalleryIds.includes(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [selectedGalleryIds]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.ROUTE_ANYWAY, JSON.stringify(routeAnywayIds));
+    } catch {}
+  }, [routeAnywayIds]);
 
   // Read by async route builders, so a late answer for an older tour is dropped.
   const selectedIdsRef = useRef<number[]>(selectedGalleryIds);
@@ -824,15 +860,18 @@ export default function App() {
     origin: CustomOrigin | null = originLocation,
     overrideGalleries?: Gallery[]
   ): Promise<RouteOptimizationResult | null> => {
-    const listToOptimize = overrideGalleries || selectedGalleries;
+    const requested = overrideGalleries || selectedGalleries;
+    const listToOptimize = splitForRoute(requested, routeAnywayRef.current).route;
     const hasCustomStart = Boolean(origin && origin.lat !== 0);
     const minRequired = hasCustomStart ? 1 : 2;
+    // Also drops any slower build still running for the previous list.
+    const requestId = ++latestRequestIdRef.current;
     if (listToOptimize.length < minRequired) {
       setRouteResult(null);
+      setIsOptimizing(false);
       return null;
     }
 
-    const requestId = ++latestRequestIdRef.current;
     setIsOptimizing(true);
     try {
       const customStart = hasCustomStart && origin
@@ -869,9 +908,9 @@ export default function App() {
       if (
         requestId !== latestRequestIdRef.current ||
         !isRouteForSelection(
-          listToOptimize.map((g) => g.id),
+          requested.map((g) => g.id),
           selectedIdsRef.current,
-          new Set([...galleries, ...listToOptimize].map((g) => g.id))
+          new Set([...galleries, ...requested].map((g) => g.id))
         )
       ) {
         // Discard stale result from race condition
@@ -942,8 +981,8 @@ export default function App() {
       if (savedOrdered) {
         const orderedIds: number[] = JSON.parse(savedOrdered);
         const isValid =
-          orderedIds.length === selectedGalleryIds.length &&
-          orderedIds.every((id) => selectedGalleryIds.includes(id));
+          orderedIds.length === routeGalleries.length &&
+          orderedIds.every((id) => routeGalleries.some((g) => g.id === id));
 
         if (isValid && orderedIds.length >= 1) {
           const matchingGalleries = orderedIds
@@ -953,12 +992,13 @@ export default function App() {
           if (matchingGalleries.length === orderedIds.length) {
             // A shared link or a tap replaces this array, even with the same galleries in it.
             const restoredSelection = selectedIdsRef.current;
+            const restoredKey = routeKeyRef.current;
             calculateFixedRoute(matchingGalleries, {
               mode: travelMode,
               locale,
               customStart: originLocation && originLocation.lat !== 0 ? { name: originLocation.name, lat: originLocation.lat, lng: originLocation.lng } : undefined
             }).then((res) => {
-              if (selectedIdsRef.current === restoredSelection) setRouteResult(res);
+              if (selectedIdsRef.current === restoredSelection && routeKeyRef.current === restoredKey) setRouteResult(res);
             }).catch(() => {
               if (selectedIdsRef.current !== restoredSelection) return;
               runRouteOptimization('driving', false, 'peak', startGalleryId, endGalleryId, originLocation);
@@ -1013,7 +1053,11 @@ export default function App() {
     } else {
       setRouteResult(null);
     }
-  }, [selectedGalleryIds, originLocation, travelMode]);
+  }, [selectedGalleryIds, routeKey, originLocation, travelMode]);
+
+  const putBackIfLeftOut = (id: number) => {
+    if (setAsideGalleries.some((a) => a.gallery.id === id)) setRouteAnywayIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  };
 
   const handleSetStartGallery = (id: number) => {
     const venueGallery = galleries.find((g) => g.id === id);
@@ -1022,6 +1066,7 @@ export default function App() {
     const matchingSelectedId = selectedGalleryIds.find((sid) => allVenueIds.includes(sid)) || id;
 
     setStartGalleryId(matchingSelectedId);
+    putBackIfLeftOut(matchingSelectedId); // starting from a left-out gallery asks for it
     if (endGalleryId === matchingSelectedId) setEndGalleryId(null);
     runRouteOptimization(
       routeResult?.mode || 'driving',
@@ -1136,11 +1181,13 @@ export default function App() {
     let tourKey: string | null = null;
     let modeParam: string | null = null;
     let sharedIdsParam: string | null = null;
+    let sharedAnyParam: string | null = null;
     try {
       const params = new URLSearchParams(window.location.search);
       tourKey = params.get('tour');
       modeParam = params.get('mode');
       sharedIdsParam = params.get('g');
+      sharedAnyParam = params.get('any');
     } catch {
       return;
     }
@@ -1149,7 +1196,7 @@ export default function App() {
     const stripDeepLinkParams = () => {
       try {
         const url = new URL(window.location.href);
-        ['g', 'tour', 'mode'].forEach((k) => url.searchParams.delete(k));
+        ['g', 'any', 'tour', 'mode'].forEach((k) => url.searchParams.delete(k));
         window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
       } catch {}
     };
@@ -1170,6 +1217,7 @@ export default function App() {
       const sharedMode = modeParam === 'walk' || modeParam === 'walking' ? 'walking' : modeParam === 'drive' || modeParam === 'driving' ? 'driving' : null;
       if (sharedMode) setTravelMode(sharedMode);
       setSelectedGalleryIds(ids);
+      setRouteAnywayIds((sharedAnyParam || '').split(',').map(Number).filter((n) => ids.includes(n)));
       setStartGalleryId(ids[0]);
       setEndGalleryId(null);
       track('shared_route_opened', { stops_count: ids.length, mode: sharedMode || 'default' });
@@ -1357,14 +1405,14 @@ export default function App() {
 
   const hasCustomOrigin = Boolean(originLocation && originLocation.lat !== 0);
   const minRequired = hasCustomOrigin ? 1 : 2;
-  const canOptimize = selectedGalleries.length >= minRequired;
+  const canOptimize = routeGalleries.length >= minRequired;
 
   const handleOptimizeClick = useCallback(async () => {
     if (!canOptimize || isOptimizing) return;
 
     setMobileActiveTab('map');
     const res = await runRouteOptimization();
-    const count = res?.orderedGalleries.length || selectedGalleries.length;
+    const count = res?.orderedGalleries.length || routeGalleries.length;
 
     showToast(
       isEn ? 'Optimal Route Calculated' : 'مسیریابی بهینه برای گشت شما انجام شد',
@@ -1379,7 +1427,7 @@ export default function App() {
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }, 150);
-  }, [canOptimize, isOptimizing, runRouteOptimization, selectedGalleries.length, showToast, setMobileActiveTab, isEn]);
+  }, [canOptimize, isOptimizing, runRouteOptimization, routeGalleries.length, showToast, setMobileActiveTab, isEn]);
 
   const handleGoToRouteSummary = useCallback(() => {
     if (selectedGalleries.length === 0) return;
@@ -2024,8 +2072,15 @@ export default function App() {
                 <RouteSummaryPanel
                   routeResult={routeResult}
                   selectedGalleries={selectedGalleries}
+                  setAsideGalleries={setAsideGalleries}
+                  onRouteAnyway={(id) => {
+                    setRouteAnywayIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+                    track('route_anyway_added', { gallery_id: id });
+                  }}
                   isOptimizing={isOptimizing}
                   onRemoveGallery={(id) => {
+                    // Removing a left-out gallery changes no stop, so a manual order stays.
+                    if (routeResult && !isOptimizing && setAsideGalleries.some((a) => a.gallery.id === id)) skipNextRouteOptRef.current = true;
                     if (startGalleryId === id) setStartGalleryId(null);
                     if (endGalleryId === id) setEndGalleryId(null);
                     setSelectedGalleryIds((prev) => prev.filter((gid) => gid !== id));
@@ -2095,13 +2150,13 @@ export default function App() {
                   isEn ? 'Tour is empty' : 'گشت هنوز خالی است'
                 ) : isEn ? (
                   <>
-                    <span className="sm:hidden">{selectedGalleries.length} selected</span>
+                    <span className="sm:hidden">{routeGalleries.length} in route</span>
                     <span className="hidden sm:inline">
-                      {selectedGalleries.length} {selectedGalleries.length === 1 ? 'gallery' : 'galleries'} in tour
+                      {routeGalleries.length} {routeGalleries.length === 1 ? 'gallery' : 'galleries'} in route
                     </span>
                   </>
                 ) : (
-                  `${toPersianDigits(selectedGalleries.length)} گالری در مسیر`
+                  `${toPersianDigits(routeGalleries.length)} گالری در مسیر`
                 )}
               </span>
             </button>
@@ -2140,11 +2195,11 @@ export default function App() {
                   ) : canOptimize ? (
                     isEn ? (
                       <>
-                        <span className="sm:hidden">Optimize ({selectedGalleries.length})</span>
-                        <span className="hidden sm:inline">Optimize Route ({selectedGalleries.length})</span>
+                        <span className="sm:hidden">Optimize ({routeGalleries.length})</span>
+                        <span className="hidden sm:inline">Optimize Route ({routeGalleries.length})</span>
                       </>
                     ) : (
-                      `مسیریابی بهینه (${toPersianDigits(selectedGalleries.length)})`
+                      `مسیریابی بهینه (${toPersianDigits(routeGalleries.length)})`
                     )
                   ) : isEn ? (
                     `Min ${minRequired} ${minRequired === 1 ? 'gallery' : 'galleries'}`
