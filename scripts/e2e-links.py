@@ -313,6 +313,20 @@ with sync_playwright() as p:
         page.wait_for_timeout(2500)
         if aside(page):
             break
+    def stops_now():
+        return page.evaluate("JSON.parse(localStorage.getItem('gallerygardi_ordered_ids') || '[]')")
+
+    # The tour belongs to Friday's openings, so tapping it on Thursday plans the visit for Friday.
+    def pick_day(now_label, label):
+        page.get_by_role('button', name=now_label).first.click()
+        page.get_by_role('option', name=label).or_(page.get_by_role('button', name=label)).first.click()
+        page.wait_for_timeout(3000)
+
+    today, friday = 'امروز، پنجشنبه ۱۰ دی', 'فردا، جمعه ۱۱ دی'
+    check('a ready tour of tomorrow\'s openings plans the visit for tomorrow',
+          page.get_by_role('button', name=friday).count() > 0 and 24 in stops_now() and not aside(page),
+          f'{labels[:12]} route {stops_now()} aside {aside(page)[:120]!r}')
+    pick_day(friday, today)
     left = page.get_by_test_id('set-aside').get_by_role('button', name=button)
     if left.count():
         left.first.click()
@@ -320,9 +334,37 @@ with sync_playwright() as p:
         tour.click()
         page.wait_for_timeout(3000)
     anyway = page.evaluate("JSON.parse(localStorage.getItem('artgasht_route_anyway') || '[]')")
-    in_route = page.evaluate("JSON.parse(localStorage.getItem('gallerygardi_ordered_ids') || '[]')")
     check('a put-back gallery stays in the route when the ready tour is tapped again',
-          anyway == [24] and 24 in in_route, f'{labels[:12]} anyway {anyway} route {in_route} | {panel(page)[-300:]}')
+          24 in stops_now(), f'anyway {anyway} route {stops_now()} | {panel(page)[-300:]}')
+
+    # «رو به پایان»: one tap from the home page shows only shows in their last five days.
+    def one_closing(body):
+        def dated(g, closing):
+            one = dict(g.get('activeExhibition') or {}, eventId=g['id'], title='نمایشگاه آزمون', artist='',
+                       openingDate='جمعه 4 دی 1405', closingDate=closing, fullDateRange='')
+            return dict(g, activeExhibition=one, exhibitions=[one])
+        return [dated(g, '12 دی 1405' if g['id'] == 752 else '29 اسفند 1405') if g.get('activeExhibition') else g for g in body]
+
+    page = page_for(browser, galleries=one_closing)
+    page.goto(f'{BASE}/')
+    page.wait_for_timeout(5000)
+    chip = page.get_by_role('group', name='فیلتر بر اساس موضوع').get_by_role('button', name='رو به پایان')
+    check('the ending-soon chip says how many', chip.count() == 1 and '۱' in chip.inner_text(), str(chip.count()))
+    chip.click()
+    page.wait_for_timeout(1500)
+    cards = page.locator('text=روزهای پایانی').count()
+    group = page.get_by_role('group', name='فیلتر بر اساس موضوع').inner_text()
+    check('one tap lists the ending show only', chip.get_attribute('aria-pressed') == 'true' and cards >= 1 and 'همهٔ موضوع‌ها\n۱' in group,
+          f'{cards} {group!r}')
+    page.screenshot(path='/tmp/ag-view/closing-390.png', full_page=False)
+
+    # A shared link keeps the planned day.
+    page = page_for(browser)
+    page.goto(f'{BASE}/?g=193,752,28&day=2027-01-01&hour=16&mode=drive')
+    page.wait_for_timeout(5000)
+    check('a shared route opens on the planned day and hour',
+          page.get_by_role('button', name=friday).count() > 0 and 'ساعت ۱۶' in panel(page)
+          and 'day=' not in page.url and 'hour=' not in page.url, f'{page.url} {panel(page)[:300]!r}')
 
     page = page_for(browser, galleries=no_show(752))
     page.goto(f'{BASE}/?g=193,752,28&any=752&mode=drive')

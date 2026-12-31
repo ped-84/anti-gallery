@@ -152,6 +152,7 @@ export const GALLERY_HOURS: Record<number, GalleryHours> = {
   834: hours(H(16), H(20), [SAT]),
   1026: hours(H(16), H(20), [SUN]),
   523317: hours(H(15), H(19), [SUN], [16, 20]),
+  18: hours(H(11), H(19), [MON], [16, 20], { checked: '2026-12-31' }), // Instagram bio
   24: hours(H(11), H(19), [], [16, 20]),
   65: hours(H(12), H(20), [SAT, SUN], [16, 20]),
   196: hours(H(9), H(21)),

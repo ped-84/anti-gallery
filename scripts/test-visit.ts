@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NOW_CHOICE, visitDate, startMinutes, visitDayLabel, trafficFor } from '../src/utils/visit';
+import { NOW_CHOICE, visitDate, startMinutes, visitDayLabel, trafficFor, chooseVisit, effectiveDay, visitQuery, visitFromQuery, visitHourLabel, dayWhenOpen } from '../src/utils/visit';
 import { setAsideReason } from '../src/utils/routeEligibility';
+import { openingNight, getTodayPersianScore } from '../src/utils/persianUtils';
 import { tehranClock } from '../src/utils/galleryHours';
 
 const thursday = new Date('2026-12-31T16:30:00+03:30'); // 10 Dey 1405
@@ -45,4 +46,35 @@ test('the traffic setting follows the planned time', () => {
   assert.equal(trafficFor({ day: 1, hour: null }, thursday), 'weekend'); // Friday
   assert.equal(trafficFor({ day: 2, hour: 12 }, thursday), 'normal');
   assert.equal(trafficFor({ day: 2, hour: 17 }, thursday), 'peak');
+});
+
+test('the chosen date stays when the tab is left open past midnight', () => {
+  const late = new Date('2026-12-31T23:58:00+03:30');
+  const friday = chooseVisit(1, null, late);
+  const after = new Date('2027-01-01T00:08:00+03:30');
+  assert.equal(effectiveDay(friday, late), 1);
+  assert.equal(effectiveDay(friday, after), 0);
+  assert.equal(visitDate(friday, after).getTime(), after.getTime());
+});
+
+test('a shared link carries the planned day and hour', () => {
+  const choice = chooseVisit(1, 16, thursday);
+  assert.equal(visitQuery(NOW_CHOICE, thursday), '');
+  assert.equal(visitQuery(choice, thursday), '&day=2027-01-01&hour=16');
+  assert.deepEqual(visitFromQuery('2027-01-01', '16', thursday), choice);
+  assert.equal(visitFromQuery('2026-12-20', '16', thursday), null);
+  assert.equal(visitFromQuery('2027-02-20', null, thursday), null);
+});
+
+test('«from now» is only said during gallery hours', () => {
+  assert.equal(visitHourLabel(null, 0, false, thursday), 'از همین حالا');
+  assert.equal(visitHourLabel(null, 0, false, new Date('2026-12-31T21:30:00+03:30')), 'از ساعت ۱۶');
+});
+
+test('a ready tour of tomorrow\'s openings moves the visit to tomorrow', () => {
+  const stops = [gallery('جمعه 11 دی 1405')];
+  assert.equal(effectiveDay(dayWhenOpen(stops, NOW_CHOICE, thursday), thursday), 1);
+  assert.equal(dayWhenOpen([gallery('جمعه 4 دی 1405')], NOW_CHOICE, thursday), NOW_CHOICE);
+  const night = openingNight(['جمعه 11 دی 1405', 'جمعه 11 دی 1405'], thursday);
+  assert.equal(getTodayPersianScore(night), 14051011);
 });

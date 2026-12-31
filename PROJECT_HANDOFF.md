@@ -1,6 +1,6 @@
 # آرت‌گشت (Art Gasht / anti-gallery) — مستند مرجع پروژه
 
-> v1.257: the visitor picks the visit day (today to 6 days on) and start hour (`src/utils/visit.ts`); closed days and opening/closing dates are judged on that day. Google Maps routes longer than 4 stops on a phone are handed over in parts. Exits to Neshan, Waze and Google Maps are counted (GA4 `route_exit`).
+> v1.257: the visitor picks the visit day (today to 6 days on) and start hour (`src/utils/visit.ts`); closed days and opening/closing dates are judged on that day. Google Maps routes longer than 4 stops on a phone are handed over in parts. Exits to Neshan, Waze and Google Maps are counted (GA4 `route_exit`). A ready tour of a coming opening night moves the visit to that day (`dayWhenOpen`), and a shared link carries `day` and `hour`. The «رو به پایان» chip lists shows on now in their last five days (`closingShow`); the card badge says so too.
 
 > v1.256: the sync also reads galleryinfo's «نمایشگاه‌های آینده» (`stat:'upcoming'`) and takes the shows opening within 7 days (`scripts/show-order.cjs`). An announced show never replaces a running one; it becomes current on its opening day. Announced shows are never listed as «on now»; «این هفته» moves to a coming batch two days before it (`latestOpeningScore`). Before this, an opening appeared only after it had started.
 >

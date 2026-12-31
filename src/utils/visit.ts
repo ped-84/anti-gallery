@@ -1,19 +1,59 @@
+import type { Gallery } from '../types/gallery';
 import { tehranClock } from './galleryHours';
+import { setAsideReason } from './routeEligibility';
 import { toPersianDigits } from './persianUtils';
 
 /** When the visitor plans to go: `day` days from today (0 = today), `hour` in Tehran or null for the default. */
 export interface VisitChoice {
   day: number;
   hour: number | null;
+  /** Tehran date `day` was counted from, so a tab left open past midnight keeps the chosen date. */
+  from?: string;
 }
 
 export const NOW_CHOICE: VisitChoice = { day: 0, hour: null };
 export const VISIT_DAYS = 7;
 export const VISIT_HOURS = [11, 12, 13, 14, 15, 16, 17, 18, 19];
 
+const tehranDate = (now: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' }).format(now);
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+
+export function chooseVisit(day: number, hour: number | null, now: Date = new Date()): VisitChoice {
+  return { day, hour, from: tehranDate(now) };
+}
+
+/** Days from today to the chosen date. */
+export function effectiveDay(choice: VisitChoice, now: Date = new Date()): number {
+  return choice.from ? Math.max(0, choice.day - daysBetween(choice.from, tehranDate(now))) : choice.day;
+}
+
+/** The planned time of a shared route: `?day=2027-01-01&hour=16`. */
+export function visitQuery(choice: VisitChoice, now: Date = new Date()): string {
+  if (!effectiveDay(choice, now) && choice.hour === null) return '';
+  return `&day=${tehranDate(visitDate(choice, now))}${choice.hour === null ? '' : `&hour=${choice.hour}`}`;
+}
+
+/** null when the link names no time, or a date that has passed or is more than the offered days away. */
+export function visitFromQuery(day: string | null, hour: string | null, now: Date = new Date()): VisitChoice | null {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const offset = daysBetween(tehranDate(now), day);
+  if (!(offset >= 0 && offset < VISIT_DAYS)) return null;
+  return chooseVisit(offset, VISIT_HOURS.includes(Number(hour)) ? Number(hour) : null, now);
+}
+
+/** The first day from the chosen one on which none of these stops is still waiting for its opening. */
+export function dayWhenOpen(galleries: Gallery[], choice: VisitChoice, now: Date = new Date()): VisitChoice {
+  const chosen = effectiveDay(choice, now);
+  for (let day = chosen; day < VISIT_DAYS; day++) {
+    const next = day === chosen ? choice : chooseVisit(day, choice.hour, now);
+    if (!galleries.some((g) => setAsideReason(g, visitDate(next, now)) === 'not-yet-open')) return next;
+  }
+  return choice;
+}
+
 /** The moment the route is planned for. Opening days and closed days are judged on its date. */
 export function visitDate(choice: VisitChoice, now: Date = new Date()): Date {
-  const shifted = now.getTime() + choice.day * 86_400_000;
+  const shifted = now.getTime() + effectiveDay(choice, now) * 86_400_000;
   if (choice.hour === null) return new Date(shifted);
   return new Date(shifted + (choice.hour * 60 - tehranClock(new Date(shifted)).minutes) * 60_000);
 }
@@ -22,7 +62,7 @@ export function visitDate(choice: VisitChoice, now: Date = new Date()): Date {
 export function startMinutes(choice: VisitChoice, now: Date = new Date()): number {
   if (choice.hour !== null) return choice.hour * 60;
   const { minutes } = tehranClock(now);
-  return choice.day === 0 && minutes >= 11 * 60 && minutes <= 20 * 60 ? minutes : 16 * 60;
+  return effectiveDay(choice, now) === 0 && minutes >= 11 * 60 && minutes <= 20 * 60 ? minutes : 16 * 60;
 }
 
 /** The traffic setting that matches the planned time, so a Friday plan is not timed as a rush evening. */
@@ -48,9 +88,11 @@ export function visitDayLabel(day: number, isEn: boolean, now: Date = new Date()
   return name;
 }
 
-export function visitHourLabel(hour: number | null, day: number, isEn: boolean): string {
+export function visitHourLabel(hour: number | null, day: number, isEn: boolean, now: Date = new Date()): string {
   if (hour === null) {
-    if (day === 0) return isEn ? 'From now' : 'از همین حالا';
+    const { minutes } = tehranClock(now);
+    // Outside gallery hours «now» is not when the tour starts.
+    if (day === 0 && minutes >= 11 * 60 && minutes <= 20 * 60) return isEn ? 'From now' : 'از همین حالا';
     return isEn ? 'From 16:00' : `از ساعت ${toPersianDigits(16)}`;
   }
   return isEn ? `From ${hour}:00` : `از ساعت ${toPersianDigits(hour)}`;

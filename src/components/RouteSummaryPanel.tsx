@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { isClosedToday } from '../utils/galleryHours';
 import { setAsideReason, type SetAsideReason } from '../utils/routeEligibility';
-import { visitDate, trafficFor, visitDayLabel, visitHourLabel, VISIT_DAYS, VISIT_HOURS, type VisitChoice } from '../utils/visit';
+import { visitDate, trafficFor, chooseVisit, effectiveDay, visitQuery, visitDayLabel, visitHourLabel, VISIT_DAYS, VISIT_HOURS, type VisitChoice } from '../utils/visit';
 import { RouteOptimizationResult, Gallery, CustomOrigin } from '../types/gallery';
 import { useLocale } from '../i18n/LocaleContext';
 import {
@@ -140,8 +140,8 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
     isEn ? formatArtistNameEn(ex.artist, ex.artistEn) : (ex.artist || '');
   const hubs = isEn ? TEHRAN_START_HUBS_EN : TEHRAN_START_HUBS;
   const reasonText: Record<SetAsideReason, string> = isEn
-    ? { 'closed-today': visit.day ? 'Closed that day' : 'Closed today', 'not-yet-open': 'Exhibition has not opened yet', 'show-ended': 'Exhibition has ended', 'no-show': 'No exhibition listed' }
-    : { 'closed-today': visit.day ? 'آن روز تعطیل است' : 'امروز تعطیل است', 'not-yet-open': 'نمایشگاه هنوز باز نشده', 'show-ended': 'نمایشگاه پایان‌یافته', 'no-show': 'نمایشگاهی ثبت نشده' };
+    ? { 'closed-today': effectiveDay(visit) ? 'Closed that day' : 'Closed today', 'not-yet-open': 'Exhibition has not opened yet', 'show-ended': 'Exhibition has ended', 'no-show': 'No exhibition listed' }
+    : { 'closed-today': effectiveDay(visit) ? 'آن روز تعطیل است' : 'امروز تعطیل است', 'not-yet-open': 'نمایشگاه هنوز باز نشده', 'show-ended': 'نمایشگاه پایان‌یافته', 'no-show': 'نمایشگاهی ثبت نشده' };
   const routeSelected = selectedGalleries.filter((g) => !setAsideGalleries.some((a) => a.gallery.id === g.id));
   const getOriginDisplayName = (orig?: { name: string; lat: number; lng: number; type?: string } | null) =>
     normalizeOriginNameForLocale(orig, isEn);
@@ -163,6 +163,10 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
       setInternalMode(routeResult.mode);
     }
   }, [routeResult?.mode]);
+  // A tour or a new visit time can set the traffic from outside the panel.
+  useEffect(() => {
+    if (routeResult?.trafficCondition) setTrafficCondition(routeResult.trafficCondition);
+  }, [routeResult?.trafficCondition]);
 
   const [isRoundTrip, setIsRoundTrip] = useState<boolean>(routeResult?.isRoundTrip ?? false);
   const [trafficCondition, setTrafficCondition] = useState<TrafficCondition>(
@@ -207,6 +211,8 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
   };
 
   const handleVisitChange = (next: VisitChoice) => {
+    // Picking the same time again keeps a traffic setting chosen by hand.
+    if (effectiveDay(next) === effectiveDay(visit) && next.hour === visit.hour) return;
     const cond = trafficFor(next);
     setTrafficCondition(cond);
     onVisitChange(next, cond);
@@ -292,7 +298,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://artgasht.com';
     // Stops the sender put back: the friend's route takes them too.
     const any = routeResult.orderedGalleries.filter((g) => setAsideReason(g, visitDate(visit))).map((g) => g.id).join(',');
-    const query = `g=${ids}${any ? `&any=${any}` : ''}&mode=${mode === 'walking' ? 'walk' : 'drive'}&utm_source=invite&utm_medium=share&utm_campaign=intro`;
+    const query = `g=${ids}${any ? `&any=${any}` : ''}${visitQuery(visit)}&mode=${mode === 'walking' ? 'walk' : 'drive'}&utm_source=invite&utm_medium=share&utm_campaign=intro`;
     let url = `${origin}/${isEn ? 'en' : ''}?${query}`;
     try {
       const ctl = new AbortController();
@@ -516,8 +522,8 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                 </span>
               </div>
               <ClayDropdown
-                value={String(visit.day)}
-                onChange={(value) => handleVisitChange({ ...visit, day: Number(value) })}
+                value={String(effectiveDay(visit))}
+                onChange={(value) => handleVisitChange(chooseVisit(Number(value), visit.hour))}
                 options={Array.from({ length: VISIT_DAYS }, (_, day) => ({ value: String(day), label: visitDayLabel(day, isEn) }))}
                 className="w-full text-xs"
                 buttonClassName="w-full"
@@ -525,8 +531,8 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
               />
               <ClayDropdown
                 value={visit.hour === null ? '' : String(visit.hour)}
-                onChange={(value) => handleVisitChange({ ...visit, hour: value ? Number(value) : null })}
-                options={[null, ...VISIT_HOURS].map((hour) => ({ value: hour === null ? '' : String(hour), label: visitHourLabel(hour, visit.day, isEn) }))}
+                onChange={(value) => handleVisitChange(chooseVisit(effectiveDay(visit), value ? Number(value) : null))}
+                options={[null, ...VISIT_HOURS].map((hour) => ({ value: hour === null ? '' : String(hour), label: visitHourLabel(hour, effectiveDay(visit), isEn) }))}
                 className="w-full text-xs"
                 buttonClassName="w-full"
                 size="sm"
@@ -1019,7 +1025,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                           {isClosedToday(gallery.id, visitDate(visit)) && (
                             <div data-testid="closed-today" className="flex items-center gap-1.5 text-sm font-bold text-rose-700 dark:text-rose-300">
                               <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                              <span>{visit.day
+                              <span>{effectiveDay(visit)
                                 ? (isEn ? 'This gallery is closed that day' : 'این گالری آن روز تعطیل است')
                                 : (isEn ? 'This gallery is closed today' : 'این گالری امروز تعطیل است')}</span>
                             </div>

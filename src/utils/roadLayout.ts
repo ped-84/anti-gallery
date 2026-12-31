@@ -6,6 +6,8 @@ import {
   parsePersianDateToScore,
   isThisWeekOpening,
   isExhibitionExpired,
+  openingNight,
+  getTodayPersianScore,
   latestOpeningScore,
   isNotYetOpen,
   formatDistanceFa,
@@ -663,8 +665,10 @@ export function getCuratedRoadRoutes(
   locale?: Parameters<typeof buildRoadRoutes>[3],
   on?: Date
 ): RoadRoute[] {
-  return buildRoadRoutes(allGalleries, travelMode, filterMode, locale)
-    .map((r) => ({ ...r, galleryIds: r.galleryIds.filter((id) => !isClosedToday(id, on)) }))
+  const visitDay = on ?? new Date();
+  const day = filterMode === 'all-active' ? visitDay : openingNight((allGalleries || []).map((g) => g.activeExhibition?.openingDate), visitDay);
+  return buildRoadRoutes(allGalleries, travelMode, filterMode, locale, day)
+    .map((r) => ({ ...r, galleryIds: r.galleryIds.filter((id) => !isClosedToday(id, day)) }))
     .filter((r) => r.galleryIds.length >= 2);
 }
 
@@ -672,7 +676,8 @@ function buildRoadRoutes(
   allGalleries: Gallery[],
   travelMode: 'driving' | 'walking' = 'driving',
   filterMode: 'openings-only' | 'all-active' = 'openings-only',
-  locale: Locale = 'fa'
+  locale: Locale = 'fa',
+  on: Date = new Date()
 ): RoadRoute[] {
   const isEn = locale === 'en';
   const localizeRoutes = (list: RoadRoute[]) =>
@@ -681,14 +686,14 @@ function buildRoadRoutes(
   if (!allGalleries || allGalleries.length === 0) return localizeRoutes(CURATED_ROAD_ROUTES);
 
   const tehranActive = allGalleries.filter(
-    (g) => g.city === 'Tehran' && g.activeExhibition && !isExhibitionExpired(g.activeExhibition)
+    (g) => g.city === 'Tehran' && g.activeExhibition && !isExhibitionExpired(g.activeExhibition, getTodayPersianScore(on))
   );
 
-  const maxOpeningScore = latestOpeningScore(tehranActive.map((g) => g.activeExhibition?.openingDate));
+  const maxOpeningScore = latestOpeningScore(tehranActive.map((g) => g.activeExhibition?.openingDate), on);
 
   const openings =
     filterMode === 'all-active'
-      ? tehranActive.filter((g) => !isNotYetOpen(g.activeExhibition))
+      ? tehranActive.filter((g) => !isNotYetOpen(g.activeExhibition, on))
       : tehranActive.filter((g) => isThisWeekOpening(g.activeExhibition?.openingDate, maxOpeningScore));
 
   const drivingTemplates = [
