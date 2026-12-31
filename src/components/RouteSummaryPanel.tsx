@@ -69,6 +69,8 @@ const VISIT_OPTIONS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60];
 
 interface RouteSummaryPanelProps {
   visit: VisitChoice;
+  /** The visitor picked a traffic setting by hand. */
+  onTrafficPick: (traffic: TrafficCondition) => void;
   onVisitChange: (visit: VisitChoice, traffic: TrafficCondition) => void;
   routeResult: RouteOptimizationResult | null;
   selectedGalleries: Gallery[];
@@ -103,6 +105,7 @@ interface RouteSummaryPanelProps {
 export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
   visit,
   onVisitChange,
+  onTrafficPick,
   routeResult,
   selectedGalleries,
   setAsideGalleries = [],
@@ -207,6 +210,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
 
   const handleTrafficChange = (cond: TrafficCondition) => {
     setTrafficCondition(cond);
+    onTrafficPick(cond);
     onRecalculate(activeMode, isRoundTrip, cond);
   };
 

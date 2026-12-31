@@ -11,7 +11,7 @@ import {
 import { optimizeGalleryRoute, calculateFixedRoute } from './utils/routeOptimizer';
 import { readGalleryParam, findLinkedGallery, isRouteForSelection, withFreshStops } from './utils/sharedLinks';
 import { splitForRoute } from './utils/routeEligibility';
-import { NOW_CHOICE, visitDate, startMinutes, trafficFor, dayWhenOpen, visitFromQuery, effectiveDay, type VisitChoice } from './utils/visit';
+import { NOW_CHOICE, visitDate, startMinutes, trafficFor, dayWhenOpen, visitFromQuery, effectiveDay, chosenDate, visitDayLabel, type VisitChoice } from './utils/visit';
 import { dedupeGalleries } from './utils/dedupeGalleries';
 import { applyDataCorrections, isShownInTehran } from './utils/dataCorrections';
 import { useLocale } from './i18n/LocaleContext';
@@ -409,14 +409,17 @@ export default function App() {
   const [visit, setVisit] = useState<VisitChoice>(NOW_CHOICE);
   const visitRef = useRef(visit);
   visitRef.current = visit;
-  // Traffic setting that came with a new visit time, used by the next rebuild.
-  const visitTrafficRef = useRef<TrafficCondition | null>(null);
+  // The traffic setting that goes with the planned time (or was picked by hand). It stays, so a
+  // second rebuild started before the first one ends cannot fall back to an older setting.
+  const plannedTrafficRef = useRef<TrafficCondition | null>(null);
+  // The visitor's own choice, while a ready tour of a coming opening night has moved the day.
+  const dayBeforeTourRef = useRef<VisitChoice | null>(null);
   const { route: routeGalleries, aside: setAsideGalleries } = useMemo(
     () => splitForRoute(selectedGalleries, routeAnyway, visitDate(visit)),
     [selectedGalleries, routeAnyway, visit]
   );
   // A new day or hour re-times the route even when the same galleries stay in it.
-  const routeKey = `${routeGalleries.map((g) => g.id).sort((a, b) => a - b).join(',')}@${effectiveDay(visit)}:${visit.hour ?? ''}`;
+  const routeKey = `${routeGalleries.map((g) => g.id).sort((a, b) => a - b).join(',')}@${chosenDate(visit)}:${visit.hour ?? ''}`;
   const routeKeyRef = useRef(routeKey);
   routeKeyRef.current = routeKey;
   useEffect(() => {
@@ -924,7 +927,7 @@ export default function App() {
       const result = await optimizeGalleryRoute(listToOptimize, {
         mode,
         isRoundTrip,
-        trafficCondition,
+        trafficCondition: plannedTrafficRef.current ?? trafficCondition,
         customStart,
         startGalleryId: startId,
         endGalleryId: endId,
@@ -1071,12 +1074,10 @@ export default function App() {
     const hasCustomStart = Boolean(originLocation && originLocation.lat !== 0);
     const minRequired = hasCustomStart ? 1 : 2;
     if (selectedGalleries.length >= minRequired) {
-      const traffic = visitTrafficRef.current || routeResult?.trafficCondition || 'peak';
-      visitTrafficRef.current = null;
       runRouteOptimization(
         travelMode,
         routeResult?.isRoundTrip ?? false,
-        traffic,
+        routeResult?.trafficCondition || 'peak',
         startGalleryId,
         endGalleryId,
         originLocation
@@ -1184,6 +1185,11 @@ export default function App() {
   };
 
   const handleClearAll = () => {
+    // A cleared plan starts from today again (the day control is hidden until there is a route).
+    plannedTrafficRef.current = null;
+    dayBeforeTourRef.current = null;
+    visitRef.current = NOW_CHOICE;
+    setVisit(NOW_CHOICE);
     setSelectedGalleryIds([]);
     setStartGalleryId(null);
     setEndGalleryId(null);
@@ -1251,7 +1257,7 @@ export default function App() {
       if (sharedMode) setTravelMode(sharedMode);
       if (sharedVisit) {
         visitRef.current = sharedVisit;
-        visitTrafficRef.current = trafficFor(sharedVisit);
+        plannedTrafficRef.current = trafficFor(sharedVisit);
         setVisit(sharedVisit);
       }
       setSelectedGalleryIds(ids);
@@ -1291,15 +1297,20 @@ export default function App() {
     track('deep_link_opened', { tour_key: safeKey, mode: mode || 'default' });
   }, [galleries.length]);
 
-  // A ready tour of a coming opening night moves the visit to that day; returns its traffic setting.
-  const planForTour = (stops: Gallery[]): TrafficCondition => {
-    const next = dayWhenOpen(stops, visitRef.current);
-    if (next !== visitRef.current) {
-      visitRef.current = next;
-      setVisit(next);
-    }
-    visitTrafficRef.current = null;
-    return trafficFor(next);
+  // A ready tour of a coming opening night moves the visit to that day, and back again for the
+  // next tour. Returns the line the toast adds when the day changed.
+  const planForTour = (stops: Gallery[]): string => {
+    const own = dayBeforeTourRef.current ?? visitRef.current;
+    const next = dayWhenOpen(stops, own);
+    dayBeforeTourRef.current = next === own ? null : own;
+    plannedTrafficRef.current = trafficFor(next);
+    if (next === visitRef.current) return '';
+    const moved = effectiveDay(next) !== effectiveDay(visitRef.current);
+    visitRef.current = next;
+    setVisit(next);
+    if (!moved) return '';
+    const label = visitDayLabel(effectiveDay(next), isEn);
+    return isEn ? ` Visit day: ${label}.` : ` روز بازدید: ${label}.`;
   };
 
   const handleSelectCuratedTour = useCallback(
@@ -1317,26 +1328,25 @@ export default function App() {
       track('curated_tour_clicked', { tour_id: tour.id, mode: modeToUse, stops_count: tour.galleryIds.length, source: 'list' });
       noteRouteUser();
 
-      showToast(
-        isEn ? `Curated Tour "${tour.title}" Selected` : `گشت آماده «${tour.titleFa}» انتخاب شد`,
-        isEn
-          ? `Your tour was replaced with the ${tour.galleryIds.length} galleries of this route.`
-          : `گشت قبلی شما با ${toPersianDigits(tour.galleryIds.length)} گالری این مسیر جایگزین شد.`,
-        'info',
-        4000
-      );
-
       const matching = tour.galleryIds
         .map((id) => galleries.find((g) => g.id === id))
         .filter((g): g is Gallery => !!g);
+      const dayNote = planForTour(matching);
 
-      const traffic = planForTour(matching);
+      showToast(
+        isEn ? `Curated Tour "${tour.title}" Selected` : `گشت آماده «${tour.titleFa}» انتخاب شد`,
+        (isEn
+          ? `Your tour was replaced with the ${tour.galleryIds.length} galleries of this route.`
+          : `گشت قبلی شما با ${toPersianDigits(tour.galleryIds.length)} گالری این مسیر جایگزین شد.`) + dayNote,
+        'info',
+        4000
+      );
 
       if (matching.length >= 2) {
         runRouteOptimization(
           modeToUse,
           false,
-          traffic,
+          'peak',
           tour.galleryIds[0] || null,
           tour.galleryIds[tour.galleryIds.length - 1] || null,
           originLocation,
@@ -2127,9 +2137,13 @@ export default function App() {
                   setAsideGalleries={setAsideGalleries}
                   visit={visit}
                   onVisitChange={(next, traffic) => {
-                    visitTrafficRef.current = traffic;
+                    plannedTrafficRef.current = traffic;
+                    dayBeforeTourRef.current = null;
                     setVisit(next);
                     track('visit_time_changed', { day_offset: next.day, hour: next.hour ?? 'default' });
+                  }}
+                  onTrafficPick={(traffic) => {
+                    plannedTrafficRef.current = traffic;
                   }}
                   onRouteAnyway={(id) => {
                     setRouteAnywayIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
@@ -2354,12 +2368,13 @@ export default function App() {
               track('curated_tour_clicked', { mode: effectiveMode, stops_count: ids.length, source: 'road_map' });
               noteRouteUser();
               const matching = ids.map((id) => galleries.find((g) => g.id === id)).filter((g): g is Gallery => !!g);
-              const traffic = planForTour(matching);
+              const dayNote = planForTour(matching);
+              if (dayNote) showToast(isEn ? 'Curated Tour Selected' : 'گشت آماده انتخاب شد', dayNote.trim(), 'info', 4000);
               if (matching.length >= 2) {
                 runRouteOptimization(
                   effectiveMode,
                   false,
-                  traffic,
+                  'peak',
                   ids[0] || null,
                   ids[ids.length - 1] || null,
                   originLocation,

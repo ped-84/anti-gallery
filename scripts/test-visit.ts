@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NOW_CHOICE, visitDate, startMinutes, visitDayLabel, trafficFor, chooseVisit, effectiveDay, visitQuery, visitFromQuery, visitHourLabel, dayWhenOpen } from '../src/utils/visit';
+import { NOW_CHOICE, visitDate, startMinutes, visitDayLabel, trafficFor, chooseVisit, effectiveDay, visitQuery, visitFromQuery, visitHourLabel, dayWhenOpen, chosenDate } from '../src/utils/visit';
 import { setAsideReason } from '../src/utils/routeEligibility';
 import { openingNight, getTodayPersianScore } from '../src/utils/persianUtils';
 import { tehranClock } from '../src/utils/galleryHours';
@@ -77,4 +77,10 @@ test('a ready tour of tomorrow\'s openings moves the visit to tomorrow', () => {
   assert.equal(dayWhenOpen([gallery('جمعه 4 دی 1405')], NOW_CHOICE, thursday), NOW_CHOICE);
   const night = openingNight(['جمعه 11 دی 1405', 'جمعه 11 دی 1405'], thursday);
   assert.equal(getTodayPersianScore(night), 14051011);
+});
+
+test('the chosen date is the same before and after midnight', () => {
+  const choice = chooseVisit(3, null, new Date('2026-12-31T23:58:00+03:30'));
+  assert.equal(chosenDate(choice), '2027-01-03');
+  assert.equal(chosenDate(NOW_CHOICE), '');
 });

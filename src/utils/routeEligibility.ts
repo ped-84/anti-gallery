@@ -13,6 +13,15 @@ const hasOpened = (s: { openingDate?: string }, day: number) => !s.openingDate |
 /** null when the gallery is open on the visit day (as far as we know) and has a show running then. */
 export function setAsideReason(gallery: Gallery, now: Date = new Date()): SetAsideReason | null {
   if (isClosedToday(gallery.id, now)) return 'closed-today';
+  return showReason(gallery, now);
+}
+
+/** true when the next show of this venue opens after that day and nothing runs until then. */
+export function waitsForOpening(gallery: Gallery, now: Date = new Date()): boolean {
+  return showReason(gallery, now) === 'not-yet-open';
+}
+
+function showReason(gallery: Gallery, now: Date): SetAsideReason | null {
   const day = getTodayPersianScore(now);
   const venue = [gallery, ...(gallery.siblingSpaces || [])];
   const shows = venue.map(shownShow).filter((s) => s !== null);

@@ -1053,6 +1053,12 @@ function buildRoadRoutes(
     return localizeRoutes(dynamicRoutes);
   }
 
+  // The fixed routes below only keep stops whose show has not ended by the visit day.
+  const stillShowing = (id: number) => {
+    const show = allGalleries.find((g) => g.id === id)?.activeExhibition;
+    return !!show && !isExhibitionExpired(show, getTodayPersianScore(on));
+  };
+
   // Fallback: If walking mode, return verified walkable route in Karimkhan
   if (travelMode === 'walking') {
     return localizeRoutes([
@@ -1063,17 +1069,13 @@ function buildRoadRoutes(
         pinTone: 'cool' as const,
         galleryIds: [406, 65, 443, 24, 120, 301]
       }
-    ].filter((r) => {
-      const validCount = r.galleryIds.filter((id) => allGalleries.some((g) => g.id === id)).length;
-      return validCount >= 2;
-    }));
+    ].map((r) => ({ ...r, galleryIds: r.galleryIds.filter(stillShowing) }))
+      .filter((r) => r.galleryIds.length >= 2));
   }
 
   // Graceful fallback to verified defaults for driving mode
-  return localizeRoutes(CURATED_ROAD_ROUTES.filter((r) => {
-    const validCount = r.galleryIds.filter((id) => allGalleries.some((g) => g.id === id)).length;
-    return validCount >= 2;
-  }));
+  return localizeRoutes(CURATED_ROAD_ROUTES.map((r) => ({ ...r, galleryIds: r.galleryIds.filter(stillShowing) }))
+    .filter((r) => r.galleryIds.length >= 2));
 }
 
 export interface TourColorTheme {

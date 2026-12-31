@@ -1,6 +1,6 @@
 import type { Gallery } from '../types/gallery';
 import { tehranClock } from './galleryHours';
-import { setAsideReason } from './routeEligibility';
+import { waitsForOpening } from './routeEligibility';
 import { toPersianDigits } from './persianUtils';
 
 /** When the visitor plans to go: `day` days from today (0 = today), `hour` in Tehran or null for the default. */
@@ -27,6 +27,11 @@ export function effectiveDay(choice: VisitChoice, now: Date = new Date()): numbe
   return choice.from ? Math.max(0, choice.day - daysBetween(choice.from, tehranDate(now))) : choice.day;
 }
 
+/** The Tehran date picked by hand ('' while nothing is picked); it does not move at midnight. */
+export function chosenDate(choice: VisitChoice): string {
+  return choice.from ? new Date(Date.parse(choice.from) + choice.day * 86_400_000).toISOString().slice(0, 10) : '';
+}
+
 /** The planned time of a shared route: `?day=2027-01-01&hour=16`. */
 export function visitQuery(choice: VisitChoice, now: Date = new Date()): string {
   if (!effectiveDay(choice, now) && choice.hour === null) return '';
@@ -46,7 +51,7 @@ export function dayWhenOpen(galleries: Gallery[], choice: VisitChoice, now: Date
   const chosen = effectiveDay(choice, now);
   for (let day = chosen; day < VISIT_DAYS; day++) {
     const next = day === chosen ? choice : chooseVisit(day, choice.hour, now);
-    if (!galleries.some((g) => setAsideReason(g, visitDate(next, now)) === 'not-yet-open')) return next;
+    if (!galleries.some((g) => waitsForOpening(g, visitDate(next, now)))) return next;
   }
   return choice;
 }

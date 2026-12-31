@@ -337,6 +337,16 @@ with sync_playwright() as p:
     check('a put-back gallery stays in the route when the ready tour is tapped again',
           24 in stops_now(), f'anyway {anyway} route {stops_now()} | {panel(page)[-300:]}')
 
+    # A second rebuild before the first one ends (slow routing) must not fall back to evening traffic.
+    def weekend_on():
+        button = page.locator('#route-summary-section button', has_text='(تعطیلات)').first
+        return button.count() > 0 and 'text-[#F76B1C]' in (button.get_attribute('class') or '')
+
+    check('a shared Friday route is timed as weekend traffic on slow routing', weekend_on(), panel(page)[:200])
+    page.get_by_role('button', name='پاک کردن همه').or_(page.get_by_role('button', name='حذف همه')).first.click()
+    page.wait_for_timeout(1500)
+    check('clearing the plan starts from today again', page.get_by_role('button', name=friday).count() == 0)
+
     # «رو به پایان»: one tap from the home page shows only shows in their last five days.
     def one_closing(body):
         def dated(g, closing):
