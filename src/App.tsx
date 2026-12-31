@@ -11,6 +11,7 @@ import {
 import { optimizeGalleryRoute, calculateFixedRoute } from './utils/routeOptimizer';
 import { readGalleryParam, findLinkedGallery, isRouteForSelection, withFreshStops } from './utils/sharedLinks';
 import { splitForRoute } from './utils/routeEligibility';
+import { NOW_CHOICE, visitDate, startMinutes, type VisitChoice } from './utils/visit';
 import { dedupeGalleries } from './utils/dedupeGalleries';
 import { applyDataCorrections, isShownInTehran } from './utils/dataCorrections';
 import { useLocale } from './i18n/LocaleContext';
@@ -404,11 +405,16 @@ export default function App() {
   // Route builders held by older callbacks (ready tours, walk/drive switch) must see today's choice.
   const routeAnywayRef = useRef(routeAnyway);
   routeAnywayRef.current = routeAnyway;
+  // The planned day and hour. Not saved: a stored «tomorrow» would be wrong on the next visit.
+  const [visit, setVisit] = useState<VisitChoice>(NOW_CHOICE);
+  const visitRef = useRef(visit);
+  visitRef.current = visit;
   const { route: routeGalleries, aside: setAsideGalleries } = useMemo(
-    () => splitForRoute(selectedGalleries, routeAnyway),
-    [selectedGalleries, routeAnyway]
+    () => splitForRoute(selectedGalleries, routeAnyway, visitDate(visit)),
+    [selectedGalleries, routeAnyway, visit]
   );
-  const routeKey = routeGalleries.map((g) => g.id).sort((a, b) => a - b).join(',');
+  // A new day or hour re-times the route even when the same galleries stay in it.
+  const routeKey = `${routeGalleries.map((g) => g.id).sort((a, b) => a - b).join(',')}@${visit.day}:${visit.hour ?? ''}`;
   const routeKeyRef = useRef(routeKey);
   routeKeyRef.current = routeKey;
   useEffect(() => {
@@ -500,8 +506,8 @@ export default function App() {
   }, [travelMode]);
 
   const currentCuratedTours = useMemo(() => {
-    return getCuratedToursByMode(galleries, curatedTourMode, travelMode, locale);
-  }, [galleries, curatedTourMode, travelMode, locale]);
+    return getCuratedToursByMode(galleries, curatedTourMode, travelMode, locale, visitDate(visit));
+  }, [galleries, curatedTourMode, travelMode, locale, visit]);
 
   const neighborhoods = useMemo(() => {
     const byLabel = new Map<string, { value: string; label: string }>();
@@ -860,7 +866,7 @@ export default function App() {
     overrideGalleries?: Gallery[]
   ): Promise<RouteOptimizationResult | null> => {
     const requested = overrideGalleries || selectedGalleries;
-    const listToOptimize = splitForRoute(requested, routeAnywayRef.current).route;
+    const listToOptimize = splitForRoute(requested, routeAnywayRef.current, visitDate(visitRef.current)).route;
     const hasCustomStart = Boolean(origin && origin.lat !== 0);
     const minRequired = hasCustomStart ? 1 : 2;
     // Also drops any slower build still running for the previous list.
@@ -888,10 +894,6 @@ export default function App() {
         }
       })();
 
-      const now = new Date();
-      const currentMins = now.getHours() * 60 + now.getMinutes();
-      const startTimeMin = currentMins >= 11 * 60 && currentMins <= 20 * 60 ? currentMins : 16 * 60;
-
       const result = await optimizeGalleryRoute(listToOptimize, {
         mode,
         isRoundTrip,
@@ -899,7 +901,8 @@ export default function App() {
         customStart,
         startGalleryId: startId,
         endGalleryId: endId,
-        startTime: startTimeMin,
+        startTime: startMinutes(visitRef.current),
+        visitDate: visitDate(visitRef.current),
         dwellMinutes: savedDuration,
         locale
       });
@@ -1300,7 +1303,7 @@ export default function App() {
       setTravelMode(newMode);
 
       // Check whether current selected galleries correspond to any curated tour
-      const drivingTours = getCuratedToursByMode(galleries, curatedTourMode, 'driving', locale);
+      const drivingTours = getCuratedToursByMode(galleries, curatedTourMode, 'driving', locale, visitDate(visitRef.current));
       const currentDrivingTour = drivingTours.find(
         (t) =>
           t.galleryIds.length > 0 &&
@@ -1309,7 +1312,7 @@ export default function App() {
       );
 
       if (newMode === 'walking') {
-        const walkingTours = getCuratedToursByMode(galleries, curatedTourMode, 'walking', locale);
+        const walkingTours = getCuratedToursByMode(galleries, curatedTourMode, 'walking', locale, visitDate(visitRef.current));
 
         if (currentDrivingTour) {
           // Find matching walkable tour or subset (e.g. Elahiyeh 3 instead of 4)
@@ -1346,7 +1349,7 @@ export default function App() {
       } else {
         // Switching to driving mode
         // If current tour was a trimmed walking tour (e.g. Elahiyeh 3), restore full driving tour (Elahiyeh 4)
-        const walkingTours = getCuratedToursByMode(galleries, curatedTourMode, 'walking', locale);
+        const walkingTours = getCuratedToursByMode(galleries, curatedTourMode, 'walking', locale, visitDate(visitRef.current));
         const currentWalkingTour = walkingTours.find(
           (t) =>
             t.galleryIds.length > 0 &&
@@ -2072,6 +2075,11 @@ export default function App() {
                   routeResult={routeResult}
                   selectedGalleries={selectedGalleries}
                   setAsideGalleries={setAsideGalleries}
+                  visit={visit}
+                  onVisitChange={(next) => {
+                    setVisit(next);
+                    track('visit_time_changed', { day_offset: next.day, hour: next.hour ?? 'default' });
+                  }}
                   onRouteAnyway={(id) => {
                     setRouteAnywayIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
                     track('route_anyway_added', { gallery_id: id });

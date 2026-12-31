@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { isClosedToday } from '../utils/galleryHours';
 import { setAsideReason, type SetAsideReason } from '../utils/routeEligibility';
+import { visitDate, visitDayLabel, visitHourLabel, VISIT_DAYS, VISIT_HOURS, type VisitChoice } from '../utils/visit';
 import { RouteOptimizationResult, Gallery, CustomOrigin } from '../types/gallery';
 import { useLocale } from '../i18n/LocaleContext';
 import {
@@ -67,6 +68,8 @@ import {
 const VISIT_OPTIONS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60];
 
 interface RouteSummaryPanelProps {
+  visit: VisitChoice;
+  onVisitChange: (visit: VisitChoice) => void;
   routeResult: RouteOptimizationResult | null;
   selectedGalleries: Gallery[];
   setAsideGalleries?: { gallery: Gallery; reason: SetAsideReason }[];
@@ -98,6 +101,8 @@ interface RouteSummaryPanelProps {
 }
 
 export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
+  visit,
+  onVisitChange,
   routeResult,
   selectedGalleries,
   setAsideGalleries = [],
@@ -135,8 +140,8 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
     isEn ? formatArtistNameEn(ex.artist, ex.artistEn) : (ex.artist || '');
   const hubs = isEn ? TEHRAN_START_HUBS_EN : TEHRAN_START_HUBS;
   const reasonText: Record<SetAsideReason, string> = isEn
-    ? { 'closed-today': 'Closed today', 'not-yet-open': 'Exhibition has not opened yet', 'show-ended': 'Exhibition has ended', 'no-show': 'No exhibition listed' }
-    : { 'closed-today': 'امروز تعطیل است', 'not-yet-open': 'نمایشگاه هنوز باز نشده', 'show-ended': 'نمایشگاه پایان‌یافته', 'no-show': 'نمایشگاهی ثبت نشده' };
+    ? { 'closed-today': visit.day ? 'Closed that day' : 'Closed today', 'not-yet-open': 'Exhibition has not opened yet', 'show-ended': 'Exhibition has ended', 'no-show': 'No exhibition listed' }
+    : { 'closed-today': visit.day ? 'آن روز تعطیل است' : 'امروز تعطیل است', 'not-yet-open': 'نمایشگاه هنوز باز نشده', 'show-ended': 'نمایشگاه پایان‌یافته', 'no-show': 'نمایشگاهی ثبت نشده' };
   const routeSelected = selectedGalleries.filter((g) => !setAsideGalleries.some((a) => a.gallery.id === g.id));
   const getOriginDisplayName = (orig?: { name: string; lat: number; lng: number; type?: string } | null) =>
     normalizeOriginNameForLocale(orig, isEn);
@@ -280,7 +285,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
     const ids = routeResult.orderedGalleries.map((g) => g.id).join(',');
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://artgasht.com';
     // Stops the sender put back: the friend's route takes them too.
-    const any = routeResult.orderedGalleries.filter((g) => setAsideReason(g)).map((g) => g.id).join(',');
+    const any = routeResult.orderedGalleries.filter((g) => setAsideReason(g, visitDate(visit))).map((g) => g.id).join(',');
     const query = `g=${ids}${any ? `&any=${any}` : ''}&mode=${mode === 'walking' ? 'walk' : 'drive'}&utm_source=invite&utm_medium=share&utm_campaign=intro`;
     let url = `${origin}/${isEn ? 'en' : ''}?${query}`;
     try {
@@ -491,6 +496,31 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                     ? <Navigation className={`w-3.5 h-3.5 text-emerald-600 ${isLocatingGps ? 'animate-spin' : ''}`} />
                     : <MapPin className="w-3.5 h-3.5 text-[#3D5B99]" />
                 }
+                className="w-full text-xs"
+                buttonClassName="w-full"
+                size="sm"
+              />
+            </div>
+            {/* روز و ساعت بازدید: باز/بسته و افتتاح‌شدن برای همان روز حساب می‌شود */}
+            <div className="clay-card p-3 bg-[#f0f3f8] dark:bg-stone-900/90 rounded-2xl border border-[#E1E1E1]/80 dark:border-stone-800 space-y-2.5 shadow-xs">
+              <div className="flex items-center justify-between px-1 gap-2">
+                <span className="text-sm font-bold text-stone-700 dark:text-stone-300 flex items-center gap-1.5 whitespace-nowrap">
+                  <Clock className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>{isEn ? 'When' : 'زمان بازدید'}</span>
+                </span>
+              </div>
+              <ClayDropdown
+                value={String(visit.day)}
+                onChange={(value) => onVisitChange({ ...visit, day: Number(value) })}
+                options={Array.from({ length: VISIT_DAYS }, (_, day) => ({ value: String(day), label: visitDayLabel(day, isEn) }))}
+                className="w-full text-xs"
+                buttonClassName="w-full"
+                size="sm"
+              />
+              <ClayDropdown
+                value={visit.hour === null ? '' : String(visit.hour)}
+                onChange={(value) => onVisitChange({ ...visit, hour: value ? Number(value) : null })}
+                options={[null, ...VISIT_HOURS].map((hour) => ({ value: hour === null ? '' : String(hour), label: visitHourLabel(hour, visit.day, isEn) }))}
                 className="w-full text-xs"
                 buttonClassName="w-full"
                 size="sm"
@@ -980,15 +1010,17 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                             </div>
                           </div>
 
-                          {isClosedToday(gallery.id) && (
+                          {isClosedToday(gallery.id, visitDate(visit)) && (
                             <div data-testid="closed-today" className="flex items-center gap-1.5 text-sm font-bold text-rose-700 dark:text-rose-300">
                               <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                              <span>{isEn ? 'This gallery is closed today' : 'این گالری امروز تعطیل است'}</span>
+                              <span>{visit.day
+                                ? (isEn ? 'This gallery is closed that day' : 'این گالری آن روز تعطیل است')
+                                : (isEn ? 'This gallery is closed today' : 'این گالری امروز تعطیل است')}</span>
                             </div>
                           )}
 
                           {(() => {
-                            const reason = setAsideReason(gallery);
+                            const reason = setAsideReason(gallery, visitDate(visit));
                             return reason && reason !== 'closed-today' ? (
                               <div className="flex items-center gap-1.5 text-sm font-bold text-rose-700 dark:text-rose-300">
                                 <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -1010,7 +1042,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                             </div>
                           )}
 
-                          {scheduledStop && !isClosedToday(gallery.id) && (
+                          {scheduledStop && !isClosedToday(gallery.id, visitDate(visit)) && (
                             <div className="flex items-center gap-x-2.5 gap-y-1.5 flex-wrap text-sm tabular-nums">
                               <span className="inline-flex items-center gap-1 font-bold text-stone-700 dark:text-stone-200 whitespace-nowrap">
                                 <Clock className="w-4 h-4 text-[#3D5B99] dark:text-[#A3C2E4] shrink-0" aria-hidden="true" />

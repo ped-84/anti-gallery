@@ -381,15 +381,16 @@ export function getCuratedToursByMode(
   allGalleries: Gallery[],
   mode: CuratedTourFilterMode = 'openings-only',
   travelMode: 'driving' | 'walking' = 'driving',
-  locale: Locale = 'fa'
+  locale: Locale = 'fa',
+  on?: Date
 ): PersianCuratedTour[] {
   if (!allGalleries || allGalleries.length === 0) return [];
 
-  // A gallery closed today is left out of the ready-made tours (it can still be added by hand).
-  allGalleries = allGalleries.filter((g) => !isClosedToday(g.id));
+  // A gallery closed on the visit day is left out of the ready-made tours (it can still be added by hand).
+  allGalleries = allGalleries.filter((g) => !isClosedToday(g.id, on));
 
   if (mode === 'openings-only') {
-    const dynamicOpeningRoutes = getCuratedRoadRoutes(allGalleries, travelMode, 'openings-only', locale);
+    const dynamicOpeningRoutes = getCuratedRoadRoutes(allGalleries, travelMode, 'openings-only', locale, on);
     if (dynamicOpeningRoutes.length > 0) {
       return dynamicOpeningRoutes
         .map((r) => roadRouteToPersianTour(r, true, travelMode, locale))
@@ -428,7 +429,7 @@ export function getCuratedToursByMode(
   const existingEnLabels = new Set(filteredStatic.map((t) => t.neighborhood.trim()));
 
   if (mode === 'all-active') {
-    const dynamicActiveRoutes = getCuratedRoadRoutes(allGalleries, travelMode, 'all-active', 'fa');
+    const dynamicActiveRoutes = getCuratedRoadRoutes(allGalleries, travelMode, 'all-active', 'fa', on);
     const representedHubs = new Set<string>([...existingFaLabels, ...existingEnLabels]);
     for (const r of dynamicActiveRoutes) {
       const enLabel = getRoadRouteLabelEn(r.label).trim();

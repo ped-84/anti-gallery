@@ -267,6 +267,22 @@ with sync_playwright() as p:
         stops_in = [len(re.findall(r'%7C', h)) + 1 + (1 if 'waypoints=' in h else 0) for h in links]
         check(f'[{tag}] five stops: every stop is in a Google Maps link', len(links) == want and sum(stops_in) == 5, f'{links}')
 
+    # Choosing another day: a show that opens tomorrow enters the route when the visit is for Friday.
+    def opens_friday(body):
+        return [dict(g, activeExhibition=dict(g['activeExhibition'], openingDate='جمعه ۱۱ دی'), exhibitions=[])
+                if g['id'] == 752 and g.get('activeExhibition') else g for g in body]
+
+    page = page_for(browser, old_tour=True, galleries=opens_friday)
+    page.goto(f'{BASE}/')
+    page.wait_for_timeout(5000)
+    before = aside(page)
+    page.get_by_role('button', name='امروز، پنجشنبه ۱۰ دی').first.click()
+    page.get_by_role('option', name='فردا، جمعه ۱۱ دی').or_(page.get_by_role('button', name='فردا، جمعه ۱۱ دی')).first.click()
+    page.wait_for_timeout(4000)
+    check('a show opening tomorrow is set aside today and routed for Friday',
+          'هنوز باز نشده' in before and not aside(page) and 'توالی توقف‌ها (۳ گالری)' in panel(page),
+          f'before {before[:120]!r} after {aside(page)[:120]!r} {panel(page)[-200:]}')
+
     # Findings of the 1.255 review.
     button = 'با این حال در مسیر بگذار'
     stops = 'توالی توقف‌ها (۴ گالری)'

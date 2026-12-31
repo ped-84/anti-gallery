@@ -655,10 +655,16 @@ function pickBestWalkableChain(matched: Gallery[], maxHopKm: number): Gallery[] 
  * (either THIS WEEK's openings or all non-expired active exhibitions).
  * Guarantees hubs with fewer than 2 galleries are omitted.
  */
-/** Ready-made road routes; a gallery closed today is never a stop on one. */
-export function getCuratedRoadRoutes(...args: Parameters<typeof buildRoadRoutes>): RoadRoute[] {
-  return buildRoadRoutes(...args)
-    .map((r) => ({ ...r, galleryIds: r.galleryIds.filter((id) => !isClosedToday(id)) }))
+/** Ready-made road routes; a gallery closed on the visit day (`on`, default today) is never a stop on one. */
+export function getCuratedRoadRoutes(
+  allGalleries: Parameters<typeof buildRoadRoutes>[0],
+  travelMode?: Parameters<typeof buildRoadRoutes>[1],
+  filterMode?: Parameters<typeof buildRoadRoutes>[2],
+  locale?: Parameters<typeof buildRoadRoutes>[3],
+  on?: Date
+): RoadRoute[] {
+  return buildRoadRoutes(allGalleries, travelMode, filterMode, locale)
+    .map((r) => ({ ...r, galleryIds: r.galleryIds.filter((id) => !isClosedToday(id, on)) }))
     .filter((r) => r.galleryIds.length >= 2);
 }
 

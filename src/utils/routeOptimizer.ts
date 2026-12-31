@@ -770,6 +770,8 @@ export interface RouteOptimizerOptions {
   startGalleryId?: number | null;
   endGalleryId?: number | null;
   startTime?: string | number;
+  /** The day the visit is planned for; gallery hours are read for it. */
+  visitDate?: Date;
   dwellMinutes?: number;
   locale?: Locale;
 }
@@ -868,7 +870,7 @@ export async function optimizeGalleryRoute(
       lng: p.lng,
       openingHoursText: isCustom
         ? '00:00 الی 23:59'
-        : (p.gallery && todayHoursText(p.gallery.id)) || p.gallery?.hoursFa || p.gallery?.hours || p.gallery?.activeExhibition?.openingHours,
+        : (p.gallery && todayHoursText(p.gallery.id, options.visitDate)) || p.gallery?.hoursFa || p.gallery?.hours || p.gallery?.activeExhibition?.openingHours,
       dwellMinutes: isCustom ? 0 : dwellMinutes,
       minDwellMinutes: isCustom ? 0 : Math.max(15, Math.floor(dwellMinutes * 0.5)),
       priority: 1.0
