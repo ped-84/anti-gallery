@@ -69,13 +69,13 @@ export const EXHIBITION_CORRECTIONS: Record<number, ExhibitionCorrection> = {
   21798: { artist: 'سارا گلستانی', artistEn: 'Sara Golestani', type: 'نمایشگاه انفرادی' },
   // Opening 11 Dey: the announced record says only «نمایشگاه انفرادی»; name from the darz record of the same show.
   21808: { title: 'امتداد یک امکان', artist: 'بهارک کشانی', artistEn: 'Baharak Keshani', type: 'نمایشگاه انفرادی' },
-  // Opening day, 4 Dey 1405: hours from each gallery's poster or own post (checked 4 Dey);
-  // the feed had other hours for these shows.
   // Posters of the 11 Dey 1405 openings (checked 10 Dey): Shirin prints «جمعه‌ها: ۱۶ - ۲۰» for both
   // spaces, and the Ev poster reads «امتداد یک امکان» (the feeds say «مکان», under two ids).
   21806: { openingHours: '16 الی 20' },
   21807: { openingHours: '16 الی 20' },
   [-217446]: { title: 'امتداد یک امکان' },
+  // Opening day, 4 Dey 1405: hours from each gallery's poster or own post (checked 4 Dey);
+  // the feed had other hours for these shows.
   21772: { openingHours: '16 الی 22' },
   21773: { openingHours: '16 الی 20' },
   21776: { openingHours: '16 الی 20' },

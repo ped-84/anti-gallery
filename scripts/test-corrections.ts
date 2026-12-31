@@ -44,6 +44,8 @@ const [ev, shirin, shirin2] = applyDataCorrections([
   gallery(35, ex(21807, '11 الی 19')),
 ]);
 assert.equal(ev.activeExhibition?.title, 'امتداد یک امکان');
+const [evSeed] = applyDataCorrections([gallery(443, { ...ex(-217446, '16 الی 20'), title: 'امتداد یک مکان' })]);
+assert.equal(evSeed.activeExhibition?.title, 'امتداد یک امکان');
 assert.equal(shirin.activeExhibition?.openingHours, '16 الی 20');
 assert.equal(shirin2.activeExhibition?.openingHours, '16 الی 20');
 assert.deepEqual(GALLERY_HOURS[35]?.week, GALLERY_HOURS[18].week);
