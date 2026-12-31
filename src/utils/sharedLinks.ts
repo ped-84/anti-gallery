@@ -27,3 +27,14 @@ export function isRouteForSelection(builtForIds: number[], selectedIds: number[]
   const selected = new Set(relevant);
   return builtForIds.every((id) => selected.has(id));
 }
+
+/**
+ * A route keeps the gallery objects it was built from. When the list is replaced (the server list
+ * arriving after first paint) its stops must show the new data. Returns the same route object when
+ * nothing changed, so setting it again does not re-render.
+ */
+export function withFreshStops<T extends { orderedGalleries: Gallery[] }>(route: T, galleries: Gallery[]): T {
+  const byId = new Map(galleries.map((g) => [g.id, g]));
+  const stops = route.orderedGalleries.map((g) => byId.get(g.id) || g);
+  return stops.every((g, i) => g === route.orderedGalleries[i]) ? route : { ...route, orderedGalleries: stops };
+}

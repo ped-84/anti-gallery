@@ -9,7 +9,7 @@ import {
   getShortCuratedTourTitle
 } from './data/curatedTours';
 import { optimizeGalleryRoute, calculateFixedRoute } from './utils/routeOptimizer';
-import { readGalleryParam, findLinkedGallery, isRouteForSelection } from './utils/sharedLinks';
+import { readGalleryParam, findLinkedGallery, isRouteForSelection, withFreshStops } from './utils/sharedLinks';
 import { dedupeGalleries } from './utils/dedupeGalleries';
 import { applyDataCorrections, isShownInTehran } from './utils/dataCorrections';
 import { useLocale } from './i18n/LocaleContext';
@@ -895,6 +895,13 @@ export default function App() {
       }
     }
   };
+
+  // A route built from the bundled list must show the server's data once it arrives, also when
+  // the route itself is answered after the list (that is why routeResult is a dependency).
+  useEffect(() => {
+    // Functional update: never write back an older route over a newer one.
+    setRouteResult((current) => (current ? withFreshStops(current, galleries) : current));
+  }, [galleries, routeResult]);
 
   // Sync state changes to localStorage
   useEffect(() => {

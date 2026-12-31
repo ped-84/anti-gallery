@@ -4,11 +4,13 @@
 External requests are blocked; the routing service answers late, so a stale route can show up.
 """
 import json, sys, time
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:3100'
 SHOTS = sys.argv[2] if len(sys.argv) > 2 else None
 OLD = [193, 752, 28]
+BUNDLE = Path(__file__).resolve().parent.parent / 'src' / 'data' / 'galleries.json'
 failed = []
 
 
@@ -157,6 +159,30 @@ with sync_playwright() as p:
     page.goto(f'{BASE}/?gallery=999999999')
     page.wait_for_timeout(4000)
     check('unknown gallery id opens nothing and does not crash', page.get_by_role('dialog').count() == 0 and not page.errors, str(page.errors[:2]))
+
+    # A saved tour must show the shows the server knows now, not the ones frozen in the bundle.
+    def newer_shows(body):
+        out = []
+        for g in body:
+            if g['id'] == 28:
+                g = dict(g, activeExhibition=dict(g.get('activeExhibition') or {}, title='نمایشگاه تازه آزمون', titleFa='نمایشگاه تازه آزمون'))
+            if g['id'] == 752:
+                g = {k: v for k, v in g.items() if k != 'activeExhibition'}
+                g['exhibitions'] = []
+            out.append(g)
+        return out
+
+    bundled = {g['id']: g for g in json.load(open(BUNDLE, encoding='utf-8'))}
+    gone_title = (bundled[752].get('activeExhibition') or {}).get('title', '')
+    page = page_for(browser, old_tour=True, galleries=newer_shows)
+    page.goto(f'{BASE}/')
+    page.wait_for_timeout(5000)
+    text = panel(page)
+    check('saved tour shows the show the server has now', 'نمایشگاه تازه آزمون' in text, text[:600].replace('\n', ' | '))
+    if gone_title:
+        check('saved tour drops a show the server no longer has', gone_title not in text, gone_title)
+    else:
+        print('- skipped: gallery 752 has no show in the bundle today')
 
     browser.close()
 

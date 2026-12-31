@@ -1,5 +1,6 @@
 # آرت‌گشت (Art Gasht / anti-gallery) — مستند مرجع پروژه
 
+> v1.254: route stops refresh when the server list arrives (`withFreshStops` in `src/utils/sharedLinks.ts`), so a saved tour no longer shows the shows frozen in the bundle.
 > v1.253: the Instagram page is back, so the popup is on again (`INSTAGRAM_POPUP_PAUSED = false`).
 
 > v1.252: the Instagram follow popup is off while the page is suspended (`INSTAGRAM_POPUP_PAUSED` in `src/utils/instagram.ts`; to switch back, set it false and update the pause test). While paused, `?popup=instagram` shows nothing. The footer link stays.
