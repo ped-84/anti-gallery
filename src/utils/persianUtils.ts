@@ -437,10 +437,12 @@ export function latestOpeningScore(openingDates: (string | undefined)[], now: Da
   if (!scores.length) return 0;
   const today = getTodayPersianScore(now);
   const due = scores.filter((s) => s <= limit);
+  if (!due.length) return limit;
+  const top = Math.max(...due);
   // One lone early announcement does not push last Friday's openings off the list.
-  const coming = due.filter((s) => s > today).length;
-  const pool = coming >= 2 ? due : due.filter((s) => s <= today);
-  return pool.length ? Math.max(...pool) : limit;
+  if (top <= today || due.filter((s) => s >= top - 2).length >= 2) return top;
+  const past = due.filter((s) => s <= today);
+  return past.length ? Math.max(...past) : top;
 }
 
 /** true for an announced show: its opening day is still ahead. */
