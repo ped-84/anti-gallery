@@ -1,5 +1,6 @@
 # آرت‌گشت (Art Gasht / anti-gallery) — مستند مرجع پروژه
 
+> v1.255: the route takes only galleries that are open today and have a current show (`src/utils/routeEligibility.ts`). The others are listed under the route with a reason and «با این حال در مسیر بگذار» (kept in `artgasht_route_anyway`, expires with the saved tour; GA4 event `route_anyway_added`). A show whose opening date is after today counts as not open yet. A shared link carries the put-back ids in `any=`.
 > v1.254: route stops refresh when the server list arrives (`withFreshStops` in `src/utils/sharedLinks.ts`), so a saved tour no longer shows the shows frozen in the bundle.
 > v1.253: the Instagram page is back, so the popup is on again (`INSTAGRAM_POPUP_PAUSED = false`).
 
