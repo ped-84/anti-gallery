@@ -77,11 +77,12 @@ function weekdayFa(dateS) {
 
 /** Announced shows the site takes: the ones opening within a week, so «این هفته» stays this week. */
 const UPCOMING_DAYS = 7;
-function takeUpcoming(events, known, now = new Date()) {
+function takeUpcoming(events, known, now = new Date(), stored = new Set()) {
   const seen = new Set(known.map((e) => e.Id));
   return events.filter((e) => {
     const days = daysUntilStart(e.DateS, now);
-    if (days === null || days < 0 || days > UPCOMING_DAYS || seen.has(e.Id)) return false;
+    // A show we already hold is read again however far it moved, so a postponed one gets its new date.
+    if (days === null || days < 0 || (days > UPCOMING_DAYS && !stored.has(e.Id)) || seen.has(e.Id)) return false;
     seen.add(e.Id);
     return true;
   });

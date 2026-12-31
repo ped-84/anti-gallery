@@ -1,4 +1,5 @@
 import { Exhibition, Gallery } from '../types/gallery';
+import { isNotYetOpen } from './persianUtils';
 
 /**
  * Public-view clean-up for data merged from several sources (galleryinfo, Telegram, darz, manual).
@@ -59,7 +60,8 @@ function dedupeExhibitions(list: Exhibition[]): Exhibition[] {
   const best = new Map<string, Exhibition>();
   const order: string[] = [];
   for (const ex of list) {
-    const key = titleKey(ex) || `id:${ex.eventId}`;
+    // An announced show never replaces the running one of the same title («بدون عنوان»).
+    const key = `${titleKey(ex) || `id:${ex.eventId}`}${isNotYetOpen(ex) ? ':next' : ''}`;
     const prev = best.get(key);
     if (!prev) {
       best.set(key, ex);

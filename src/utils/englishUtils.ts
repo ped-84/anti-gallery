@@ -302,9 +302,9 @@ export function getExhibitionStatusEn(
     };
   }
 
-  if (isThisWeek) {
+  if (isThisWeek || openScore > todayScore) {
     return {
-      isThisWeek: true,
+      isThisWeek,
       isExpired: false,
       isClosingToday: false,
       isClosingSoon: false,

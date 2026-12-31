@@ -267,7 +267,11 @@ with sync_playwright() as p:
             one = dict(g.get('activeExhibition') or {'eventId': g['id'], 'title': 'نمایشگاه آزمون', 'artist': ''},
                        openingDate=opening, closingDate='29 اسفند 1499', fullDateRange='')
             return dict(g, activeExhibition=one, exhibitions=[one])
-        return [show(g) if g['id'] in (65, 443, 24, 406) else g for g in body]
+        def undated(g):  # no other opening may move the week the tour is built from
+            one = g.get('activeExhibition')
+            return dict(g, activeExhibition=dict(one, openingDate=''), exhibitions=[]) if one else g
+
+        return [show(g) if g['id'] in (65, 443, 24, 406) else undated(g) for g in body]
 
     page = page_for(browser, galleries=this_week)
     page.goto(f'{BASE}/')
@@ -289,7 +293,7 @@ with sync_playwright() as p:
     anyway = page.evaluate("JSON.parse(localStorage.getItem('artgasht_route_anyway') || '[]')")
     in_route = page.evaluate("JSON.parse(localStorage.getItem('gallerygardi_ordered_ids') || '[]')")
     check('a put-back gallery stays in the route when the ready tour is tapped again',
-          anyway and all(i in in_route for i in anyway), f'{labels[:12]} anyway {anyway} route {in_route} | {panel(page)[-300:]}')
+          anyway == [24] and 24 in in_route, f'{labels[:12]} anyway {anyway} route {in_route} | {panel(page)[-300:]}')
 
     page = page_for(browser, galleries=no_show(752))
     page.goto(f'{BASE}/?g=193,752,28&any=752&mode=drive')

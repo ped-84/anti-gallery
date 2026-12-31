@@ -532,14 +532,16 @@ async function main() {
       // Announced shows («نمایشگاه‌های آینده»): without them an opening appears only once it is
       // already running. A failure here must not throw away the current list just read.
       try {
+        // Without current shows the read is broken; announced ones alone must not pass the empty guard.
         const announced = [];
-        for (let from = 0; from < count * 10; from += count) {
+        for (let from = 0; allEvents.length > 0 && from < count * 10; from += count) {
           const batch = await fetchEventsWithRetry(from, count, 2, 'upcoming');
           if (!batch || batch.length === 0) break;
           announced.push(...batch);
           if (batch.length < count) break;
         }
-        const taken = takeUpcoming(announced, allEvents);
+        const stored = new Set((readJsonArraySafe(PERSISTENT_EXHIBITIONS) || readJsonArraySafe(SRC_EXHIBITIONS) || []).map((x) => x && x.eventId));
+        const taken = takeUpcoming(announced, allEvents, new Date(), stored);
         allEvents.push(...taken);
         console.log(`[Sync] ${taken.length} announced shows opening within a week (of ${announced.length} listed).`);
       } catch (err) {

@@ -32,3 +32,8 @@ test('only shows opening within a week are taken, once each', () => {
   assert.equal(rules.weekdayFa('2027-01-01T00:00:00'), 'جمعه');
   assert.equal(rules.weekdayFa('2027-01-02T00:00:00'), 'شنبه');
 });
+
+test('a stored show that moved further out is still read, so it gets its new date', () => {
+  const taken = rules.takeUpcoming([{ Id: 7, DateS: '2027-01-29T00:00:00' }], [], new Date('2026-12-31T12:00:00Z'), new Set([7]));
+  assert.deepEqual(taken.map((x: { Id: number }) => x.Id), [7]);
+});

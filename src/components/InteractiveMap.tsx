@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { Gallery, RouteOptimizationResult } from '../types/gallery';
-import { toPersianDigits, getGalleryDisplayName, parsePersianDateToScore, isThisWeekOpening, isLatestOpeningBatchThisWeek, isExhibitionExpired } from '../utils/persianUtils';
+import { toPersianDigits, getGalleryDisplayName, parsePersianDateToScore, isThisWeekOpening, isLatestOpeningBatchThisWeek, isExhibitionExpired, latestOpeningScore, isNotYetOpen } from '../utils/persianUtils';
 import { getGalleryDisplayNameEn, normalizeOriginNameForLocale } from '../utils/englishUtils';
 import { useLocale } from '../i18n/LocaleContext';
 import { Navigation, Compass, Car, ShieldAlert } from 'lucide-react';
@@ -168,10 +168,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
   // Compute maximum Persian opening score for the current Friday cycle
   const maxOpeningScore = useMemo(() => {
-    const scores = galleries
-      .map((g) => parsePersianDateToScore(g.activeExhibition?.openingDate))
-      .filter((s) => s > 0);
-    return scores.length > 0 ? Math.max(...scores) : 0;
+    return latestOpeningScore(galleries.map((g) => g.activeExhibition?.openingDate));
   }, [galleries]);
 
   // Aggregate galleries by physical building / venue coordinates
@@ -194,7 +191,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     galleries.forEach((g) => {
       if (isThisWeekOpening(g.activeExhibition?.openingDate, maxOpeningScore)) openings++;
       const hasPoster = Boolean(g.posterImage || g.activeExhibition?.poster);
-      if (hasPoster && !(g.activeExhibition && isExhibitionExpired(g.activeExhibition))) active++;
+      if (hasPoster && !(g.activeExhibition && (isExhibitionExpired(g.activeExhibition) || isNotYetOpen(g.activeExhibition)))) active++;
     });
     return { openingsCount: openings, activeCount: active, allCount: galleries.length };
   }, [galleries, maxOpeningScore]);

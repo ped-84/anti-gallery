@@ -22,6 +22,8 @@ import {
   parsePersianDateToScore,
   isThisWeekOpening,
   isExhibitionExpired,
+  latestOpeningScore,
+  isNotYetOpen,
   isLatestOpeningBatchThisWeek,
   normalizeForSearch,
   searchIncludes,
@@ -455,16 +457,13 @@ export default function App() {
     return galleries.filter((g) => {
       const hasPoster = Boolean(g.posterImage || g.activeExhibition?.poster);
       if (!hasPoster) return false;
-      if (g.activeExhibition && isExhibitionExpired(g.activeExhibition)) return false;
+      if (g.activeExhibition && (isExhibitionExpired(g.activeExhibition) || isNotYetOpen(g.activeExhibition))) return false;
       return true;
     }).length;
   }, [galleries]);
 
   const maxOpeningScore = useMemo(() => {
-    const scores = galleries
-      .map((g) => parsePersianDateToScore(g.activeExhibition?.openingDate))
-      .filter((s) => s > 0);
-    return scores.length > 0 ? Math.max(...scores) : 0;
+    return latestOpeningScore(galleries.map((g) => g.activeExhibition?.openingDate));
   }, [galleries]);
 
   const openingsAreThisWeek = useMemo(() => isLatestOpeningBatchThisWeek(maxOpeningScore), [maxOpeningScore]);
@@ -531,7 +530,7 @@ export default function App() {
         if (!hasPoster) {
           return false;
         }
-        if (gallery.activeExhibition && isExhibitionExpired(gallery.activeExhibition)) {
+        if (gallery.activeExhibition && (isExhibitionExpired(gallery.activeExhibition) || isNotYetOpen(gallery.activeExhibition))) {
           return false;
         }
       }
