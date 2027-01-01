@@ -53,6 +53,7 @@ Quality record for this repo under the qa-gate standard (master: ped-84/project-
 - Open, older than 1.255: a manual stop order is lost on reload.
 
 ## Escapes
+- 11 Dey 1405 (reported by Pedram from his phone): the header and the map tab scrolled away, so the map could not be reached from a long route; route dropdown text was 13px. Lens: navigation on a phone. Test: `scripts/test-mobile-nav.ts` (qa/gate.sh). Fixed in 1.259.
 - 10 Dey 1405 (Instagram check of galleries without a show): openings announced for the next day were missing: the sync asked galleryinfo only for running shows, never for «نمایشگاه‌های آینده». Lens: completeness of data. Test: `scripts/test-show-order.ts` (qa/gate.sh). Fixed in 1.256.
 - 10 Dey 1405 (independent review of 1.256, before release): an announced show took «این هفته» over, hid a running show with the same title, was listed as on now, and kept its old date when postponed. Lens: state over time. Tests: `scripts/test-announced.ts`, `scripts/test-show-order.ts` (qa/gate.sh). Fixed in 1.256.
 - 10 Dey 1405 (likely cause of what was seen on the live site 3 Dey; reproduced locally): a saved or linked tour showed finished shows on its stops, because the route kept the bundled gallery objects after the server list arrived. Lens: stale data on load. Tests: `scripts/test-shared-link.ts` (qa/gate.sh) and `scripts/e2e-links.py`. Fixed in 1.254.

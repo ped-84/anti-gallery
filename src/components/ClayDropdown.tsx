@@ -96,15 +96,15 @@ export const ClayDropdown: React.FC<ClayDropdownProps> = ({
         onClick={() => setIsOpen(!isOpen)}
         className={`clay-button clay-base text-stone-800 dark:text-white flex items-center justify-between gap-2 border border-[#E1E1E1] dark:border-stone-700 hover:border-[#3D5B99]/40 transition-all select-none focus:outline-none shadow-xs ${
           isSmall
-            ? 'min-w-[130px] sm:min-w-[150px] min-h-[38px] sm:min-h-[40px] py-1.5 sm:py-2 ps-3 pe-8 text-xs font-bold rounded-full'
+            ? 'min-w-[130px] sm:min-w-[150px] min-h-[44px] py-2 ps-3 pe-8 text-md font-bold rounded-full'
             : 'w-full min-w-[150px] sm:min-w-[180px] min-h-[46px] sm:min-h-[48px] py-2.5 sm:py-3 ps-4 pe-10 text-xs sm:text-sm font-bold rounded-full'
         } ${buttonClassName}`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
-        <div className="flex items-center gap-2 truncate">
+        <div className={`flex items-center gap-2 min-w-0 ${isSmall ? 'text-start leading-snug' : 'truncate'}`}>
           {prefix && <span className="text-[#3D5B99] dark:text-[#A3C2E4] shrink-0">{prefix}</span>}
-          <span className="truncate">
+          <span className={isSmall ? '' : 'truncate'}>
             {selectedOption ? selectedOption.label : resolvedPlaceholder}
           </span>
           {selectedOption?.badge && (
@@ -144,7 +144,7 @@ export const ClayDropdown: React.FC<ClayDropdownProps> = ({
                   setIsOpen(false);
                 }}
                 className={`w-full text-start flex items-center justify-between gap-2 transition-all ${
-                  isSmall ? 'py-1.5 px-2.5 text-xs rounded-lg' : 'py-2 px-3 text-xs sm:text-sm rounded-xl'
+                  isSmall ? 'min-h-[44px] py-2 px-2.5 text-md rounded-lg' : 'py-2 px-3 text-xs sm:text-sm rounded-xl'
                 } font-bold ${
                   isSelected
                     ? 'bg-[#3D5B99]/10 text-[#3D5B99] dark:bg-[#A3C2E4]/15 dark:text-[#A3C2E4]'

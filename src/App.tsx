@@ -241,7 +241,14 @@ export default function App() {
     return 'catalog';
   });
 
+  // Where the visitor was in the list, so that coming back from the map does not lose it.
+  const listScrollRef = useRef<number | null>(null);
+  const tabRef = useRef(mobileActiveTabState);
+  tabRef.current = mobileActiveTabState;
+
   const setMobileActiveTab = useCallback((tab: 'catalog' | 'map') => {
+    if (tab === 'map' && tabRef.current === 'catalog') listScrollRef.current = window.scrollY;
+    tabRef.current = tab;
     setMobileActiveTabState(tab);
     try {
       sessionStorage.setItem(STORAGE_KEYS.MOBILE_TAB, tab);
@@ -1468,6 +1475,24 @@ export default function App() {
   const minRequired = hasCustomOrigin ? 1 : 2;
   const canOptimize = routeGalleries.length >= minRequired;
 
+  // The map sits above both lists: switching the tab alone leaves a visitor who is deep in the route looking at the same spot.
+  const showMapTab = useCallback(() => {
+    setMobileActiveTab('map');
+    setTimeout(() => {
+      document.getElementById('map-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }, [setMobileActiveTab]);
+
+  const showListTab = useCallback(() => {
+    if (tabRef.current === 'catalog') return;
+    setMobileActiveTab('catalog');
+    const saved = listScrollRef.current;
+    setTimeout(() => {
+      if (saved === null) listToolbarRef.current?.scrollIntoView({ block: 'start' });
+      else window.scrollTo({ top: saved });
+    }, 60);
+  }, [setMobileActiveTab]);
+
   const handleOptimizeClick = useCallback(async () => {
     if (!canOptimize || isOptimizing) return;
 
@@ -1508,7 +1533,7 @@ export default function App() {
   }, [canOptimize, routeResult, selectedGalleries.length, handleOptimizeClick, setMobileActiveTab]);
 
   return (
-    <div dir={dir} className="min-h-screen bg-[#f3f5f8] dark:bg-[#12151e] text-stone-800 dark:text-stone-100 flex flex-col font-sans transition-colors duration-200 overflow-x-hidden">
+    <div dir={dir} className="min-h-screen bg-[#f3f5f8] dark:bg-[#12151e] text-stone-800 dark:text-stone-100 flex flex-col font-sans transition-colors duration-200 overflow-x-clip">
       {/* Top Bar (Claymorphic with Stickdazzle Palette, Fully Responsive) */}
       <Header
         isDarkMode={isDarkMode}
@@ -1735,10 +1760,10 @@ export default function App() {
         </section>
 
         {/* Mobile Web App View Switcher (Visible on screens < lg, sticky) */}
-        <div className="lg:hidden sticky top-20 sm:top-22 md:top-24 z-30 bg-[#f3f5f8]/95 dark:bg-[#12151e]/95 backdrop-blur-md px-2.5 sm:px-3 py-2 border-y border-[#E1E1E1] dark:border-stone-800 flex items-stretch gap-2 rounded-2xl shadow-xs">
+        <div className="sticky-bars lg:hidden sticky top-20 sm:top-22 md:top-24 [@media(max-height:500px)]:top-0 z-30 bg-[#f3f5f8]/95 dark:bg-[#12151e]/95 backdrop-blur-md px-2.5 sm:px-3 py-2 border-y border-[#E1E1E1] dark:border-stone-800 flex items-stretch gap-2 rounded-2xl shadow-xs">
           <button
             type="button"
-            onClick={() => setMobileActiveTab('catalog')}
+            onClick={showListTab}
             className={`flex-1 h-12 min-h-[48px] px-2 sm:px-3 text-xs sm:text-sm font-bold rounded-full flex items-center justify-center gap-1.5 transition-all whitespace-nowrap shrink-0 ${
               mobileActiveTab === 'catalog'
                 ? 'clay-darkblue text-white shadow-sm'
@@ -1754,7 +1779,7 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={() => setMobileActiveTab('map')}
+            onClick={showMapTab}
             className={`flex-1 h-12 min-h-[48px] px-2 sm:px-3 text-xs sm:text-sm font-bold rounded-full flex items-center justify-center gap-1.5 transition-all whitespace-nowrap shrink-0 ${
               mobileActiveTab === 'map'
                 ? 'clay-orange text-white shadow-sm'
@@ -1771,7 +1796,10 @@ export default function App() {
         </div>
 
         {/* FULL-WIDTH IMMERSIVE MAP (Desktop, Tablet & Mobile) */}
-        <section className={`w-full ${mobileActiveTab === 'catalog' ? 'hidden lg:block' : 'block'}`}>
+        <section
+          id="map-section"
+          className={`scroll-under-bars w-full ${mobileActiveTab === 'catalog' ? 'hidden lg:block' : 'block'}`}
+        >
           <div className="h-[420px] sm:h-[480px] lg:h-[400px] w-full rounded-2xl overflow-hidden border border-[#E1E1E1] dark:border-stone-800 shadow-md">
             {(isMapActive && (isDesktop || mobileActiveTab === 'map')) ? (
               <Suspense
@@ -1826,7 +1854,7 @@ export default function App() {
           {/* START COLUMN: Gallery Directory, Search & Cards (7 cols on lg) */}
           <section className={`lg:col-span-7 flex flex-col space-y-4 sm:space-y-5 ${mobileActiveTab === 'map' ? 'hidden lg:flex' : 'flex'}`}>
             {/* Filter Toolbar (search is at the top of the page) */}
-            <div ref={listToolbarRef} className="clay-card scroll-mt-20 p-3.5 sm:p-4.5 bg-white dark:bg-[#181d27] border border-[#E1E1E1] dark:border-stone-800 space-y-3">
+            <div ref={listToolbarRef} className="scroll-under-bars clay-card p-3.5 sm:p-4.5 bg-white dark:bg-[#181d27] border border-[#E1E1E1] dark:border-stone-800 space-y-3">
               {/* View filter tabs & Controls (Authentic Claymorphic Segmented Control) */}
               <div className="space-y-2.5 w-full">
                 {/* 1. Sleek Claymorphic Segmented Control: 3 tabs on one line, no scroll, authentic Clay style */}
@@ -2117,10 +2145,10 @@ export default function App() {
             )}
           </section>
 
-          {/* END COLUMN: Route Summary Panel (5 cols on lg, sticky on desktop) */}
+          {/* END COLUMN: Route Summary Panel (5 cols on lg) */}
           <section
             id="route-summary-section"
-            className={`lg:col-span-5 flex flex-col space-y-4 sm:space-y-5 lg:sticky lg:top-24 scroll-mt-24 sm:scroll-mt-28 ${
+            className={`scroll-under-bars lg:col-span-5 flex flex-col space-y-4 sm:space-y-5 ${
               mobileActiveTab === 'catalog' ? 'hidden lg:flex' : 'flex'
             }`}
           >

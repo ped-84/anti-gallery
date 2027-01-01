@@ -784,6 +784,16 @@ a.mapboxgl-ctrl-logo,
   color-scheme: dark;
 }
 
+/* Room under the sticky header and tabs, for scroll targets and keyboard focus (WCAG 2.4.11).
+   Not scroll-padding on html: the browser then scrolls the page whenever a button inside the sticky bars is focused. */
+:root { --under-bars: 160px; }
+@media (min-width: 48rem) { :root { --under-bars: 176px; } }
+@media (min-width: 64rem) { :root { --under-bars: 104px; } }
+@media (max-height: 500px) { :root { --under-bars: 74px; } }
+main :is(a[href], button, input, textarea, [tabindex]),
+.scroll-under-bars { scroll-margin-top: var(--under-bars); }
+main .sticky-bars :is(button, a[href]) { scroll-margin-top: 0; }
+
 html {
   background-color: #131722;
   -webkit-text-size-adjust: 100%;

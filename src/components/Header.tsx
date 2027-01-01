@@ -10,7 +10,7 @@ interface HeaderProps {
   isStandalone?: boolean;
 }
 
-export const APP_VERSION = 'بتا V 1.258';
+export const APP_VERSION = 'بتا V 1.259';
 
 export const Header: React.FC<HeaderProps> = ({
   isDarkMode,
@@ -23,7 +23,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className="sticky top-0 z-40 bg-[#f4f6fa]/95 dark:bg-[#131722]/95 backdrop-blur-md border-b border-[#E1E1E1] dark:border-stone-800 transition-colors duration-200"
+      className="sticky top-0 [@media(max-height:500px)]:static z-40 bg-[#f4f6fa]/95 dark:bg-[#131722]/95 backdrop-blur-md border-b border-[#E1E1E1] dark:border-stone-800 transition-colors duration-200"
       style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-20 sm:h-22 md:h-24 flex items-center justify-between gap-2 sm:gap-4">
@@ -36,7 +36,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* English Brand Wordmark (Primary Logo, Enlarged) */}
             <div className="flex items-center group-hover:opacity-95 transition-opacity">
               <img
-                src="./icons/brand-wordmark-light.svg?v=1.258"
+                src="./icons/brand-wordmark-light.svg?v=1.259"
                 alt="art gasht"
                 width="160"
                 height="48"
@@ -44,7 +44,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="h-8 sm:h-10 md:h-12 w-auto object-contain block dark:hidden"
               />
               <img
-                src="./icons/brand-wordmark-dark.svg?v=1.258"
+                src="./icons/brand-wordmark-dark.svg?v=1.259"
                 alt="art gasht"
                 width="160"
                 height="48"

@@ -1,5 +1,7 @@
 # آرت‌گشت (Art Gasht / anti-gallery) — مستند مرجع پروژه
 
+> v1.259: phone header and «فهرست / نقشه و مسیر» tabs stay on screen (`overflow-x-clip` on the app root); the map tab scrolls to the map; scroll targets and focusable elements take `scroll-margin-top: var(--under-bars)` (never `scroll-padding` on `html`); the list tab restores the list position; on screens under 500px high only the tabs stay; route panel dropdowns are 15px / 44px; the desktop route column is not sticky. Test: `scripts/test-mobile-nav.ts`.
+>
 > v1.258: data fixes from the 11 Dey posters (`src/data/corrections.ts`): Friday hours of both Shirin spaces (16–20), title of the Ev show «امتداد یک امکان».
 > v1.257: the visitor picks the visit day (today to 6 days on) and start hour (`src/utils/visit.ts`); closed days and opening/closing dates are judged on that day. Google Maps routes longer than 4 stops on a phone are handed over in parts. Exits to Neshan, Waze and Google Maps are counted (GA4 `route_exit`). A ready tour of a coming opening night moves the visit to that day (`dayWhenOpen`), and a shared link carries `day` and `hour`. The «رو به پایان» chip lists shows on now in their last five days (`closingShow`); the card badge says so too.
 
