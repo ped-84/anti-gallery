@@ -46,8 +46,8 @@
     "artistEn": "Ali Rassam",
     "type": "نمایشگاه انفرادی",
     "openingDate": "جمعه 11 دی 1405",
-    "fullDateRange": "11 دی 1405 تا 11 دی 1405",
-    "closingDate": "11 دی 1405",
+    "fullDateRange": "11 دی 1405 تا 18 دی 1405",
+    "closingDate": "18 دی 1405",
     "openingHours": "16:۰۰ الی 20:۰۰",
     "poster": "https://darz-public.s3.ir-thr-at1.arvanstorage.ir/pub/629189a7-ae01-4eb1-8543-5d431b195448/w800.jpg",
     "posterSmall": "https://darz-public.s3.ir-thr-at1.arvanstorage.ir/pub/629189a7-ae01-4eb1-8543-5d431b195448/w800.jpg",
@@ -148,8 +148,8 @@
     "posterSmall": "https://darz-public.s3.ir-thr-at1.arvanstorage.ir/pub/5528ebfc-f9b3-4d5a-8523-ca367bdba78f/w800.jpg",
     "url": "https://darz.art/fa/shows/21d386c5-e3ea-4561-8576-8e23d162f112",
     "isExpired": false,
-    "medium": "عکاسی",
-    "mediumSource": "statement"
+    "medium": "نامشخص",
+    "mediumSource": "unknown"
   },
   {
     "eventId": -862301,
