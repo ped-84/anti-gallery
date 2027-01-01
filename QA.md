@@ -70,3 +70,4 @@ Quality record for this repo under the qa-gate standard (master: ped-84/project-
 - 3 Dey 1405 (checking outreach links): the feed spelled the artist of «تروما» as «همید فاتح» and the site showed it. Lens: data shown to users. Test: `scripts/test-corrections.ts` (qa/gate.sh). Fixed in 1.234.
 - 2026-12-24 · v1.244 · New shows never arrived automatically: galleryinfo answers the list request with the single word "user" when it has no `Origin` header (a browser sends it, the relay did not). Guard: `scripts/test-gi-relay.ts` checks the header.
 - 11 Dey 1405 (reported by Pedram from his phone): the search placeholder was cut on phones and read as a stray hamza. Lens: text on narrow screens. Test: `scripts/test-search-box.ts` (qa/gate.sh). Fixed in 1.260.
+- 11 Dey 1405 (reported by Pedram): picking a ready tour replaced his own tour for good. Lens: losing user work. Test: `scripts/test-my-tour.ts` (qa/gate.sh). Fixed in 1.261 («گشت من»).

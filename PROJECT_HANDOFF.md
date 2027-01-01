@@ -1,5 +1,6 @@
 # آرت‌گشت (Art Gasht / anti-gallery) — مستند مرجع پروژه
 
+> v1.261: «گشت من» (first in the ready-tour buttons) brings back the visitor's own tour after a ready tour or shared link (`utils/myTour.ts`, `tourSource`). Editing a borrowed tour does not change «گشت من»; emptying it and adding two stops or more does. Order, travel mode and round trip come back with it (`scripts/e2e-my-tour.py`).
 > v1.260: top search placeholder is short (no example) and `pe-16` is reserved only while there is text (`scripts/test-search-box.ts`).
 > v1.259: phone header and «فهرست / نقشه و مسیر» tabs stay on screen (`overflow-x-clip` on the app root); the map tab scrolls to the map; scroll targets and focusable elements take `scroll-margin-top: var(--under-bars)` (never `scroll-padding` on `html`); the list tab restores the list position; on screens under 500px high only the tabs stay; route panel dropdowns are 15px / 44px; the desktop route column is not sticky. Test: `scripts/test-mobile-nav.ts`.
 >

@@ -40,12 +40,13 @@ import {
 } from './utils/englishUtils';
 import { Header, APP_VERSION } from './components/Header';
 import { GalleryCard } from './components/GalleryCard';
-import { getTourColorTheme } from './utils/roadLayout';
+import { getTourColorTheme, TOUR_COLOR_THEMES } from './utils/roadLayout';
 import { track } from './utils/analytics';
 import { rememberPopup } from './utils/instagramPopup';
 import { instagramUrl, INSTAGRAM_POPUP_PAUSED } from './utils/instagram';
 import { InstagramGlyph } from './components/InstagramGlyph';
 import { expireSavedTour, saveTour } from './utils/tourExpiry';
+import { readMyTour, readTourSource, sameStops, sourceAfterEdit, writeMyTour, writeTourSource, type MyTour, type TourSource } from './utils/myTour';
 import { TopicFilter } from './components/TopicFilter';
 import { TOPICS, TopicChoice, countTopics, hasUnknownTopic, showForTopic, withShow, closingShow } from './utils/topicFilter';
 import { noteRouteUser } from './utils/ambassador';
@@ -80,7 +81,8 @@ import {
   ArrowRight,
   CheckCircle2,
   Car,
-  Footprints
+  Footprints,
+  UserRound
 } from 'lucide-react';
 
 const STICKDAZZLE_THEMES = ['darkblue', 'orange', 'softblue', 'gray'] as const;
@@ -409,6 +411,10 @@ export default function App() {
     }
   });
   const routeAnyway = useMemo(() => new Set(routeAnywayIds), [routeAnywayIds]);
+
+  // Whether the selection is the visitor's own or came from a ready tour or a link (utils/myTour).
+  const [tourSource, setTourSource] = useState<TourSource>(() => readTourSource(localStorage));
+  const [myTour, setMyTour] = useState<MyTour>(() => readMyTour(localStorage));
   // Route builders held by older callbacks (ready tours, walk/drive switch) must see today's choice.
   const routeAnywayRef = useRef(routeAnyway);
   routeAnywayRef.current = routeAnyway;
@@ -989,6 +995,32 @@ export default function App() {
   }, [selectedGalleryIds]);
 
   useEffect(() => {
+    writeTourSource(localStorage, tourSource);
+  }, [tourSource]);
+
+  // «گشت من» follows the selection only while it is the visitor's own, not a ready or shared tour.
+  useEffect(() => {
+    if (tourSource !== 'mine') return;
+    // Another tab may have replaced the saved selection since; this tab's older one is not copied.
+    if (localStorage.getItem(STORAGE_KEYS.SELECTED_IDS) !== JSON.stringify(selectedGalleryIds)) return;
+    const before = readMyTour(localStorage);
+    // The route on screen may still belong to the selection before this one.
+    const shown = routeResult?.orderedGalleries.map((g) => g.id) ?? [];
+    const fits = shown.length === routeGalleries.length && shown.every((id) => selectedGalleryIds.includes(id));
+    const mine: MyTour = {
+      ids: selectedGalleryIds,
+      start: startGalleryId,
+      end: endGalleryId,
+      anyway: routeAnywayIds,
+      order: fits ? shown : sameStops(before.ids, selectedGalleryIds) ? before.order : [],
+      mode: travelMode,
+      round: fits && routeResult ? routeResult.isRoundTrip : before.round
+    };
+    setMyTour(mine);
+    writeMyTour(localStorage, mine);
+  }, [tourSource, selectedGalleryIds, startGalleryId, endGalleryId, routeAnywayIds, travelMode, routeResult]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEYS.START_ID, JSON.stringify(startGalleryId));
     } catch {}
@@ -1060,6 +1092,10 @@ export default function App() {
   const handleToggleGallery = (gallery: Gallery) => {
     const siblingIds = gallery.siblingSpaces?.map((s) => s.id) || [];
     const allVenueIds = [gallery.id, ...siblingIds];
+
+    const others = selectedGalleryIds.filter((id) => !allVenueIds.includes(id));
+    const countAfter = others.length < selectedGalleryIds.length ? others.length : others.length + 1;
+    setTourSource((from) => sourceAfterEdit(from, myTour.ids.length, countAfter));
 
     setSelectedGalleryIds((prev) => {
       const isAnySelected = prev.some((id) => allVenueIds.includes(id));
@@ -1197,6 +1233,7 @@ export default function App() {
     dayBeforeTourRef.current = null;
     visitRef.current = NOW_CHOICE;
     setVisit(NOW_CHOICE);
+    setTourSource((from) => sourceAfterEdit(from, myTour.ids.length, 0));
     setSelectedGalleryIds([]);
     setStartGalleryId(null);
     setEndGalleryId(null);
@@ -1267,6 +1304,7 @@ export default function App() {
         plannedTrafficRef.current = trafficFor(sharedVisit);
         setVisit(sharedVisit);
       }
+      setTourSource('ready');
       setSelectedGalleryIds(ids);
       setRouteAnywayIds((sharedAnyParam || '').split(',').map(Number).filter((n) => ids.includes(n)));
       setStartGalleryId(ids[0]);
@@ -1277,11 +1315,12 @@ export default function App() {
       setTimeout(() => {
         document.getElementById('route-summary-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 900);
+      const kept = myTourNote(ids);
       showToast(
-        isEn ? 'A friend shared this route' : 'مسیری که برایت فرستاده شده باز شد',
-        isEn
-          ? `${ids.length} galleries were added to your tour.`
-          : `${toPersianDigits(ids.length)} گالری به گشت تو اضافه شد.`,
+        kept ? kept.trim() : isEn ? 'A friend shared this route' : 'مسیری که برایت فرستاده شده باز شد',
+        (isEn
+          ? `A tour with ${ids.length} galleries is open.`
+          : `گشتی با ${toPersianDigits(ids.length)} گالری باز شد.`),
         'info',
         4000
       );
@@ -1320,6 +1359,61 @@ export default function App() {
     return isEn ? ` Visit day: ${label}.` : ` روز بازدید: ${label}.`;
   };
 
+  const myTourNote = (next: number[]): string => {
+    const mine = readMyTour(localStorage);
+    if (!mine.ids.length || sameStops(mine.ids, next)) return '';
+    return isEn ? ' Your own tour is under «My tour».' : ' گشت خودت در «گشت من» ماند.';
+  };
+
+  const myTourStops = myTour.ids.map((id) => galleries.find((g) => g.id === id)).filter((g): g is Gallery => !!g);
+
+  const restoreMyTour = () => {
+    if (tourSource === 'mine' && sameStops(myTour.ids, selectedGalleryIds)) return;
+    // A ready tour may have moved the visit day: go back to the visitor's own, never pick another.
+    const ownDay = dayBeforeTourRef.current;
+    if (ownDay) {
+      dayBeforeTourRef.current = null;
+      plannedTrafficRef.current = trafficFor(ownDay);
+      visitRef.current = ownDay;
+      setVisit(ownDay);
+    }
+    const ids = [...myTour.ids];
+    const mode = myTour.mode ?? travelMode;
+    const order = myTour.order
+      .map((id) => myTourStops.find((g) => g.id === id))
+      .filter((g): g is Gallery => !!g);
+    const eligible = splitForRoute(myTourStops, new Set(myTour.anyway), visitDate(visitRef.current)).route;
+    // Keep the saved order when it still covers exactly today's stops; otherwise order afresh.
+    const keepOrder = order.length >= 2 && sameStops(order.map((g) => g.id), eligible.map((g) => g.id));
+    skipNextRouteOptRef.current = keepOrder;
+    setTourSource('mine');
+    setTravelMode(mode);
+    setSelectedGalleryIds(ids);
+    setRouteAnywayIds(myTour.anyway);
+    setStartGalleryId(myTour.start);
+    setEndGalleryId(myTour.end);
+    setActiveCuratedRouteId(null);
+    if (keepOrder) {
+      setRouteResult(null);
+      calculateFixedRoute(order, {
+        mode,
+        isRoundTrip: myTour.round,
+        locale,
+        customStart: originLocation && originLocation.lat !== 0 ? { name: originLocation.name, lat: originLocation.lat, lng: originLocation.lng } : undefined
+      }).then((res) => {
+        if (selectedIdsRef.current === ids) setRouteResult(res);
+      }).catch(() => {});
+    }
+    noteRouteUser();
+    track('my_tour_restored', { stops_count: myTourStops.length });
+    showToast(
+      isEn ? 'Your tour is back' : 'گشت خودت برگشت',
+      isEn ? `${myTourStops.length} galleries.` : `${toPersianDigits(myTourStops.length)} گالری.`,
+      'success',
+      3000
+    );
+  };
+
   const handleSelectCuratedTour = useCallback(
     (tour: PersianCuratedTour, overrideTravelMode?: 'driving' | 'walking') => {
       skipNextRouteOptRef.current = true;
@@ -1327,7 +1421,8 @@ export default function App() {
       if (overrideTravelMode && overrideTravelMode !== travelMode) {
         setTravelMode(overrideTravelMode);
       }
-      setSelectedGalleryIds(tour.galleryIds);
+      setTourSource('ready');
+      setSelectedGalleryIds([...tour.galleryIds]);
       setStartGalleryId(tour.galleryIds[0] || null);
       setEndGalleryId(tour.galleryIds[tour.galleryIds.length - 1] || null);
       const theme = getTourColorTheme(tour.id + ' ' + tour.titleFa + ' ' + tour.neighborhoodFa);
@@ -1343,8 +1438,8 @@ export default function App() {
       showToast(
         isEn ? `Curated Tour "${tour.title}" Selected` : `گشت آماده «${tour.titleFa}» انتخاب شد`,
         (isEn
-          ? `Your tour was replaced with the ${tour.galleryIds.length} galleries of this route.`
-          : `گشت قبلی شما با ${toPersianDigits(tour.galleryIds.length)} گالری این مسیر جایگزین شد.`) + dayNote,
+          ? `${tour.galleryIds.length} galleries of this route are selected.`
+          : `${toPersianDigits(tour.galleryIds.length)} گالری این مسیر انتخاب شد.`) + myTourNote(tour.galleryIds) + dayNote,
         'info',
         4000
       );
@@ -1686,6 +1781,33 @@ export default function App() {
             <span className="text-xs font-bold text-stone-500 dark:text-stone-400 w-full sm:w-auto">
               {isEn ? 'Curated tours (pick one):' : 'گشت‌های آماده (یکی را بزن):'}
             </span>
+
+            {/* The visitor's own tour, first, in the same shape as the ready ones */}
+            {myTourStops.length > 0 && (() => {
+              const theme = TOUR_COLOR_THEMES['beheshti-motahari'];
+              const isSelected = sameStops(myTour.ids, selectedGalleryIds);
+              return (
+                <button
+                  type="button"
+                  onClick={restoreMyTour}
+                  aria-pressed={isSelected}
+                  style={
+                    isSelected
+                      ? { backgroundColor: theme.activeBg, color: theme.activeText, borderColor: theme.activeBorder, boxShadow: `0 4px 14px -2px ${theme.activeGlow}` }
+                      : isDarkMode
+                      ? { backgroundColor: theme.bgDark, color: theme.textDark, borderColor: theme.borderDark }
+                      : { backgroundColor: theme.bg, color: theme.text, borderColor: theme.border }
+                  }
+                  className="clay-button text-xs sm:text-sm px-3.5 py-1.5 font-bold transition-all hover:scale-105 active:scale-95 flex items-center gap-1.5 rounded-full border outline-none focus:outline-none cursor-pointer whitespace-nowrap"
+                >
+                  <UserRound className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isEn ? 'My tour' : 'گشت من'}</span>
+                  <span className="text-xs font-bold font-sans" style={{ opacity: isSelected ? 0.9 : 0.7 }}>
+                    <bdi>({isEn ? myTourStops.length : toPersianDigits(myTourStops.length)})</bdi>
+                  </span>
+                </button>
+              );
+            })()}
 
             {/* Tour buttons for current mode */}
             {currentCuratedTours.length > 0 ? (
@@ -2183,6 +2305,7 @@ export default function App() {
                     if (routeResult && !isOptimizing && setAsideGalleries.some((a) => a.gallery.id === id)) skipNextRouteOptRef.current = true;
                     if (startGalleryId === id) setStartGalleryId(null);
                     if (endGalleryId === id) setEndGalleryId(null);
+                    setTourSource((from) => sourceAfterEdit(from, myTour.ids.length, selectedGalleryIds.filter((gid) => gid !== id).length));
                     setSelectedGalleryIds((prev) => prev.filter((gid) => gid !== id));
                   }}
                   onClearAll={handleClearAll}
@@ -2390,14 +2513,22 @@ export default function App() {
               if (mode && mode !== travelMode) {
                 setTravelMode(mode);
               }
-              setSelectedGalleryIds(ids);
+              setTourSource('ready');
+              setSelectedGalleryIds([...ids]);
               setStartGalleryId(ids[0] || null);
               setEndGalleryId(ids[ids.length - 1] || null);
               track('curated_tour_clicked', { mode: effectiveMode, stops_count: ids.length, source: 'road_map' });
               noteRouteUser();
               const matching = ids.map((id) => galleries.find((g) => g.id === id)).filter((g): g is Gallery => !!g);
               const dayNote = planForTour(matching);
-              if (dayNote) showToast(isEn ? 'Curated Tour Selected' : 'گشت آماده انتخاب شد', dayNote.trim(), 'info', 4000);
+              // Phones show only the title, and this path leaves the list where «گشت من» is.
+              const kept = myTourNote(ids);
+              if (kept || dayNote) showToast(
+                kept ? kept.trim() : isEn ? 'Curated Tour Selected' : 'گشت آماده انتخاب شد',
+                dayNote.trim(),
+                'info',
+                4000
+              );
               if (matching.length >= 2) {
                 runRouteOptimization(
                   effectiveMode,
