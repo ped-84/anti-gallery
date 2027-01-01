@@ -6,7 +6,7 @@ export const TOUR_TTL_MS = 6 * 24 * 60 * 60 * 1000;
 
 const SAVED_AT = 'artgasht_tour_saved_at';
 const IDS = 'gallerygardi_selected_ids';
-const TOUR_KEYS = [IDS, 'gallerygardi_ordered_ids', 'gallerygardi_start_id', 'gallerygardi_end_id', 'artgasht_route_anyway', SAVED_AT];
+const TOUR_KEYS = [IDS, 'gallerygardi_ordered_ids', 'gallerygardi_start_id', 'gallerygardi_end_id', 'artgasht_route_anyway', 'gallerygardi_my_tour', 'gallerygardi_tour_source', SAVED_AT];
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
