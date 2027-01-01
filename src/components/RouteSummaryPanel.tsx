@@ -512,7 +512,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                     ? <Navigation className={`w-3.5 h-3.5 text-emerald-600 ${isLocatingGps ? 'animate-spin' : ''}`} />
                     : <MapPin className="w-3.5 h-3.5 text-[#3D5B99]" />
                 }
-                className="w-full text-xs"
+                className="w-full"
                 buttonClassName="w-full"
                 size="sm"
               />
@@ -529,7 +529,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                 value={String(effectiveDay(visit))}
                 onChange={(value) => handleVisitChange(chooseVisit(Number(value), visit.hour))}
                 options={Array.from({ length: VISIT_DAYS }, (_, day) => ({ value: String(day), label: visitDayLabel(day, isEn) }))}
-                className="w-full text-xs"
+                className="w-full"
                 buttonClassName="w-full"
                 size="sm"
               />
@@ -537,7 +537,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
                 value={visit.hour === null ? '' : String(visit.hour)}
                 onChange={(value) => handleVisitChange(chooseVisit(effectiveDay(visit), value ? Number(value) : null))}
                 options={[null, ...VISIT_HOURS].map((hour) => ({ value: hour === null ? '' : String(hour), label: visitHourLabel(hour, effectiveDay(visit), isEn) }))}
-                className="w-full text-xs"
+                className="w-full"
                 buttonClassName="w-full"
                 size="sm"
               />
@@ -670,7 +670,7 @@ export const RouteSummaryPanel: React.FC<RouteSummaryPanelProps> = ({
               </div>
             )}
             {/* Row 3: Gallery Visit Duration Dropdown: 5 to 60 min (Default: 15 min) */}
-            <div className="clay-card p-2 sm:p-2.5 bg-[#f0f3f8] dark:bg-stone-900/90 rounded-2xl border border-[#E1E1E1]/80 dark:border-stone-800 flex items-center justify-between gap-2 shadow-xs">
+            <div className="clay-card p-2 sm:p-2.5 bg-[#f0f3f8] dark:bg-stone-900/90 rounded-2xl border border-[#E1E1E1]/80 dark:border-stone-800 flex flex-wrap items-center justify-between gap-2 shadow-xs">
               <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300 font-bold text-sm ps-1 whitespace-nowrap">
                 <Timer className="w-4 h-4 text-[#3D5B99] shrink-0" />
                 <span>{isEn ? 'Visit per Gallery' : 'بازدید هر گالری'}</span>
