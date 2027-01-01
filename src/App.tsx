@@ -1573,11 +1573,11 @@ export default function App() {
             placeholder={
               isEn
                 ? 'Search artist, show, or gallery...'
-                : 'جستجوی نام هنرمند (مثلاً داریوش حسینی)، عنوان نمایشگاه، نگارخانه...'
+                : 'جستجوی هنرمند، نمایشگاه، گالری'
             }
             value={searchQuery}
             onChange={(e) => handleTopSearchChange(e.target.value)}
-            className="clay-input clay-track w-full ps-12 pe-16 py-3 bg-[#f6f8fb] dark:bg-[#141822] text-sm sm:text-base placeholder:text-stone-400 focus:outline-none text-[#1d2d4c] dark:text-white transition-all font-medium border border-[#E1E1E1]/50 rounded-2xl"
+            className={`clay-input clay-track w-full ps-12 ${searchQuery ? 'pe-16' : 'pe-4'} py-3 bg-[#f6f8fb] dark:bg-[#141822] text-sm sm:text-base placeholder:text-stone-400 focus:outline-none text-[#1d2d4c] dark:text-white transition-all font-medium border border-[#E1E1E1]/50 rounded-2xl`}
           />
           {searchQuery && (
             <button
