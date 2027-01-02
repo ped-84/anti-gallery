@@ -20,6 +20,7 @@ npx tsx --test scripts/test-visit.ts
 npx tsx --test scripts/test-closing.ts
 npx tsx scripts/test-corrections.ts
 npx tsx scripts/test-hours.ts
+npx tsx scripts/test-address.ts
 npx tsx scripts/test-topic-filter.ts
 npx tsx scripts/test-tour-expiry.ts
 npx tsx scripts/test-gi-relay.ts
