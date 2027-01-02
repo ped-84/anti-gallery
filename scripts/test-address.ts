@@ -7,6 +7,7 @@ assert.equal(formatGalleryAddress('تهران، خیابان سئول، پلاک
 assert.equal(formatGalleryAddress('تهران، خیابان سنایی، پلاک ۱۸، طبقه ۱۲'), 'تهران، خیابان سنایی، پلاک ۱۸، طبقه ۱۲');
 assert.equal(formatGalleryAddress('تهران، کوچه ٢٥، واحد ۱٫۵'), 'تهران، کوچه ٢٥، واحد ۱٫۵');
 // a number glued to a word still gets its space
+assert.equal(formatGalleryAddress('تهران، شماره١٤٨'), 'تهران، شماره ١٤٨');
 assert.equal(formatGalleryAddress('تهران، پلاک۵۰ طبقه4'), 'تهران، پلاک ۵۰ طبقه 4');
 
 // no address in the shipped data loses a number
