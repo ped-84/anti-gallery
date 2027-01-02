@@ -123,6 +123,7 @@ export const GALLERY_NAME_EN_BY_ID: Record<number, string> = {
 };
 
 export const GALLERY_ADDRESS_EN_BY_ID: Record<number, string> = {
+  891459: 'Tehran (address not announced)',
   1023: 'Unit -1F, Sam Center, No. 106, Fereshteh St., Elahiyeh, Tehran',
   406: 'No. 25, 18th Alley, Kheradmand St., Karimkhan Zand Ave., Tehran',
   666: 'No. 25, 18th Alley, Kheradmand St., Karimkhan Zand Ave., Tehran',
