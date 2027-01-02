@@ -36,6 +36,9 @@ export const GALLERY_CORRECTIONS: Record<number, GalleryCorrection> = {
   127: { instagram: '' },
   1008: { instagram: '' },
   1014: { instagram: '' },
+  // Outsider Inn: the source has no address and the gallery publishes none (darz «ثبت نشده», its own
+  // Instagram bio and opening post, checked 12 Dey). An older directory address does not match the map point.
+  891459: { addressFa: 'تهران، محل دقیق اعلام نشده' },
   // Openings of 4 Dey 1405: the feed's address differs from the gallery's own post or poster.
   // ARTchive, instagram.com/artchive.art/p/DhS-_JYiuGk (checked 4 Dey); map point of «فرخنده» from OpenStreetMap.
   1033: { addressFa: 'تهران، الهیه، خیابان خزر شمالی، بن‌بست فرخنده، پلاک ۷، واحد ۱', lat: 35.7902, lng: 51.4343 },
